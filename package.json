@@ -1,0 +1,13 @@
+{
+  "name": "sa-land-parcel-finder",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Free, unofficial viewer of South African cadastral data published by the Chief Surveyor-General.",
+  "type": "module",
+  "license": "MIT",
+  "scripts": {
+    "test": "node --test tests/unit.test.mjs",
+    "e2e": "node tests/e2e.cjs",
+    "serve": "python3 -m http.server 8080"
+  }
+}

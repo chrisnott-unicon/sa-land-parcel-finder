@@ -1,0 +1,1236 @@
+import { CSG, LYR, PARCEL_LAYERS, LAYER_GROUPS, BASEMAPS, CSG_ATTRIBUTION, SA_BOUNDS, NOMINATIM } from './config.js';
+import { queryAtPoint, queryWhere, queryByPolygon, extentOf, suggest, findCandidate, serviceHealth, nationalMetadata } from './arcgis.js';
+import { parseQuery, buildQueries, describeIntent } from './search.js';
+import { describeParcel, legalStatusKey, fmtDate, areaMismatch, titleCase } from './parcel.js';
+import { toLo, toUtm, polygonArea, boundarySchedule, fmtNum, fmtArea, fmtLength, fmtDms, fmtAngle, centroidOfRing } from './geo.js';
+import { toGeoJSON, toKML, toDXF, toCSV, savedToCSV, safeFileName, ringsToGeoJSON } from './export.js';
+import { createCsgLayer } from './csg-layer.js';
+import { createMeasure } from './measure.js';
+import { settings, saved, recent } from './store.js';
+import { t, setLang, getLang, LANGS, translateDom } from './i18n.js';
+
+const LF = window.L;
+const $ = (sel, root = document) => root.querySelector(sel);
+const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
+const isMobile = () => window.matchMedia('(max-width: 899px)').matches;
+
+// ---------------------------------------------------------------- DOM helpers
+
+function h(tag, attrs, ...kids) {
+  const el = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs || {})) {
+    if (v === null || v === undefined || v === false) continue;
+    if (k === 'class') el.className = v;
+    else if (k === 'text') el.textContent = v;
+    else if (k.startsWith('on') && typeof v === 'function') el.addEventListener(k.slice(2), v);
+    else el.setAttribute(k, v === true ? '' : v);
+  }
+  for (const kid of kids.flat(Infinity)) {
+    if (kid === null || kid === undefined || kid === false) continue;
+    el.append(kid instanceof Node ? kid : String(kid));
+  }
+  return el;
+}
+
+/** replaceChildren that skips null/false and flattens arrays. */
+function fill(el, ...kids) {
+  el.replaceChildren(...kids.flat(Infinity).filter((k) => k !== null && k !== undefined && k !== false));
+  return el;
+}
+
+function icon(id) {
+  const NS = 'http://www.w3.org/2000/svg';
+  const svg = document.createElementNS(NS, 'svg');
+  svg.setAttribute('class', 'icon');
+  svg.setAttribute('aria-hidden', 'true');
+  const use = document.createElementNS(NS, 'use');
+  use.setAttribute('href', `#${id}`);
+  svg.append(use);
+  return svg;
+}
+
+let toastTimer;
+function toast(msg) {
+  const el = $('#toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove('show'), 3200);
+}
+
+async function copyText(text, label = t('copied')) {
+  try {
+    await navigator.clipboard.writeText(text);
+  } catch {
+    const ta = h('textarea', { class: 'sr-only' }, text);
+    document.body.append(ta);
+    ta.select();
+    document.execCommand('copy');
+    ta.remove();
+  }
+  toast(label);
+}
+
+function copyBtn(text, what) {
+  return h('button', { type: 'button', class: 'copy-btn', 'aria-label': `${t('copy')} ${what}`, title: t('copy'), onclick: () => copyText(text) }, icon('i-copy'));
+}
+
+function download(name, text, type) {
+  const blob = new Blob([text], { type });
+  const url = URL.createObjectURL(blob);
+  const a = h('a', { href: url, download: name });
+  document.body.append(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 2000);
+}
+
+const debounce = (fn, ms) => {
+  let id;
+  return (...args) => { clearTimeout(id); id = setTimeout(() => fn(...args), ms); };
+};
+
+// ---------------------------------------------------------------- state
+
+const state = {
+  selected: null,
+  layersOn: new Set(settings.get('layers', null) ?? LAYER_GROUPS.flatMap((g) => g.layers.filter((l) => l.on).map((l) => l.id))),
+  basemap: settings.get('basemap', 'streets'),
+  opacity: settings.get('opacity', 0.9),
+  vertexLabels: false,
+  lastResults: null,
+};
+let identifyCtl = null;
+let searchCtl = null;
+let suggestCtl = null;
+
+// ---------------------------------------------------------------- theme and language
+
+function applyTheme() {
+  const pref = settings.get('theme', 'auto');
+  const dark = pref === 'dark' || (pref === 'auto' && window.matchMedia('(prefers-color-scheme: dark)').matches);
+  document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+}
+applyTheme();
+window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', applyTheme);
+$('#theme-btn').addEventListener('click', () => {
+  settings.set('theme', document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark');
+  applyTheme();
+});
+
+const langSelect = $('#lang-select');
+for (const l of LANGS) langSelect.append(h('option', { value: l.code, title: l.name }, l.name));
+const narrow = window.matchMedia('(max-width: 899px)');
+const labelLangs = () => [...langSelect.options].forEach((o) => { o.textContent = narrow.matches ? o.value.toUpperCase() : o.title; });
+labelLangs();
+narrow.addEventListener('change', labelLangs);
+const browserLang = (navigator.language || 'en').slice(0, 2);
+setLang(settings.get('lang', LANGS.some((l) => l.code === browserLang) ? browserLang : 'en'));
+langSelect.value = getLang();
+translateDom();
+langSelect.addEventListener('change', () => {
+  settings.set('lang', setLang(langSelect.value));
+  translateDom();
+  renderLayersPane();
+  renderHelpPane();
+  renderSavedPane();
+  if (state.selected) renderProperty(state.selected);
+  else renderWelcome();
+  if (state.lastResults) renderResults(state.lastResults);
+  updateServiceStatus();
+});
+
+// ---------------------------------------------------------------- map
+
+const map = LF.map('map', {
+  zoomControl: true,
+  minZoom: 5,
+  maxZoom: 21,
+  keyboard: true,
+  keyboardPanDelta: 120,
+  preferCanvas: false,
+});
+map.attributionControl.setPrefix('<a href="https://leafletjs.com" rel="noopener">Leaflet</a>');
+map.attributionControl.addAttribution(CSG_ATTRIBUTION);
+map.createPane('csg').style.zIndex = 350;
+map.createPane('highlight').style.zIndex = 450;
+LF.control.scale({ metric: true, imperial: false, position: 'bottomleft', maxWidth: 140 }).addTo(map);
+
+let baseLayer = null;
+function setBasemap(id) {
+  const def = BASEMAPS.find((b) => b.id === id) || BASEMAPS[0];
+  if (baseLayer) map.removeLayer(baseLayer);
+  baseLayer = null;
+  if (def.url) {
+    baseLayer = LF.tileLayer(def.url, {
+      maxZoom: 21,
+      maxNativeZoom: def.maxNativeZoom,
+      subdomains: def.subdomains || 'abc',
+      attribution: def.attribution,
+      className: `basemap-${def.id}`,
+      crossOrigin: false,
+    }).addTo(map);
+  }
+  state.basemap = def.id;
+  settings.set('basemap', def.id);
+}
+setBasemap(state.basemap);
+
+const csgLayer = createCsgLayer({
+  getLayers: () => [...state.layersOn],
+  opacity: state.opacity,
+  onLoad: () => setServiceState(true),
+  onError: () => setServiceState(false),
+});
+csgLayer.addTo(map);
+
+const highlight = LF.featureGroup().addTo(map);
+const labels = LF.layerGroup().addTo(map);
+const marks = LF.layerGroup().addTo(map);
+
+const measure = createMeasure(map, {
+  onChange: ({ distanceText, areaText }) => {
+    $('#measure-distance').textContent = distanceText ? `${t('measureDistance')}: ${distanceText}` : '';
+    $('#measure-area').textContent = areaText ? ` · ${t('measureArea')}: ${areaText}` : '';
+  },
+});
+
+// ---------------------------------------------------------------- URL state
+
+function readHash() {
+  const p = new URLSearchParams(location.hash.slice(1));
+  const out = {};
+  const m = (p.get('map') || '').split('/').map(Number);
+  if (m.length === 3 && m.every(Number.isFinite)) out.view = { zoom: m[0], lat: m[1], lon: m[2] };
+  if (p.get('p')) out.code = p.get('p');
+  if (p.get('pt')) {
+    const [lat, lon] = p.get('pt').split(',').map(Number);
+    if (Number.isFinite(lat) && Number.isFinite(lon)) out.point = { lat, lon };
+  }
+  if (p.get('b')) out.basemap = p.get('b');
+  return out;
+}
+
+function writeHash() {
+  const c = map.getCenter();
+  const p = new URLSearchParams();
+  p.set('map', `${map.getZoom()}/${c.lat.toFixed(5)}/${c.lng.toFixed(5)}`);
+  const s = state.selected;
+  if (s?.attributes.ID) p.set('p', s.attributes.ID);
+  else if (s) p.set('pt', `${s.lat.toFixed(6)},${s.lon.toFixed(6)}`);
+  if (state.basemap !== 'streets') p.set('b', state.basemap);
+  history.replaceState(null, '', `#${p.toString().replace(/%2F/g, '/').replace(/%2C/g, ',')}`);
+}
+map.on('moveend', debounce(() => {
+  writeHash();
+  settings.set('view', { lat: map.getCenter().lat, lon: map.getCenter().lng, zoom: map.getZoom() });
+}, 300));
+
+function shareUrl() {
+  writeHash();
+  return location.href;
+}
+
+// ---------------------------------------------------------------- service status
+
+let serviceOk = null;
+function setServiceState(ok) {
+  if (ok === serviceOk) return;
+  serviceOk = ok;
+  updateServiceStatus();
+}
+function updateServiceStatus() {
+  const wrap = $('#service-status');
+  wrap.classList.toggle('ok', serviceOk === true);
+  wrap.classList.toggle('down', serviceOk === false);
+  $('#service-status-text').textContent = serviceOk === false ? t('serviceOffline') : t('serviceOnline');
+  const offline = !navigator.onLine;
+  $('#service-banner').hidden = !(serviceOk === false || offline);
+  $('#service-banner-text').textContent = offline ? t('offline') : t('serviceOffline');
+}
+async function checkService() {
+  try {
+    await serviceHealth();
+    setServiceState(true);
+  } catch {
+    setServiceState(false);
+  }
+}
+$('#service-retry').addEventListener('click', () => { csgLayer.redraw(); checkService(); });
+window.addEventListener('online', () => { updateServiceStatus(); checkService(); csgLayer.redraw(); });
+window.addEventListener('offline', updateServiceStatus);
+
+let dataInfo = null;
+nationalMetadata()
+  .then((info) => {
+    dataInfo = info;
+    if (info.date) $('#data-date').textContent = t('dataDate', { date: info.date });
+  })
+  .catch(() => {});
+
+// ---------------------------------------------------------------- panel, tabs, sheet
+
+const panel = $('#panel');
+const TABS = ['property', 'results', 'layers', 'saved', 'help'];
+
+function setTab(name, { focus = false } = {}) {
+  for (const n of TABS) {
+    const tab = $(`#tab-${n}`);
+    const on = n === name;
+    tab.setAttribute('aria-selected', String(on));
+    tab.tabIndex = on ? 0 : -1;
+    $(`#pane-${n}`).hidden = !on;
+  }
+  $('.panes').scrollTop = 0;
+  if (focus) $(`#tab-${name}`).focus();
+}
+$$('.tabs [role="tab"]').forEach((tab, i, all) => {
+  tab.addEventListener('click', () => {
+    setTab(tab.id.slice(4));
+    if (isMobile() && panel.dataset.state === 'peek') setSheet('half');
+  });
+  tab.addEventListener('keydown', (e) => {
+    const d = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
+    if (!d) return;
+    e.preventDefault();
+    const next = all[(i + d + all.length) % all.length];
+    setTab(next.id.slice(4), { focus: true });
+  });
+});
+
+const SHEET = ['peek', 'half', 'full'];
+function setSheet(s) {
+  panel.dataset.state = s;
+  const handle = $('#sheet-handle');
+  handle.setAttribute('aria-expanded', String(s !== 'peek'));
+  handle.setAttribute('aria-label', s === 'full' ? t('collapsePanel') : t('expandPanel'));
+}
+(() => {
+  const handle = $('#sheet-handle');
+  let startY = null;
+  handle.addEventListener('pointerdown', (e) => { startY = e.clientY; handle.setPointerCapture(e.pointerId); });
+  handle.addEventListener('pointerup', (e) => {
+    if (startY === null) return;
+    const dy = e.clientY - startY;
+    startY = null;
+    const i = SHEET.indexOf(panel.dataset.state);
+    if (dy < -30) setSheet(SHEET[Math.min(2, i + 1)]);
+    else if (dy > 30) setSheet(SHEET[Math.max(0, i - 1)]);
+    else setSheet(SHEET[(i + 1) % 3]);
+  });
+  handle.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' || e.key === ' ') {
+      e.preventDefault();
+      setSheet(SHEET[(SHEET.indexOf(panel.dataset.state) + 1) % 3]);
+    }
+  });
+})();
+
+function showPanel(tab, sheet = 'half') {
+  setTab(tab);
+  if (isMobile() && SHEET.indexOf(panel.dataset.state) < SHEET.indexOf(sheet)) setSheet(sheet);
+}
+
+/** Padding so fitted features are not hidden under the mobile sheet. */
+function fitOptions(maxZoom = 19) {
+  const pad = 24;
+  if (!isMobile()) return { paddingTopLeft: [pad, pad], paddingBottomRight: [pad + 56, pad], maxZoom };
+  const sheet = panel.dataset.state === 'peek' ? 132 : panel.getBoundingClientRect().height;
+  return { paddingTopLeft: [pad, pad], paddingBottomRight: [pad + 56, sheet + pad], maxZoom };
+}
+
+// ---------------------------------------------------------------- pages (About, Privacy, ...)
+
+const dialog = $('#page-dialog');
+function openPage(name) {
+  const tpl = $(`#page-${name}`);
+  if (!tpl) return;
+  const body = $('#page-body');
+  fill(body, tpl.content.cloneNode(true));
+  $('#page-title').textContent = body.querySelector('h2')?.textContent || '';
+  if (getLang() !== 'en') body.prepend(h('p', { class: 'note' }, t('englishOnly')));
+  if (name === 'data') fillDataCounts(body.querySelector('#data-counts'));
+  if (typeof dialog.showModal === 'function') dialog.showModal();
+  else dialog.setAttribute('open', '');
+}
+document.addEventListener('click', (e) => {
+  const b = e.target.closest('[data-page]');
+  if (b) openPage(b.dataset.page);
+});
+
+async function fillDataCounts(el) {
+  if (!el) return;
+  try {
+    const info = dataInfo || (await nationalMetadata());
+    const rows = Object.entries(info.counts);
+    fill(el, 
+      h('p', null, info.date ? `National counts published by the CSG for ${info.date}:` : 'National counts published by the CSG:'),
+      h('table', { class: 'data' }, h('tbody', null, rows.map(([k, v]) => h('tr', null, h('td', null, k), h('td', null, fmtNum(v)))))),
+    );
+  } catch {
+    fill(el, h('p', { class: 'note' }, t('loadFailed')));
+  }
+}
+
+// ---------------------------------------------------------------- welcome pane
+
+const EXAMPLES = ['Erf 648 Hilton', 'Portion 2 of farm 878 FT', 'N0FT01400000064800000', 'Elands Kop', '-29.5550, 30.3050', 'Lo31 Y 61536.9 X 3269652.31'];
+
+function exampleButtons() {
+  return h('div', { class: 'examples' }, EXAMPLES.map((ex) => h('button', { type: 'button', onclick: () => { $('#search-input').value = ex; syncClear(); runSearch(ex); } }, ex)));
+}
+
+function renderWelcome() {
+  const pane = $('#pane-property');
+  const rec = recent.all();
+  fill(pane, 
+    h('div', { class: 'welcome' },
+      h('h2', null, t('welcomeTitle')),
+      h('p', null, t('welcomeBody')),
+      h('h3', { class: 'section-title' }, t('tryExamples')),
+      exampleButtons(),
+      rec.length ? [
+        h('h3', { class: 'section-title' }, t('recentSearches')),
+        h('ul', { class: 'list-plain' }, rec.map((r) => h('li', null, h('button', { type: 'button', class: 'link', onclick: () => { $('#search-input').value = r; syncClear(); runSearch(r); } }, r)))),
+        h('button', { type: 'button', class: 'btn small', onclick: () => { recent.clear(); renderWelcome(); } }, t('clearRecent')),
+      ] : null,
+      h('p', { class: 'disclaimer' }, t('disclaimerShort')),
+    ),
+  );
+}
+
+// ---------------------------------------------------------------- property card
+
+const statusChip = (code) => {
+  const key = legalStatusKey(code);
+  if (!key) return null;
+  return h('span', { class: `chip ${code === 'R' ? 'reg' : 'srv'}`, title: t(`${key}Help`) }, t(key));
+};
+
+function factRow(label, value, { copy, mono, id } = {}) {
+  return [
+    h('dt', null, label),
+    h('dd', { id }, h('span', { class: `val${mono ? ' mono' : ''}` }, value), copy ? copyBtn(copy, label) : null),
+  ];
+}
+
+function renderProperty(p) {
+  const pane = $('#pane-property');
+  const a = p.attributes;
+  const d = p.desc;
+  const gridArea = p.rings.length ? polygonArea(p.rings, { grid: true }) : null;
+  const recorded = Number.isFinite(a.GEOM_AREA) ? a.GEOM_AREA : null;
+  const mismatch = areaMismatch(recorded, gridArea);
+  const perimeter = p.rings.length ? boundarySchedule(p.rings[0]).sides.reduce((s, x) => s + x.length, 0) : null;
+  const lo = toLo(p.lat, p.lon);
+  const utm = toUtm(p.lat, p.lon);
+  const isSaved = saved.has(p.key);
+  const placeBits = [
+    d.divisionIsCode ? `${t('division')} ${d.division}` : d.division ? titleCase(d.division) : null,
+    d.province || null,
+  ].filter(Boolean);
+
+  const dlMenu = h('ul', { class: 'menu-list', role: 'menu', hidden: true },
+    [['dlKML', () => download(`${safeFileName(p.title, a.ID)}.kml`, toKML(p), 'application/vnd.google-earth.kml+xml')],
+      ['dlGeoJSON', () => download(`${safeFileName(p.title, a.ID)}.geojson`, toGeoJSON(p), 'application/geo+json')],
+      ['dlDXF', () => download(`${safeFileName(p.title, a.ID)}.dxf`, toDXF(p), 'application/dxf')],
+      ['dlCSV', () => download(`${safeFileName(p.title, a.ID)}.csv`, toCSV(p), 'text/csv')],
+    ].map(([key, fn]) => h('li', { role: 'none' }, h('button', { type: 'button', role: 'menuitem', onclick: () => { dlMenu.hidden = true; fn(); } }, t(key)))));
+  const dlBtn = h('button', { type: 'button', class: 'btn', 'aria-haspopup': 'menu', 'aria-expanded': 'false', onclick: () => {
+    dlMenu.hidden = !dlMenu.hidden;
+    dlBtn.setAttribute('aria-expanded', String(!dlMenu.hidden));
+    if (!dlMenu.hidden) dlMenu.querySelector('button').focus();
+  } }, icon('i-download'), t('download'));
+  dlMenu.addEventListener('keydown', (e) => { if (e.key === 'Escape') { dlMenu.hidden = true; dlBtn.focus(); } });
+
+  const facts = h('dl', { class: 'facts' },
+    a.ID ? factRow(t('sgCode'), a.ID, { copy: a.ID, mono: true }) : null,
+    recorded !== null ? factRow(t('areaRecorded'), fmtArea(recorded)) : null,
+    gridArea ? factRow(t('areaComputed'), fmtArea(gridArea)) : null,
+    perimeter ? factRow(t('perimeter'), fmtLength(perimeter)) : null,
+    d.place && (p.layer === LYR.FARM_PORTION) ? factRow(t('farm'), d.place) : null,
+    d.place && [LYR.ERVEN, LYR.HOLDING, LYR.PUBLIC_PLACE, LYR.STREET].includes(p.layer) ? factRow(t('township'), d.place) : null,
+    d.division ? factRow(d.divisionIsCode ? t('division') : t('adminDistrict'), d.divisionIsCode ? d.division : titleCase(d.division)) : null,
+    factRow(t('localMunic'), h('span', { class: 'skeleton', id: 'f-local' }, t('loading'))),
+    factRow(t('districtMunic'), h('span', { class: 'skeleton', id: 'f-district' }, t('loading'))),
+    factRow(t('province'), h('span', { id: 'f-province' }, d.province || '–')),
+    d.scheme ? factRow(t('scheme'), [d.scheme.name, d.scheme.number ? ` (SS ${d.scheme.number})` : ''].join('')) : null,
+    a.DATE_STAMP ? factRow(t('modified'), fmtDate(a.DATE_STAMP)) : null,
+    a.DATE_PROCESSED ? factRow(t('processed'), fmtDate(a.DATE_PROCESSED)) : null,
+  );
+
+  const location = h('dl', { class: 'facts' },
+    factRow(t('decimalDeg'), `${fmtNum(p.lat, 6)}; ${fmtNum(p.lon, 6)}`, { copy: `${p.lat.toFixed(6)}, ${p.lon.toFixed(6)}`, mono: true }),
+    factRow(t('dms'), `${fmtDms(p.lat, 'N', 'S')} ${fmtDms(p.lon, 'E', 'W')}`, { mono: true }),
+    factRow(t('loCoords', { lo: lo.lo }), `Y ${fmtNum(lo.y, 2)} · X ${fmtNum(lo.x, 2)}`, { copy: `Lo${lo.lo} Y ${lo.y.toFixed(2)} X ${lo.x.toFixed(2)}`, mono: true }),
+    factRow(t('utm', { zone: utm.zone, hemi: utm.hemi }), `E ${fmtNum(utm.e, 1)} · N ${fmtNum(utm.n, 1)}`, { mono: true }),
+  );
+
+  const sched = p.rings.length ? boundarySchedule(p.rings[0]) : null;
+  const labelsToggle = h('input', { type: 'checkbox', id: 'vertex-toggle', checked: state.vertexLabels || null, onchange: (e) => { state.vertexLabels = e.target.checked; drawVertexLabels(); } });
+
+  fill(pane, 
+    h('div', { class: 'prop-head' },
+      h('div', { class: 'chips' }, h('span', { class: 'chip' }, t(d.kindKey)), statusChip(a.LSTATUS), d.scheme ? h('span', { class: 'chip' }, t('scheme')) : null),
+      h('h2', { id: 'prop-title', tabindex: '-1' }, p.title),
+      placeBits.length ? h('p', { class: 'note' }, placeBits.join(' · ')) : null,
+    ),
+    Math.abs(mismatch) > 0.01 ? h('div', { class: 'warn', role: 'note' }, icon('i-warn'), h('span', null, t('areaMismatch', { pct: `${fmtNum(Math.abs(mismatch) * 100, 1)} %`, dir: mismatch > 0 ? t('larger') : t('smaller') }))) : null,
+    h('div', { class: 'actions' },
+      h('button', { type: 'button', class: 'btn', onclick: () => zoomToSelected() }, icon('i-zoom'), t('zoomTo')),
+      h('button', { type: 'button', class: 'btn', 'aria-pressed': String(isSaved), onclick: (e) => toggleSaved(p, e.currentTarget) }, icon(isSaved ? 'i-star-fill' : 'i-star'), h('span', null, isSaved ? t('saved') : t('save'))),
+      h('button', { type: 'button', class: 'btn', onclick: () => share(p) }, icon('i-share'), t('share')),
+      h('div', { class: 'menu' }, dlBtn, dlMenu),
+      h('button', { type: 'button', class: 'btn', onclick: printReport }, icon('i-print'), t('print')),
+      h('a', { class: 'btn', href: `https://www.google.com/maps/dir/?api=1&destination=${p.lat.toFixed(6)},${p.lon.toFixed(6)}`, target: '_blank', rel: 'noopener' }, icon('i-route'), t('directions')),
+    ),
+    facts,
+    h('h3', { class: 'section-title' }, t('location')),
+    location,
+    h('h3', { class: 'section-title' }, t('servitudes')),
+    h('div', { id: 'servitudes' }, h('p', { class: 'skeleton' }, t('loading'))),
+    h('div', { id: 'also-here' }),
+    sched ? h('details', { id: 'boundary-details' },
+      h('summary', null, `${t('boundary')} (Lo${sched.lo})`),
+      h('div', { class: 'inner' },
+        h('p', { class: 'note' }, t('boundaryNote')),
+        h('label', { class: 'layer-row no-print' }, labelsToggle, t('showLabels')),
+        h('table', { class: 'data' },
+          h('thead', null, h('tr', null, h('th', null, t('vertex')), h('th', null, `Y (Lo${sched.lo})`), h('th', null, `X (Lo${sched.lo})`))),
+          h('tbody', null, sched.vertices.map((v) => h('tr', null, h('td', null, v.label), h('td', { class: 'mono' }, fmtNum(v.y, 2)), h('td', { class: 'mono' }, fmtNum(v.x, 2)))))),
+        h('table', { class: 'data', style: 'margin-top:10px' },
+          h('thead', null, h('tr', null, h('th', null, t('side')), h('th', null, t('length')), h('th', null, t('direction')))),
+          h('tbody', null, sched.sides.map((s) => h('tr', null, h('td', null, `${s.from}${s.to}`), h('td', { class: 'mono' }, fmtNum(s.length, 2)), h('td', { class: 'mono' }, fmtAngle(s.direction)))))),
+        p.rings.length > 1 ? h('p', { class: 'note' }, `+ ${p.rings.length - 1} more ring(s): see the CSV or DXF download.`) : null,
+      )) : null,
+    h('details', null,
+      h('summary', null, t('allAttributes')),
+      h('div', { class: 'inner' }, h('table', { class: 'data' }, h('tbody', null,
+        Object.entries(a).filter(([k]) => !/^SHAPE|^TAG_(SIZE|ANGLE|JUST)$/.test(k)).map(([k, v]) =>
+          h('tr', null, h('td', null, k), h('td', { class: 'mono' }, v === null || v === undefined ? '' : /^DATE_/.test(k) ? fmtDate(v) : String(v)))))))),
+    h('h3', { class: 'section-title' }, t('officialDocs')),
+    h('p', { class: 'note' }, t('officialDocsBody')),
+    h('p', null, h('a', { href: CSG.officialViewer, target: '_blank', rel: 'noopener' }, t('openOfficial'))),
+    h('p', { class: 'disclaimer' }, t('disclaimerShort'), ' ', h('button', { type: 'button', class: 'link', 'data-page': 'disclaimer' }, t('footerDisclaimer'))),
+  );
+  if (p.context) fillContext(p);
+}
+
+function fillContext(p) {
+  const c = p.context;
+  if (c.munic !== undefined) {
+    const set = (id, v) => { const el = $(id); if (el) { el.textContent = v || '–'; el.classList.remove('skeleton'); } };
+    set('#f-local', c.munic ? `${c.munic.MUNICNAME}${c.munic.CAT_B ? ` (${c.munic.CAT_B})` : ''}` : null);
+    set('#f-district', c.munic ? `${c.munic.DISTRICT_N}${c.munic.DISTRICT ? ` (${c.munic.DISTRICT})` : ''}` : null);
+    if (c.munic?.PROVINCE_NAME) set('#f-province', c.munic.PROVINCE_NAME);
+  }
+  const sv = $('#servitudes');
+  if (sv && c.servitudes !== undefined) {
+    if (c.servitudes === null) fill(sv, h('p', { class: 'note' }, t('loadFailed')));
+    else if (!c.servitudes.length) fill(sv, h('p', { class: 'note' }, t('servitudesNone')));
+    else {
+      fill(sv, 
+        h('table', { class: 'data' },
+          h('thead', null, h('tr', null, h('th', null, t('sgNumber')), h('th', null, t('servitudeType')))),
+          h('tbody', null, c.servitudes.map((s) => h('tr', null, h('td', { class: 'mono' }, s.TAG_VALUE || '–'), h('td', null, s.kind))))),
+        h('p', { class: 'note' }, t('servitudesNote')),
+      );
+    }
+  }
+  const also = $('#also-here');
+  if (also && c.others?.length) {
+    fill(also, 
+      h('h3', { class: 'section-title' }, t('alsoHere')),
+      c.others.map((o) => h('button', { type: 'button', class: 'result', onclick: () => selectFeature(o.layer, o.attributes.OBJECTID, { zoom: true }) },
+        h('span', { class: 't' }, describeParcel(o.attributes, o.layer).title),
+        h('span', { class: 's' }, [t(describeParcel(o.attributes, o.layer).kindKey), o.attributes.ID].filter(Boolean).join(' · ')))),
+    );
+  }
+}
+
+async function loadContext(p, signal) {
+  p.context = p.context || {};
+  const servLayers = [[LYR.SERVITUDE_AREA, 'Area'], [LYR.SERVITUDE_LINE, 'Line']];
+  const jobs = [
+    queryAtPoint(LYR.LOCAL_MUNIC, p.lat, p.lon, { geometry: false, opts: { signal } })
+      .then((r) => { p.context.munic = r.features?.[0]?.attributes || null; })
+      .catch(() => { p.context.munic = null; }),
+    p.rings.length
+      ? Promise.all(servLayers.map(([layer, kind]) =>
+          queryByPolygon(layer, p.rings, { outFields: 'EASE_TYPE,TAG_VALUE,COMMENTS', resultRecordCount: 100 }, { signal })
+            .then((r) => (r.features || []).map((f) => ({ ...f.attributes, kind: `${f.attributes.EASE_TYPE || ''} (${kind.toLowerCase()})`.trim() })))))
+          .then((lists) => {
+            const seen = new Set();
+            p.context.servitudes = lists.flat().filter((s) => { const k = `${s.TAG_VALUE}|${s.kind}`; if (seen.has(k)) return false; seen.add(k); return true; });
+          })
+          .catch(() => { p.context.servitudes = null; })
+      : Promise.resolve((p.context.servitudes = [])),
+  ];
+  if (!p.context.others) {
+    jobs.push(
+      Promise.allSettled(PARCEL_LAYERS.filter((l) => l !== p.layer).map((l) => queryAtPoint(l, p.lat, p.lon, { geometry: false, opts: { signal } }).then((r) => (r.features || []).map((f) => ({ layer: l, attributes: f.attributes })))))
+        .then((rs) => { p.context.others = rs.filter((r) => r.status === 'fulfilled').flatMap((r) => r.value).slice(0, 6); }),
+    );
+  }
+  // Fill each part as it arrives rather than waiting for the slowest query.
+  await Promise.all(jobs.map((j) => j.then(() => { if (state.selected === p && !signal.aborted) fillContext(p); })));
+}
+
+function toggleSaved(p, btn) {
+  if (saved.has(p.key)) saved.remove(p.key);
+  else saved.add({ key: p.key, id: p.attributes.ID || null, title: p.title, lat: p.lat, lon: p.lon, layer: p.layer, objectId: p.attributes.OBJECTID });
+  const now = saved.has(p.key);
+  btn.setAttribute('aria-pressed', String(now));
+  fill(btn, icon(now ? 'i-star-fill' : 'i-star'), h('span', null, now ? t('saved') : t('save')));
+  renderSavedPane();
+}
+
+async function share(p) {
+  const url = shareUrl();
+  if (navigator.share && isMobile()) {
+    try { await navigator.share({ title: p.title, text: `${p.title}${p.attributes.ID ? ` (SG ${p.attributes.ID})` : ''}`, url }); return; } catch { /* cancelled */ }
+  }
+  copyText(url, t('linkCopied'));
+}
+
+function printReport() {
+  setTab('property');
+  $$('#pane-property details').forEach((d) => { d.dataset.wasOpen = d.open ? '1' : ''; d.open = true; });
+  map.invalidateSize();
+  setTimeout(() => window.print(), 150);
+}
+window.addEventListener('afterprint', () => {
+  $$('#pane-property details').forEach((d) => { if (d.dataset.wasOpen !== undefined) d.open = d.dataset.wasOpen === '1'; });
+});
+
+// ---------------------------------------------------------------- selection and highlight
+
+function drawHighlight(p) {
+  highlight.clearLayers();
+  labels.clearLayers();
+  if (!p.rings.length) return;
+  const geo = ringsToGeoJSON(p.rings);
+  const halo = LF.geoJSON(geo, { pane: 'highlight', interactive: false, style: { color: '#ffffff', weight: 8, opacity: 0.85, fill: false } });
+  const line = LF.geoJSON(geo, { pane: 'highlight', interactive: false, style: { color: '#e0115f', weight: 4, opacity: 1, fillColor: '#e0115f', fillOpacity: 0.1 } });
+  highlight.addLayer(halo).addLayer(line);
+  drawVertexLabels();
+}
+
+function drawVertexLabels() {
+  labels.clearLayers();
+  const p = state.selected;
+  if (!p || !state.vertexLabels || !p.rings.length) return;
+  for (const v of boundarySchedule(p.rings[0]).vertices) {
+    LF.marker([v.lat, v.lon], { interactive: false, keyboard: false, pane: 'highlight', icon: LF.divIcon({ className: '', html: `<span class="vertex-label">${v.label}</span>`, iconSize: null, iconAnchor: [-4, 18] }) }).addTo(labels);
+  }
+}
+
+function zoomToSelected() {
+  const p = state.selected;
+  if (!p) return;
+  if (p.rings.length) map.fitBounds(highlight.getBounds(), fitOptions(19));
+  else map.setView([p.lat, p.lon], 17);
+}
+
+function pulseAt(latlng) {
+  marks.clearLayers();
+  LF.marker(latlng, { interactive: false, keyboard: false, icon: LF.divIcon({ className: '', html: '<div class="pulse"></div>', iconSize: null }) }).addTo(marks);
+}
+
+function selectParcel(layer, feature, { zoom = true, others } = {}) {
+  identifyCtl?.abort();
+  identifyCtl = new AbortController();
+  const a = feature.attributes;
+  const rings = feature.geometry?.rings || [];
+  const desc = describeParcel(a, layer);
+  const centre = Number.isFinite(a.TAG_X) && Number.isFinite(a.TAG_Y) && a.TAG_X !== 0 ? [a.TAG_X, a.TAG_Y] : rings.length ? centroidOfRing(rings[0]) : [0, 0];
+  const p = {
+    layer, attributes: a, rings, desc, title: desc.title,
+    lon: centre[0], lat: centre[1],
+    key: a.ID || `${layer}:${a.OBJECTID}`,
+    context: others ? { others } : null,
+  };
+  state.selected = p;
+  marks.clearLayers();
+  drawHighlight(p);
+  renderProperty(p);
+  showPanel('property');
+  if (zoom) zoomToSelected();
+  writeHash();
+  $('#prop-title')?.focus({ preventScroll: true });
+  loadContext(p, identifyCtl.signal).catch(() => {});
+  return p;
+}
+
+async function selectFeature(layer, objectId, opts = {}) {
+  const pane = $('#pane-property');
+  showPanel('property');
+  fill(pane, h('p', { class: 'skeleton', role: 'status' }, t('loading')));
+  try {
+    const r = await queryWhere(layer, `OBJECTID = ${objectId | 0}`, { geometry: true, count: 1 });
+    const f = r.features?.[0];
+    if (!f) throw new Error('not found');
+    return selectParcel(layer, f, opts);
+  } catch {
+    fill(pane, h('p', { class: 'note' }, t('loadFailed')));
+    return null;
+  }
+}
+
+/** What is at this point? Picks the smallest parcel; the rest are listed as "also here". */
+async function identifyAt(latlng, { zoom = false, preferLayer = null } = {}) {
+  identifyCtl?.abort();
+  identifyCtl = new AbortController();
+  const signal = identifyCtl.signal;
+  const { lat, lng } = latlng;
+  pulseAt(latlng);
+  showPanel('property');
+  fill($('#pane-property'), h('p', { class: 'skeleton', role: 'status' }, t('searching')));
+  const rs = await Promise.allSettled(PARCEL_LAYERS.map((l) => queryAtPoint(l, lat, lng, { geometry: false, opts: { signal } }).then((r) => (r.features || []).map((f) => ({ layer: l, attributes: f.attributes })))));
+  if (signal.aborted) return;
+  if (rs.every((r) => r.status === 'rejected')) {
+    setServiceState(false);
+    fill($('#pane-property'), h('p', { class: 'note' }, t('serviceOffline')), h('button', { type: 'button', class: 'btn', onclick: () => identifyAt(latlng, { zoom, preferLayer }) }, t('retry')));
+    return;
+  }
+  setServiceState(true);
+  const hits = rs.filter((r) => r.status === 'fulfilled').flatMap((r) => r.value);
+  if (!hits.length) return renderPointInfo(lat, lng, signal);
+  const rank = (x) => (preferLayer !== null && x.layer === preferLayer ? -1 : 0);
+  hits.sort((x, y) => rank(x) - rank(y) || (x.attributes.GEOM_AREA ?? Infinity) - (y.attributes.GEOM_AREA ?? Infinity) || PARCEL_LAYERS.indexOf(x.layer) - PARCEL_LAYERS.indexOf(y.layer));
+  const [best, ...others] = hits;
+  await selectFeature(best.layer, best.attributes.OBJECTID, { zoom, others });
+}
+
+async function renderPointInfo(lat, lon, signal) {
+  state.selected = null;
+  highlight.clearLayers();
+  labels.clearLayers();
+  const lo = toLo(lat, lon);
+  const pane = $('#pane-property');
+  const loc = h('dl', { class: 'facts' },
+    factRow(t('decimalDeg'), `${fmtNum(lat, 6)}; ${fmtNum(lon, 6)}`, { copy: `${lat.toFixed(6)}, ${lon.toFixed(6)}`, mono: true }),
+    factRow(t('dms'), `${fmtDms(lat, 'N', 'S')} ${fmtDms(lon, 'E', 'W')}`, { mono: true }),
+    factRow(t('loCoords', { lo: lo.lo }), `Y ${fmtNum(lo.y, 2)} · X ${fmtNum(lo.x, 2)}`, { copy: `Lo${lo.lo} Y ${lo.y.toFixed(2)} X ${lo.x.toFixed(2)}`, mono: true }),
+    factRow(t('localMunic'), h('span', { id: 'f-local', class: 'skeleton' }, t('loading'))),
+    factRow(t('province'), h('span', { id: 'f-province' }, '–')),
+  );
+  fill(pane, h('h2', { tabindex: '-1', id: 'prop-title' }, t('pointInfo')), h('p', { class: 'note' }, t('noParcelHere')), loc);
+  try {
+    const r = await queryAtPoint(LYR.LOCAL_MUNIC, lat, lon, { geometry: false, opts: { signal } });
+    const m = r.features?.[0]?.attributes;
+    $('#f-local').textContent = m ? `${m.MUNICNAME} (${m.CAT_B})` : t('outsideSa');
+    $('#f-local').classList.remove('skeleton');
+    if (m) $('#f-province').textContent = m.PROVINCE_NAME;
+  } catch { /* leave placeholders */ }
+}
+
+map.on('click', (e) => {
+  if (measure.active) return;
+  identifyAt(e.latlng);
+});
+
+// ---------------------------------------------------------------- search
+
+const input = $('#search-input');
+const list = $('#suggestions');
+let options = [];
+let active = -1;
+
+function syncClear() { $('#search-clear').hidden = !input.value; }
+$('#search-clear').addEventListener('click', () => { input.value = ''; syncClear(); input.focus(); renderSuggestions([]); });
+
+function renderSuggestions(groups) {
+  if (document.activeElement !== input) { closeSuggestions(); return; }
+  fill(list);
+  options = [];
+  active = -1;
+  input.removeAttribute('aria-activedescendant');
+  for (const g of groups) {
+    if (!g.items.length) continue;
+    if (g.title) list.append(h('li', { class: 'group', role: 'presentation' }, g.title));
+    for (const it of g.items) {
+      if (it.hint) { list.append(h('li', { class: 'hint', role: 'presentation' }, it.label)); continue; }
+      const li = h('li', { role: 'option', id: `opt-${options.length}`, 'aria-selected': 'false' },
+        h('span', null, it.label, it.sub ? h('span', { class: 'sub' }, ` · ${it.sub}`) : null));
+      li.addEventListener('mousedown', (e) => e.preventDefault());
+      li.addEventListener('click', () => { closeSuggestions(); it.action(); });
+      options.push({ el: li, action: it.action });
+      list.append(li);
+    }
+  }
+  const open = list.children.length > 0;
+  list.hidden = !open;
+  input.setAttribute('aria-expanded', String(open));
+}
+
+function closeSuggestions() {
+  suggestCtl?.abort();
+  list.hidden = true;
+  input.setAttribute('aria-expanded', 'false');
+}
+
+function moveActive(d) {
+  if (!options.length) return;
+  if (active >= 0) options[active].el.setAttribute('aria-selected', 'false');
+  active = (active + d + options.length) % options.length;
+  const el = options[active].el;
+  el.setAttribute('aria-selected', 'true');
+  el.scrollIntoView({ block: 'nearest' });
+  input.setAttribute('aria-activedescendant', el.id);
+}
+
+const GEOCODER_LAYER = { erf: LYR.ERVEN, farm: LYR.PARENT_FARM, portion: LYR.FARM_PORTION, holding: LYR.HOLDING };
+const GEOCODER_KIND = { erf: 'kindErf', farm: 'kindFarm', portion: 'kindFarmPortion', holding: 'kindHolding', sg: 'sgCode' };
+
+async function chooseCsgSuggestion(s) {
+  input.value = s.text;
+  syncClear();
+  recent.add(s.text);
+  if (s.geocoder === 'sg') return runSearch(s.text.split(',')[0]);
+  const geocoder = CSG.geocoders.find((g) => g.id === s.geocoder);
+  try {
+    const c = await findCandidate(geocoder, s.text, s.magicKey);
+    if (!c) return toast(t('noResults'));
+    const latlng = LF.latLng(c.location.y, c.location.x);
+    map.setView(latlng, Math.max(map.getZoom(), s.geocoder === 'farm' ? 14 : 17));
+    identifyAt(latlng, { zoom: true, preferLayer: GEOCODER_LAYER[s.geocoder] ?? null });
+  } catch {
+    toast(t('loadFailed'));
+  }
+}
+
+const updateSuggestions = debounce(async () => {
+  const q = input.value.trim();
+  suggestCtl?.abort();
+  if (!q) {
+    const rec = recent.all();
+    renderSuggestions(rec.length ? [{ title: t('recentSearches'), items: rec.map((r) => ({ label: r, action: () => { input.value = r; syncClear(); runSearch(r); } })) }] : []);
+    return;
+  }
+  const intents = parseQuery(q);
+  const local = intents.filter((i) => i.kind !== 'hint').slice(0, 3).map((i) => ({ label: t('suggestSearch', { q: describeIntent(i) }), action: () => runSearch(q) }));
+  const hints = intents.filter((i) => i.kind === 'hint').map((i) => ({ hint: true, label: t(i.key) }));
+  const placeItem = { label: t('suggestPlaces', { q }), action: () => runPlaceSearch(q) };
+  const base = [{ items: [...local, ...hints] }];
+  renderSuggestions([...base, { items: [placeItem] }]);
+  if (q.length < 3 || intents.some((i) => i.kind === 'sg' || i.kind === 'point')) return;
+  suggestCtl = new AbortController();
+  const signal = suggestCtl.signal;
+  const rs = await Promise.allSettled(CSG.geocoders.map((g) => suggest(g, q, { signal })));
+  if (signal.aborted) return;
+  const remote = rs.filter((r) => r.status === 'fulfilled').flatMap((r) => r.value).slice(0, 12)
+    .map((s) => ({ label: s.text, sub: t(GEOCODER_KIND[s.geocoder]), action: () => chooseCsgSuggestion(s) }));
+  renderSuggestions([...base, { title: t('groupCsg'), items: remote }, { items: [placeItem] }]);
+}, 250);
+
+input.addEventListener('input', () => { syncClear(); updateSuggestions(); });
+input.addEventListener('focus', () => { if (!input.value) updateSuggestions(); });
+input.addEventListener('blur', () => setTimeout(closeSuggestions, 150));
+input.addEventListener('keydown', (e) => {
+  if (e.key === 'ArrowDown') { e.preventDefault(); if (list.hidden) updateSuggestions(); else moveActive(1); }
+  else if (e.key === 'ArrowUp') { e.preventDefault(); moveActive(-1); }
+  else if (e.key === 'Escape') { closeSuggestions(); }
+  else if (e.key === 'Enter' && active >= 0 && !list.hidden) { e.preventDefault(); const o = options[active]; closeSuggestions(); o.action(); }
+});
+$('#search-form').addEventListener('submit', (e) => {
+  e.preventDefault();
+  const q = input.value.trim();
+  if (q) runSearch(q);
+});
+
+function parcelItem(layer, attributes) {
+  const d = describeParcel(attributes, layer);
+  const sub = [t(d.kindKey), d.divisionIsCode ? d.division : titleCase(d.division), d.province, Number.isFinite(attributes.GEOM_AREA) ? fmtArea(attributes.GEOM_AREA) : null].filter(Boolean).join(' · ');
+  return { title: d.title, sub, select: () => selectFeature(layer, attributes.OBJECTID, { zoom: true }) };
+}
+
+function renderResults(res) {
+  state.lastResults = res;
+  const pane = $('#pane-results');
+  const total = res.groups.reduce((s, g) => s + g.items.length, 0);
+  const tab = $('#tab-results span');
+  fill(tab, t('tabResults'), total ? h('span', { class: 'count' }, total > 99 ? '99+' : total) : null);
+  fill(pane, 
+    h('h2', { class: 'section-title', style: 'margin-top:0' }, t('resultsFor', { q: `“${res.query}”` })),
+    res.intentText ? h('p', { class: 'note' }, t('interpretedAs', { v: res.intentText })) : null,
+    res.loading ? h('p', { class: 'skeleton', role: 'status' }, t('searching')) : null,
+    !res.loading && !total ? [h('p', { role: 'status' }, t('noResults')), h('p', { class: 'note' }, t('noResultsTips')), exampleButtons()] : null,
+    !res.loading && total ? h('p', { class: 'note', role: 'status' }, t('resultsCount', { n: total })) : null,
+    res.groups.filter((g) => g.items.length).map((g) => h('div', { class: 'result-group' },
+      h('h3', null, t(g.titleKey)),
+      g.items.map((it) => h('button', { type: 'button', class: 'result', onclick: it.select }, h('span', { class: 't' }, it.title), it.sub ? h('span', { class: 's' }, it.sub) : null)),
+      g.more ? h('p', { class: 'note' }, t('resultsMore', { n: g.items.length })) : null,
+    )),
+  );
+}
+
+async function runSgSearch(code, signal) {
+  const qs = buildQueries({ kind: 'sg', code });
+  const rs = await Promise.allSettled(qs.map((q) => queryWhere(q.layer, q.where, { geometry: true, count: 5, opts: { signal } }).then((r) => (r.features || []).map((f) => ({ layer: q.layer, feature: f })))));
+  return rs.filter((r) => r.status === 'fulfilled').flatMap((r) => r.value);
+}
+
+async function runPlaceSearch(q) {
+  closeSuggestions();
+  searchCtl?.abort();
+  searchCtl = new AbortController();
+  const res = { query: q, groups: [{ titleKey: 'groupPlaces', items: [] }], loading: true };
+  showPanel('results');
+  renderResults(res);
+  res.groups[0].items = await placeItems(q, searchCtl.signal);
+  res.loading = false;
+  renderResults(res);
+}
+
+async function placeItems(q, signal) {
+  try {
+    const url = `${NOMINATIM}?${new URLSearchParams({ q, format: 'jsonv2', countrycodes: 'za', limit: '6' })}`;
+    const r = await fetch(url, { signal, credentials: 'omit' });
+    const json = await r.json();
+    return json.map((p) => ({
+      title: p.name || p.display_name.split(',')[0],
+      sub: p.display_name,
+      select: () => {
+        const bb = p.boundingbox?.map(Number);
+        const latlng = LF.latLng(Number(p.lat), Number(p.lon));
+        if (bb && bb.length === 4 && (bb[1] - bb[0] > 0.002 || bb[3] - bb[2] > 0.002)) map.fitBounds([[bb[0], bb[2]], [bb[1], bb[3]]], fitOptions(17));
+        else { map.setView(latlng, 18); identifyAt(latlng); }
+      },
+    }));
+  } catch {
+    return [];
+  }
+}
+
+async function runSearch(q) {
+  closeSuggestions();
+  input.blur();
+  recent.add(q);
+  searchCtl?.abort();
+  searchCtl = new AbortController();
+  const signal = searchCtl.signal;
+  const intents = parseQuery(q);
+  if (!intents.length) return;
+  const first = intents[0];
+
+  if (first.kind === 'hint') {
+    renderResults({ query: q, intentText: null, groups: [], loading: false });
+    showPanel('results');
+    toast(t(first.key));
+    return;
+  }
+  if (first.kind === 'point') {
+    const latlng = LF.latLng(first.lat, first.lon);
+    map.setView(latlng, Math.max(17, map.getZoom()));
+    toast(t('interpretedAs', { v: `${fmtDms(first.lat, 'N', 'S')} ${fmtDms(first.lon, 'E', 'W')}` }));
+    identifyAt(latlng);
+    return;
+  }
+
+  const res = { query: q, intentText: describeIntent(first), groups: [], loading: true };
+  showPanel('results');
+  renderResults(res);
+
+  if (first.kind === 'sg') {
+    const hits = await runSgSearch(first.code, signal).catch(() => []);
+    if (signal.aborted) return;
+    if (hits.length === 1) { selectParcel(hits[0].layer, hits[0].feature); res.loading = false; res.groups = [{ titleKey: 'groupParcels', items: [parcelItem(hits[0].layer, hits[0].feature.attributes)] }]; renderResults(res); return; }
+    res.groups = [{ titleKey: 'groupParcels', items: hits.map((x) => ({ ...parcelItem(x.layer, x.feature.attributes), select: () => selectParcel(x.layer, x.feature) })) }];
+    res.loading = false;
+    renderResults(res);
+    return;
+  }
+
+  const parcels = [], townships = [], farms = [];
+  let more = false;
+  const seenTown = new Set();
+  for (const intent of intents) {
+    const qs = buildQueries(intent);
+    const rs = await Promise.allSettled(qs.map((x) => queryWhere(x.layer, x.where, { orderBy: x.orderBy, count: 50, opts: { signal } }).then((r) => ({ q: x, r }))));
+    if (signal.aborted) return;
+    for (const r of rs) {
+      if (r.status !== 'fulfilled') continue;
+      const { q: x, r: json } = r.value;
+      if (json.exceededTransferLimit) more = true;
+      for (const f of json.features || []) {
+        if (x.township) {
+          const code = f.attributes.TOWN_CODE;
+          if (seenTown.has(code)) continue;
+          seenTown.add(code);
+          townships.push({
+            title: titleCase(f.attributes.TAG_VALUE),
+            sub: `${t('kindTownship')} · ${code}`,
+            select: async () => {
+              try {
+                const e = await extentOf(LYR.TOWNSHIP, `TOWN_CODE = '${String(code).replace(/[^A-Z0-9]/gi, '')}'`);
+                const x2 = e.extent;
+                map.fitBounds([[x2.ymin, x2.xmin], [x2.ymax, x2.xmax]], fitOptions(17));
+                if (isMobile()) setSheet('peek');
+              } catch { toast(t('loadFailed')); }
+            },
+          });
+        } else if (intent.kind === 'name') {
+          farms.push(parcelItem(x.layer, f.attributes));
+        } else {
+          parcels.push(parcelItem(x.layer, f.attributes));
+        }
+      }
+    }
+    if (intent.kind !== 'name' && parcels.length) break;
+  }
+
+  let places = [];
+  if (!parcels.length && !townships.length && !farms.length) {
+    // Fall back to the CSG's own locators, then to OpenStreetMap places.
+    const cands = await Promise.allSettled(CSG.geocoders.filter((g) => g.id !== 'sg').map((g) => findCandidate(g, q, null, { signal }).then((c) => (c && c.score >= 90 ? { g, c } : null))));
+    if (signal.aborted) return;
+    for (const r of cands) {
+      if (r.status !== 'fulfilled' || !r.value) continue;
+      const { g, c } = r.value;
+      parcels.push({
+        title: c.address,
+        sub: t(GEOCODER_KIND[g.id]),
+        select: () => { const ll = LF.latLng(c.location.y, c.location.x); map.setView(ll, 17); identifyAt(ll, { zoom: true, preferLayer: GEOCODER_LAYER[g.id] ?? null }); },
+      });
+    }
+    places = await placeItems(q, signal);
+    if (signal.aborted) return;
+  }
+
+  res.loading = false;
+  res.groups = [
+    { titleKey: 'groupParcels', items: parcels, more: more && parcels.length >= 50 },
+    { titleKey: 'groupTownships', items: townships },
+    { titleKey: 'groupFarms', items: farms, more: more && farms.length >= 50 },
+    { titleKey: 'groupPlaces', items: places },
+  ];
+  renderResults(res);
+  const total = parcels.length + townships.length + farms.length + places.length;
+  if (total === 1) (parcels[0] || townships[0] || farms[0] || places[0]).select();
+}
+
+// ---------------------------------------------------------------- layers pane
+
+function scaleAt(zoom) {
+  return 591657527.591555 / 2 ** zoom;
+}
+
+function renderLayersPane() {
+  const pane = $('#pane-layers');
+  const scale = scaleAt(map.getZoom());
+  fill(pane, 
+    h('fieldset', { class: 'layer-group' },
+      h('legend', null, t('layersBasemap')),
+      h('div', { class: 'basemaps' }, BASEMAPS.map((b) => h('label', null,
+        h('input', { type: 'radio', name: 'basemap', value: b.id, checked: state.basemap === b.id || null, onchange: () => { setBasemap(b.id); writeHash(); } }),
+        t(b.key)))),
+      h('div', { class: 'range-row' },
+        h('label', { for: 'opacity' }, t('cadastreOpacity')),
+        h('input', { type: 'range', id: 'opacity', min: '0.2', max: '1', step: '0.1', value: String(state.opacity), oninput: (e) => { state.opacity = Number(e.target.value); csgLayer.setOpacity(state.opacity); settings.set('opacity', state.opacity); } })),
+    ),
+    LAYER_GROUPS.map((g) => h('fieldset', { class: 'layer-group' },
+      h('legend', null, t(g.key)),
+      g.layers.map((l) => h('label', { class: 'layer-row' },
+        h('input', { type: 'checkbox', checked: state.layersOn.has(l.id) || null, onchange: (e) => {
+          if (e.target.checked) state.layersOn.add(l.id); else state.layersOn.delete(l.id);
+          settings.set('layers', [...state.layersOn]);
+          csgLayer.redraw();
+        } }),
+        h('span', { class: `swatch${l.hatch ? ' hatch' : ''}${l.dash ? ' dash' : ''}${l.point ? ' point' : ''}`, style: `color:${l.color}`, 'aria-hidden': 'true' }),
+        h('span', null, t(l.key)),
+        l.minScale && scale > l.minScale ? h('span', { class: 'scale-note' }, t('zoomInToSee')) : null,
+      )),
+    )),
+  );
+}
+map.on('zoomend', () => { if (!$('#pane-layers').hidden) renderLayersPane(); });
+$('#tab-layers').addEventListener('click', renderLayersPane);
+
+// ---------------------------------------------------------------- saved pane
+
+function renderSavedPane() {
+  const pane = $('#pane-saved');
+  const items = saved.all();
+  if (!items.length) {
+    fill(pane, h('p', { class: 'note' }, t('savedEmpty')));
+    return;
+  }
+  fill(pane, 
+    items.map((it) => h('div', { class: 'saved-item' },
+      h('button', { type: 'button', class: 'result', onclick: () => openSaved(it) },
+        h('span', { class: 't' }, it.title),
+        h('span', { class: 's' }, [it.id, fmtDate(it.savedAt)].filter(Boolean).join(' · '))),
+      h('button', { type: 'button', class: 'icon-btn', 'aria-label': `${t('remove')}: ${it.title}`, title: t('remove'), onclick: () => { saved.remove(it.key); renderSavedPane(); if (state.selected?.key === it.key) renderProperty(state.selected); } }, icon('i-x')),
+    )),
+    h('div', { class: 'actions' },
+      h('button', { type: 'button', class: 'btn', onclick: () => download('saved-properties.csv', savedToCSV(items), 'text/csv') }, icon('i-download'), t('exportSaved')),
+      h('button', { type: 'button', class: 'btn', onclick: () => { if (confirm(t('confirmClear'))) { saved.clear(); renderSavedPane(); } } }, t('clearSaved')),
+    ),
+  );
+}
+
+async function openSaved(it) {
+  if (it.id) {
+    const hits = await runSgSearch(it.id).catch(() => []);
+    if (hits.length) return selectParcel(hits[0].layer, hits[0].feature);
+  }
+  if (it.layer !== undefined && it.objectId) return selectFeature(it.layer, it.objectId, { zoom: true });
+  map.setView([it.lat, it.lon], 17);
+  identifyAt(LF.latLng(it.lat, it.lon));
+}
+
+// ---------------------------------------------------------------- help pane
+
+let installPrompt = null;
+window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); installPrompt = e; renderHelpPane(); });
+
+function renderHelpPane() {
+  const pane = $('#pane-help');
+  const ex = (label, text) => h('li', null, h('strong', null, label), ' – ', h('button', { type: 'button', class: 'link', onclick: () => { input.value = text; syncClear(); runSearch(text); } }, text));
+  fill(pane, 
+    h('div', { class: 'prose' },
+      getLang() !== 'en' ? h('p', { class: 'note' }, t('englishOnly')) : null,
+      h('h3', null, 'Searching'),
+      h('ul', null,
+        ex('Erf and township', 'Erf 648 Hilton'),
+        ex('Portion or remainder of an erf', 'RE/648 Hilton'),
+        ex('Farm portion with registration division', 'Portion 2 of farm 878 FT'),
+        ex('Farm by name', 'Elands Kop'),
+        ex('21-digit SG code', 'N0FT01400000064800000'),
+        ex('Latitude, longitude', '-29.5550, 30.3050'),
+        ex('Degrees, minutes, seconds', `29°33'18"S 30°18'18"E`),
+        ex('Lo coordinates', 'Lo31 Y 61536.9 X 3269652.31'),
+      ),
+      h('p', null, 'Suggestions from the CSG\'s own search appear as you type. Street addresses and place names are searched in OpenStreetMap when you choose "Search places and addresses".'),
+      h('h3', null, 'On the map'),
+      h('ul', null,
+        h('li', null, 'Tap or click a property to see its details. Erven appear from about 1:30 000, farm portions from 1:1 000 000.'),
+        h('li', null, '"My location" finds the property you are standing on. "Measure" gives distances and areas.'),
+        h('li', null, 'Switch layers and the base map in the Layers tab. Servitudes, beacons, trig beacons, mineral rights and sectional schemes are available.'),
+      ),
+      h('h3', null, 'Questions'),
+      h('details', null, h('summary', null, 'What is an SG code?'), h('div', { class: 'inner' }, h('p', null, 'The 21-character code the Surveyor-General gives each land parcel: office letter, registration division (3), township (4, zeros for farms), parcel number (8) and portion (5). Quote it when you ask the SG office or Deeds Office for records.'))),
+      h('details', null, h('summary', null, 'Why does the boundary not line up with the photo?'), h('div', { class: 'inner' }, h('p', null, 'Much of the digital cadastre was digitised from compilation sheets, and aerial photos have their own errors. Differences of a few metres are common, more in rural areas. Only the SG diagram and a land surveyor can settle where a boundary is.'))),
+      h('details', null, h('summary', null, 'Who owns this property? What is it zoned?'), h('div', { class: 'inner' }, h('p', null, 'Ownership is held by the Deeds Office, not the Surveyor-General, so it is not shown here. Zoning and municipal valuations come from the municipality named in the property details.'))),
+      h('details', null, h('summary', null, 'How do I use the DXF in CAD?'), h('div', { class: 'inner' }, h('p', null, 'The DXF is in metres in the Lo zone shown, drawn as x = −Y and y = −X so north is up. Corner letters match the boundary schedule.'))),
+      h('h3', null, 'Keyboard'),
+      h('p', null, t('helpKeys')),
+      installPrompt ? h('p', null, h('button', { type: 'button', class: 'btn primary', onclick: async () => { installPrompt.prompt(); installPrompt = null; renderHelpPane(); } }, 'Install as an app')) : null,
+      h('div', { class: 'mobile-footer' },
+        h('h3', null, 'About this site'),
+        h('p', null, ['about', 'data', 'privacy', 'accessibility', 'disclaimer'].map((pg, i) => [i ? ' · ' : '', h('button', { type: 'button', class: 'link', 'data-page': pg }, t({ about: 'footerAbout', data: 'footerData', privacy: 'footerPrivacy', accessibility: 'footerAccess', disclaimer: 'footerDisclaimer' }[pg]))])),
+      ),
+    ),
+  );
+}
+
+// ---------------------------------------------------------------- map tools
+
+$('#btn-centre').addEventListener('click', () => identifyAt(map.getCenter()));
+$('#map').addEventListener('keydown', (e) => {
+  if (e.key === 'Enter' && e.target.id === 'map') { e.preventDefault(); identifyAt(map.getCenter()); }
+});
+$('#map').addEventListener('focus', () => $('.map-wrap').classList.add('show-crosshair'));
+$('#map').addEventListener('blur', () => $('.map-wrap').classList.remove('show-crosshair'));
+
+let locCircle = null;
+$('#btn-locate').addEventListener('click', () => {
+  if (!navigator.geolocation) return toast(t('locateFailed'));
+  toast(t('locating'));
+  navigator.geolocation.getCurrentPosition(
+    (pos) => {
+      const ll = LF.latLng(pos.coords.latitude, pos.coords.longitude);
+      if (locCircle) map.removeLayer(locCircle);
+      locCircle = LF.circle(ll, { radius: pos.coords.accuracy, color: '#1a73e8', weight: 1, fillOpacity: 0.08, interactive: false }).addTo(map);
+      map.setView(ll, 18);
+      identifyAt(ll);
+    },
+    () => toast(t('locateFailed')),
+    { enableHighAccuracy: true, timeout: 15000, maximumAge: 30000 },
+  );
+});
+
+const measureBtn = $('#btn-measure');
+function setMeasure(on) {
+  if (on) measure.start(); else measure.stop();
+  measureBtn.setAttribute('aria-pressed', String(on));
+  $('#measure-box').hidden = !on;
+  if (on && isMobile()) setSheet('peek');
+}
+measureBtn.addEventListener('click', () => setMeasure(!measure.active));
+$('#measure-undo').addEventListener('click', () => measure.undo());
+$('#measure-clear').addEventListener('click', () => measure.clear());
+$('#measure-done').addEventListener('click', () => setMeasure(false));
+
+const fsBtn = $('#btn-fullscreen');
+if (!document.fullscreenEnabled) fsBtn.hidden = true;
+fsBtn.addEventListener('click', () => {
+  if (document.fullscreenElement) document.exitFullscreen();
+  else document.documentElement.requestFullscreen().catch(() => {});
+});
+
+// Pointer coordinates (desktop).
+const coordsEl = $('#coords');
+let coordsFrame = 0;
+map.on('mousemove', (e) => {
+  if (coordsFrame) return;
+  coordsFrame = requestAnimationFrame(() => {
+    coordsFrame = 0;
+    const { lat, lng } = e.latlng;
+    if (lat > -36 && lat < -21 && lng > 15 && lng < 34) {
+      const lo = toLo(lat, lng);
+      coordsEl.textContent = `${fmtNum(lat, 5)}; ${fmtNum(lng, 5)}  ·  Lo${lo.lo} Y ${fmtNum(lo.y, 0)} X ${fmtNum(lo.x, 0)}`;
+    } else coordsEl.textContent = '';
+  });
+});
+map.on('mouseout', () => { coordsEl.textContent = ''; });
+
+// ---------------------------------------------------------------- global keys
+
+document.addEventListener('keydown', (e) => {
+  const typing = /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName);
+  if (e.key === '/' && !typing) { e.preventDefault(); input.focus(); input.select(); }
+  if (e.key === 'Escape') {
+    if (measure.active) setMeasure(false);
+    $$('.menu-list').forEach((m) => { m.hidden = true; });
+  }
+});
+document.addEventListener('click', (e) => {
+  if (!e.target.closest('.menu')) $$('.menu-list').forEach((m) => { m.hidden = true; });
+});
+
+// ---------------------------------------------------------------- start
+
+function start() {
+  const hash = readHash();
+  if (hash.basemap && BASEMAPS.some((b) => b.id === hash.basemap)) setBasemap(hash.basemap);
+  const last = settings.get('view', null);
+  if (hash.view) map.setView([hash.view.lat, hash.view.lon], hash.view.zoom);
+  else if (last) map.setView([last.lat, last.lon], last.zoom);
+  else map.fitBounds(SA_BOUNDS);
+
+  renderWelcome();
+  renderLayersPane();
+  renderSavedPane();
+  renderHelpPane();
+  setSheet('peek');
+  checkService();
+
+  if (hash.code) {
+    runSgSearch(hash.code).then((hits) => {
+      if (hits.length) selectParcel(hits[0].layer, hits[0].feature, { zoom: !hash.view });
+    });
+  } else if (hash.point) {
+    identifyAt(LF.latLng(hash.point.lat, hash.point.lon));
+  }
+
+  if ('serviceWorker' in navigator && location.protocol === 'https:') {
+    navigator.serviceWorker.register('sw.js').catch(() => {});
+  }
+}
+
+start();
+
+// Exposed for automated browser tests only.
+window.__slpf = { map, state, runSearch, identifyAt };

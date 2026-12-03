@@ -1,0 +1,229 @@
+<!doctype html>
+<html lang="en-ZA">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://csggis.dlrrd.gov.za https://tile.openstreetmap.org https://server.arcgisonline.com https://a.tile.opentopomap.org https://b.tile.opentopomap.org https://c.tile.opentopomap.org; connect-src 'self' https://csggis.dlrrd.gov.za https://nominatim.openstreetmap.org; manifest-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <title>SA Land Parcel Finder – free property boundary search for South Africa</title>
+  <meta name="description" content="Free, unofficial search and map of every surveyed erf, farm and holding in South Africa, using the Chief Surveyor-General's public cadastral data. Find SG codes, areas, boundaries, servitudes and Lo coordinates.">
+  <meta name="theme-color" content="#0b5d45" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#0f1714" media="(prefers-color-scheme: dark)">
+  <meta name="color-scheme" content="light dark">
+  <meta property="og:title" content="SA Land Parcel Finder">
+  <meta property="og:description" content="Free property boundary search for South Africa using Chief Surveyor-General data.">
+  <meta property="og:type" content="website">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icons/icon-192.png">
+  <link rel="stylesheet" href="vendor/leaflet/leaflet.css">
+  <link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+  <a class="skip-link" href="#search-input" data-i18n="skipToSearch">Skip to search</a>
+  <a class="skip-link" href="#map" data-i18n="skipToMap">Skip to map</a>
+
+  <header class="topbar">
+    <a class="brand" href="./" aria-label="SA Land Parcel Finder, home">
+      <svg class="brand-mark" viewBox="0 0 32 32" aria-hidden="true"><use href="#i-logo"/></svg>
+      <span class="brand-text">
+        <span class="brand-name" data-i18n="appName">SA Land Parcel Finder</span>
+        <span class="brand-tag"><span class="badge" data-i18n="unofficial">Unofficial</span> <span data-i18n="appTagline">Free property boundary search using Chief Surveyor-General data</span></span>
+      </span>
+    </a>
+
+    <form id="search-form" class="search" role="search" autocomplete="off">
+      <label class="sr-only" for="search-input" data-i18n="searchLabel">Search for a property</label>
+      <div class="search-box">
+        <svg class="icon search-icon" aria-hidden="true"><use href="#i-search"/></svg>
+        <input id="search-input" type="search" inputmode="search" enterkeyhint="search" spellcheck="false"
+               role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="suggestions"
+               data-i18n-attr="placeholder:searchPlaceholder" placeholder="Erf, farm, SG code, place or coordinates">
+        <button type="button" id="search-clear" class="icon-btn ghost" hidden data-i18n-attr="aria-label:clear" aria-label="Clear">
+          <svg class="icon" aria-hidden="true"><use href="#i-x"/></svg>
+        </button>
+        <button type="submit" class="btn primary search-go"><span data-i18n="searchButton">Search</span></button>
+      </div>
+      <ul id="suggestions" class="suggestions" role="listbox" hidden></ul>
+    </form>
+
+    <div class="top-actions">
+      <label class="sr-only" for="lang-select" data-i18n="language">Language</label>
+      <select id="lang-select" class="select-compact"></select>
+      <button id="theme-btn" class="icon-btn" type="button" data-i18n-attr="aria-label:themeToggle;title:themeToggle" aria-label="Switch between light and dark mode">
+        <svg class="icon" aria-hidden="true"><use href="#i-contrast"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <div id="service-banner" class="banner" role="alert" hidden>
+    <span id="service-banner-text"></span>
+    <button type="button" id="service-retry" class="btn small" data-i18n="retry">Retry</button>
+  </div>
+
+  <main class="layout">
+    <aside id="panel" class="panel" aria-label="Information panel" data-state="peek">
+      <button type="button" id="sheet-handle" class="sheet-handle" aria-controls="panel" aria-expanded="false" data-i18n-attr="aria-label:expandPanel">
+        <span class="grip" aria-hidden="true"></span>
+      </button>
+      <div class="tabs" role="tablist" aria-label="Panel">
+        <button role="tab" id="tab-property" aria-controls="pane-property" aria-selected="true"><svg class="icon" aria-hidden="true"><use href="#i-parcel"/></svg><span data-i18n="tabProperty">Property</span></button>
+        <button role="tab" id="tab-results" aria-controls="pane-results" aria-selected="false" tabindex="-1"><svg class="icon" aria-hidden="true"><use href="#i-list"/></svg><span data-i18n="tabResults">Results</span></button>
+        <button role="tab" id="tab-layers" aria-controls="pane-layers" aria-selected="false" tabindex="-1"><svg class="icon" aria-hidden="true"><use href="#i-layers"/></svg><span data-i18n="tabLayers">Layers</span></button>
+        <button role="tab" id="tab-saved" aria-controls="pane-saved" aria-selected="false" tabindex="-1"><svg class="icon" aria-hidden="true"><use href="#i-star"/></svg><span data-i18n="tabSaved">Saved</span></button>
+        <button role="tab" id="tab-help" aria-controls="pane-help" aria-selected="false" tabindex="-1"><svg class="icon" aria-hidden="true"><use href="#i-help"/></svg><span data-i18n="tabHelp">Help</span></button>
+      </div>
+      <div class="panes">
+        <section id="pane-property" class="pane" role="tabpanel" aria-labelledby="tab-property" tabindex="-1"></section>
+        <section id="pane-results" class="pane" role="tabpanel" aria-labelledby="tab-results" tabindex="-1" hidden></section>
+        <section id="pane-layers" class="pane" role="tabpanel" aria-labelledby="tab-layers" tabindex="-1" hidden></section>
+        <section id="pane-saved" class="pane" role="tabpanel" aria-labelledby="tab-saved" tabindex="-1" hidden></section>
+        <section id="pane-help" class="pane" role="tabpanel" aria-labelledby="tab-help" tabindex="-1" hidden></section>
+      </div>
+    </aside>
+
+    <div class="map-wrap">
+      <div id="map" tabindex="0" aria-label="Map of South Africa's land parcels. Use arrow keys to pan, plus and minus to zoom, Enter to identify the property at the centre."></div>
+      <div class="crosshair" aria-hidden="true"></div>
+      <div class="map-tools" role="toolbar" aria-label="Map tools">
+        <button type="button" class="tool" id="btn-locate" data-i18n-attr="aria-label:locate;title:locate"><svg class="icon" aria-hidden="true"><use href="#i-locate"/></svg></button>
+        <button type="button" class="tool" id="btn-centre" data-i18n-attr="aria-label:selectCentre;title:selectCentre"><svg class="icon" aria-hidden="true"><use href="#i-target"/></svg></button>
+        <button type="button" class="tool" id="btn-measure" aria-pressed="false" data-i18n-attr="aria-label:measure;title:measure"><svg class="icon" aria-hidden="true"><use href="#i-ruler"/></svg></button>
+        <button type="button" class="tool" id="btn-fullscreen" data-i18n-attr="aria-label:fullscreen;title:fullscreen"><svg class="icon" aria-hidden="true"><use href="#i-expand"/></svg></button>
+      </div>
+      <div id="measure-box" class="measure-box" hidden>
+        <p class="measure-hint" data-i18n="measureHint">Tap the map to add points. Tap the first point to close an area.</p>
+        <p class="measure-result" aria-live="polite"><span id="measure-distance"></span> <span id="measure-area"></span></p>
+        <div class="row">
+          <button type="button" class="btn small" id="measure-undo" data-i18n="undo">Undo</button>
+          <button type="button" class="btn small" id="measure-clear" data-i18n="clear">Clear</button>
+          <button type="button" class="btn small primary" id="measure-done" data-i18n="done">Done</button>
+        </div>
+      </div>
+      <div id="coords" class="coords" aria-hidden="true"></div>
+    </div>
+  </main>
+
+  <footer class="statusbar">
+    <span id="service-status" class="service-status"><span class="dot" aria-hidden="true"></span><span id="service-status-text">…</span></span>
+    <span id="data-date" class="data-date"></span>
+    <nav class="footer-links" aria-label="Site information">
+      <button type="button" class="link" data-page="about" data-i18n="footerAbout">About</button>
+      <button type="button" class="link" data-page="data" data-i18n="footerData">Data and licence</button>
+      <button type="button" class="link" data-page="privacy" data-i18n="footerPrivacy">Privacy</button>
+      <button type="button" class="link" data-page="accessibility" data-i18n="footerAccess">Accessibility</button>
+      <button type="button" class="link" data-page="disclaimer" data-i18n="footerDisclaimer">Disclaimer</button>
+    </nav>
+  </footer>
+
+  <dialog id="page-dialog" class="page-dialog" aria-labelledby="page-title">
+    <form method="dialog" class="dialog-head">
+      <h2 id="page-title"></h2>
+      <button class="icon-btn" value="close" data-i18n-attr="aria-label:close" aria-label="Close"><svg class="icon" aria-hidden="true"><use href="#i-x"/></svg></button>
+    </form>
+    <div id="page-body" class="dialog-body prose"></div>
+  </dialog>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <template id="page-about">
+    <h2>About this service</h2>
+    <p><strong>SA Land Parcel Finder</strong> is a free, independent website that makes the Chief Surveyor-General's public cadastral data easy to search on any device. It is not a government website and is not affiliated with the Department of Land Reform and Rural Development (DLRRD) or the Chief Surveyor-General (CSG).</p>
+    <h3>What you can do</h3>
+    <ul>
+      <li>Find any surveyed erf, farm, farm portion, agricultural holding, public place or street by number and name, by 21-digit SG code, by place or by coordinates (decimal, degrees-minutes-seconds or Lo).</li>
+      <li>Tap the map to identify a property, or use your location to see the property you are standing on.</li>
+      <li>See the SG code, the recorded area, the area of the drawn boundary, the municipality, district and province, sectional title scheme details and recorded servitudes.</li>
+      <li>See the corner coordinates in the Lo system and the side lengths and directions, and download the boundary as KML (Google Earth), GeoJSON (GIS), DXF (CAD, in Lo coordinates) or CSV.</li>
+      <li>Measure distances and areas, change the base map, switch layers on and off, save properties on your device, share a link and print.</li>
+    </ul>
+    <h3>How it works</h3>
+    <p>Your browser fetches the boundaries and search results directly from the CSG's public map services at csggis.dlrrd.gov.za. This site has no server and keeps no copy of the data, so what you see is as current as the CSG's own service.</p>
+    <p>The site is open source. Problems and suggestions can be raised on its GitHub repository.</p>
+  </template>
+
+  <template id="page-data">
+    <h2>Data and licence</h2>
+    <h3>Cadastral data</h3>
+    <p>Property boundaries, SG codes, areas, servitudes, beacons, townships and administrative boundaries come from the Chief Surveyor-General's <em>Property_Viewer</em> map service, published by the Department of Land Reform and Rural Development at csggis.dlrrd.gov.za and used by the official CSG Property Viewer.</p>
+    <p>The CSG's metadata states that the digital cadastre was built from the late 1980s by capturing corner coordinates from approved diagrams, and that large parts were digitised from noting sheets before 1999, when capture accuracy "was not consistently maintained". The Department "makes no representations, claims, or guarantees regarding the accuracy, completeness, or adequacy of the information" and disclaims liability for errors and omissions.</p>
+    <p>The CSG does not publish an open-data licence for this service. Copyright in the data rests with the State. This site displays the data as published by the CSG's public service, with attribution, for public information.</p>
+    <h3>Counts</h3>
+    <div id="data-counts"><p>Loading the CSG's national counts…</p></div>
+    <h3>Base maps and place search</h3>
+    <ul>
+      <li>Streets: © OpenStreetMap contributors (ODbL), tiles from the OpenStreetMap Foundation.</li>
+      <li>Satellite: Esri World Imagery (Esri, Maxar, Earthstar Geographics and the GIS user community).</li>
+      <li>Topographic: © OpenTopoMap (CC-BY-SA), © OpenStreetMap contributors, SRTM.</li>
+      <li>Place and address search: Nominatim, © OpenStreetMap contributors.</li>
+    </ul>
+    <h3>How figures are calculated</h3>
+    <ul>
+      <li>Lo coordinates use the Gauss Conform projection on the Hartebeesthoek94 datum (WGS84 ellipsoid), with Y positive west and X positive south, in the zone of the nearest odd meridian. They agree with the CSG's published trig beacon coordinates to the millimetre.</li>
+      <li>"Area of drawn boundary" and side lengths are plane Lo grid values, the same convention as the CSG's recorded area. Where the two areas differ by more than 1 %, the site warns you.</li>
+      <li>Directions are measured clockwise from grid south (tan&nbsp;direction&nbsp;=&nbsp;ΔY/ΔX), as on SG diagrams.</li>
+      <li>Measured distances and areas use the WGS84 ellipsoid.</li>
+    </ul>
+  </template>
+
+  <template id="page-privacy">
+    <h2>Privacy</h2>
+    <ul>
+      <li>No accounts, cookies, advertising or analytics.</li>
+      <li>Saved properties, recent searches and your settings are kept in your browser's local storage on this device. They are never sent anywhere. Clear them from the Saved tab or your browser settings.</li>
+      <li>Your location is used only in your browser, and only when you press "My location".</li>
+      <li>To show the map, your browser contacts the CSG (csggis.dlrrd.gov.za), OpenStreetMap, Esri and OpenTopoMap. Searching for a place or address sends the search text to OpenStreetMap's Nominatim service. These services see your IP address and what you request, under their own privacy policies.</li>
+      <li>The site is hosted on GitHub Pages, which records IP addresses in its server logs for security.</li>
+    </ul>
+    <p>This notice is written to meet the openness requirements of the Protection of Personal Information Act, 2013 (POPIA).</p>
+  </template>
+
+  <template id="page-accessibility">
+    <h2>Accessibility</h2>
+    <p>The site aims to meet the Web Content Accessibility Guidelines (WCAG) 2.2 at level AA.</p>
+    <ul>
+      <li>Everything works with a keyboard. Press <kbd>/</kbd> to search and <kbd>Esc</kbd> to close. On the map, arrow keys pan, <kbd>+</kbd> and <kbd>−</kbd> zoom, and <kbd>Enter</kbd> identifies the property under the cross at the centre.</li>
+      <li>Property details are text, not pictures, and are announced by screen readers.</li>
+      <li>The layout adapts from small phones to large screens, follows your system's light or dark setting and text size, and reduces motion when you ask your system to.</li>
+      <li>The interface is available in English, Afrikaans and isiZulu. Information pages are in English.</li>
+    </ul>
+    <p>Known limits: the map picture itself cannot be read by screen readers; use search and the Property tab instead. Report problems through the GitHub repository.</p>
+  </template>
+
+  <template id="page-disclaimer">
+    <h2>Disclaimer</h2>
+    <p>This site is for general information only. It is not a survey, a title deed search or a legal record, and it must not be used to establish where a boundary is on the ground, for conveyancing, for building plans or for any legal purpose.</p>
+    <p>The approved SG diagram or general plan is the authority for a boundary and its area, and the title deed held in the Deeds Office is the authority for ownership and servitudes. Only a registered professional land surveyor may identify or re-establish boundary beacons.</p>
+    <p>The data is shown as published by the Chief Surveyor-General, who gives no guarantee of its accuracy or completeness. This site adds calculations (coordinates, lengths, directions and areas) which inherit any errors in the data. The site is provided "as is", without warranty of any kind, and its authors accept no liability for any loss arising from its use.</p>
+    <p>This site is not affiliated with or endorsed by the Department of Land Reform and Rural Development or the Chief Surveyor-General.</p>
+  </template>
+
+  <svg xmlns="http://www.w3.org/2000/svg" style="display:none">
+    <symbol id="i-logo" viewBox="0 0 32 32"><rect x="2" y="2" width="28" height="28" rx="7" fill="currentColor"/><path d="M8 22.5 13.5 9l9.5 3.5L25 23z" fill="none" stroke="#fff" stroke-width="2" stroke-linejoin="round"/><path d="M13.5 9 16 23.5M8.5 21.5l15-4" stroke="#fff" stroke-width="1.3" opacity=".75"/><circle cx="16" cy="16.5" r="2.4" fill="#f5c542"/></symbol>
+    <symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="m15.5 15.5 5 5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+    <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+    <symbol id="i-contrast" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 3.5a8.5 8.5 0 0 1 0 17z" fill="currentColor"/></symbol>
+    <symbol id="i-parcel" viewBox="0 0 24 24"><path d="M4 18 8 5l11 3 1 11z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></symbol>
+    <symbol id="i-list" viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="4.5" cy="6" r="1.3" fill="currentColor"/><circle cx="4.5" cy="12" r="1.3" fill="currentColor"/><circle cx="4.5" cy="18" r="1.3" fill="currentColor"/></symbol>
+    <symbol id="i-layers" viewBox="0 0 24 24"><path d="m12 3 9 5-9 5-9-5z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="m3 13 9 5 9-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></symbol>
+    <symbol id="i-star" viewBox="0 0 24 24"><path d="m12 3.5 2.6 5.4 5.9.8-4.3 4.1 1 5.8L12 16.8l-5.2 2.8 1-5.8-4.3-4.1 5.9-.8z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></symbol>
+    <symbol id="i-star-fill" viewBox="0 0 24 24"><path d="m12 3.5 2.6 5.4 5.9.8-4.3 4.1 1 5.8L12 16.8l-5.2 2.8 1-5.8-4.3-4.1 5.9-.8z" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></symbol>
+    <symbol id="i-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.3-1 .9-1 1.7v.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="12" cy="17.3" r="1.2" fill="currentColor"/></symbol>
+    <symbol id="i-locate" viewBox="0 0 24 24"><circle cx="12" cy="12" r="6" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="2.2" fill="currentColor"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+    <symbol id="i-target" viewBox="0 0 24 24"><path d="M12 4v6M12 14v6M4 12h6M14 12h6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><rect x="3" y="3" width="18" height="18" rx="3" fill="none" stroke="currentColor" stroke-width="1.5" stroke-dasharray="3 3"/></symbol>
+    <symbol id="i-ruler" viewBox="0 0 24 24"><path d="m3 16 13-13 5 5L8 21z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="m7 12 2 2M10 9l2 2M13 6l2 2" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></symbol>
+    <symbol id="i-expand" viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-copy" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3" fill="none" stroke="currentColor" stroke-width="2"/></symbol>
+    <symbol id="i-share" viewBox="0 0 24 24"><circle cx="6" cy="12" r="2.5" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="18" cy="6" r="2.5" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="18" cy="18" r="2.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="m8.2 10.8 7.6-3.6M8.2 13.2l7.6 3.6" stroke="currentColor" stroke-width="2"/></symbol>
+    <symbol id="i-zoom" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="m15.5 15.5 5 5M10.5 7.5v6M7.5 10.5h6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+    <symbol id="i-route" viewBox="0 0 24 24"><path d="M12 2.5 21.5 12 12 21.5 2.5 12z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M9 14v-2.5h5M12.5 9.5l2 2-2 2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-print" viewBox="0 0 24 24"><path d="M7 9V3h10v6M7 17H4v-7a1 1 0 0 1 1-1h14a1 1 0 0 1 1 1v7h-3" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><rect x="7" y="14" width="10" height="7" fill="none" stroke="currentColor" stroke-width="2"/></symbol>
+    <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 3v12m0 0-4.5-4.5M12 15l4.5-4.5M4 19h16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-warn" viewBox="0 0 24 24"><path d="M12 3 22 20H2z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M12 10v4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="12" cy="17" r="1.2" fill="currentColor"/></symbol>
+  </svg>
+
+  <noscript><p class="noscript">This map needs JavaScript. The Chief Surveyor-General's official viewer is at csggis.dlrrd.gov.za.</p></noscript>
+  <script src="vendor/leaflet/leaflet.js"></script>
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>

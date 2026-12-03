@@ -1,0 +1,217 @@
+// Browser test against the live CSG service. Serve the site first:
+//   python3 -m http.server 8080
+// then: node tests/e2e.cjs [baseUrl] [screenshotDir]
+// Base-map tiles are replaced with blank tiles so the test does not depend
+// on third-party tile servers.
+
+const { chromium, devices } = require('playwright');
+const assert = require('assert/strict');
+const fs = require('fs');
+
+const BASE = process.argv[2] || 'http://127.0.0.1:8080/';
+const SHOTS = process.argv[3] || null;
+const BLANK_PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAgAAAAICAIAAABLbSncAAAAEUlEQVR4nGP49P4lVsQwtCQAwROygWeIL24AAAAASUVORK5CYII=', 'base64'); // plain map-coloured tile
+const TILE_HOSTS = /tile\.openstreetmap\.org|server\.arcgisonline\.com|tile\.opentopomap\.org|nominatim\.openstreetmap\.org/;
+
+async function newPage(browser, opts) {
+  const ctx = await browser.newContext({ ...opts, serviceWorkers: 'block' });
+  await ctx.route(TILE_HOSTS, (route) => {
+    if (route.request().url().includes('nominatim')) return route.fulfill({ status: 200, contentType: 'application/json', body: '[]' });
+    return route.fulfill({ status: 200, contentType: 'image/png', body: BLANK_PNG });
+  });
+  const page = await ctx.newPage();
+  const errors = [];
+  page.on('pageerror', (e) => errors.push(`pageerror: ${e.message}`));
+  page.on('console', (m) => { if (m.type() === 'error') errors.push(`console: ${m.text()}`); });
+  return { ctx, page, errors };
+}
+
+async function shot(page, name) {
+  if (!SHOTS) return;
+  fs.mkdirSync(SHOTS, { recursive: true });
+  await page.screenshot({ path: `${SHOTS}/${name}.png` });
+}
+
+async function search(page, text) {
+  await page.fill('#search-input', text);
+  await page.press('#search-input', 'Enter');
+}
+
+async function waitCsgImage(page) {
+  await page.waitForFunction(() => [...document.querySelectorAll('.leaflet-pane img')].some((i) => i.src.includes('/export?') && i.complete && i.naturalWidth > 0), null, { timeout: 60000 });
+}
+
+(async () => {
+  const browser = await chromium.launch();
+  const results = [];
+  const step = async (name, fn) => {
+    const t0 = Date.now();
+    try {
+      await fn();
+      results.push(`ok   ${name} (${((Date.now() - t0) / 1000).toFixed(1)} s)`);
+    } catch (e) {
+      results.push(`FAIL ${name}: ${e.message.split('\n')[0]}`);
+    }
+  };
+
+  // ---------------- desktop
+  const d = await newPage(browser, { viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 });
+  await d.page.goto(BASE);
+
+  await step('desktop: CSG service reachable and boundaries drawn', async () => {
+    await d.page.waitForSelector('#service-status.ok', { timeout: 60000 });
+    await waitCsgImage(d.page);
+  });
+
+  await step('search "Erf 648 Hilton" lists both parts of the erf', async () => {
+    await search(d.page, 'Erf 648 Hilton');
+    await d.page.waitForSelector('#pane-results .result', { timeout: 60000 });
+    const titles = await d.page.$$eval('#pane-results .result .t', (els) => els.map((e) => e.textContent));
+    assert.ok(titles.includes('Remainder of Erf 648 Hilton'), titles.join(' | '));
+    assert.ok(titles.includes('Portion 1 of Erf 648 Hilton'), titles.join(' | '));
+  });
+
+  await step('select a result shows the property card with context', async () => {
+    await d.page.click('#pane-results .result >> text=Remainder of Erf 648 Hilton');
+    await d.page.waitForSelector('#prop-title', { timeout: 60000 });
+    assert.equal(await d.page.textContent('#prop-title'), 'Remainder of Erf 648 Hilton');
+    await d.page.waitForFunction(() => !document.querySelector('#f-local')?.classList.contains('skeleton'), null, { timeout: 60000 });
+    assert.match(await d.page.textContent('#f-local'), /uMngeni/);
+    await d.page.waitForFunction(() => !document.querySelector('#servitudes .skeleton'), null, { timeout: 60000 });
+    const card = await d.page.textContent('#pane-property');
+    assert.match(card, /N0FT01400000064800000/);
+    assert.match(card, /4 614,15 m²/);
+    assert.match(card, /larger|smaller/); // known area mismatch on this erf
+    assert.match(card, /Lo31/);
+    await waitCsgImage(d.page);
+    await d.page.waitForTimeout(600);
+    await shot(d.page, 'desktop-erf');
+  });
+
+  await step('SG code search selects the parcel directly', async () => {
+    await search(d.page, 'N0FT00000000087800002');
+    await d.page.waitForFunction(() => document.querySelector('#prop-title')?.textContent.includes('Portion 2 of the Farm Stocklands and Oatlands No. 878'), null, { timeout: 60000 });
+    assert.match(d.page.url(), /p=N0FT00000000087800002/);
+  });
+
+  await step('farm portion search by division', async () => {
+    await search(d.page, 'Portion 23 of farm 878 FT');
+    await d.page.waitForFunction(() => document.querySelector('#prop-title')?.textContent.startsWith('Portion 23 of the Farm'), null, { timeout: 60000 });
+  });
+
+  await step('name search finds townships and farms', async () => {
+    await search(d.page, 'Hilton');
+    await d.page.waitForSelector('#pane-results .result-group', { timeout: 60000 });
+    const txt = await d.page.textContent('#pane-results');
+    assert.match(txt, /Townships/);
+    assert.match(txt, /Hilton/);
+  });
+
+  await step('map click identifies the parcel under the pointer', async () => {
+    await d.page.evaluate(() => window.__slpf.map.setView([-29.55495, 30.30495], 18, { animate: false }));
+    await d.page.waitForTimeout(300);
+    const box = await d.page.locator('#map').boundingBox();
+    await d.page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+    await d.page.waitForFunction(() => document.querySelector('#prop-title')?.textContent.includes('Erf 648 Hilton'), null, { timeout: 60000 });
+  });
+
+  await step('downloads produce KML, DXF, GeoJSON and CSV', async () => {
+    for (const [label, ext] of [['KML', 'kml'], ['DXF', 'dxf'], ['GeoJSON', 'geojson'], ['CSV', 'csv']]) {
+      await d.page.click('#pane-property button[aria-haspopup="menu"]');
+      const [dl] = await Promise.all([d.page.waitForEvent('download'), d.page.click(`.menu-list button:has-text("${label}")`)]);
+      assert.ok(dl.suggestedFilename().endsWith(`.${ext}`), dl.suggestedFilename());
+    }
+  });
+
+  await step('save, then list in the Saved tab', async () => {
+    await d.page.click('#pane-property .actions button:has-text("Save")');
+    await d.page.click('#tab-saved');
+    assert.match(await d.page.textContent('#pane-saved'), /Erf 648 Hilton/);
+  });
+
+  await step('coordinates and Lo search', async () => {
+    await search(d.page, 'Lo31 Y 61536.9 X 3269652.31');
+    await d.page.waitForFunction(() => document.querySelector('#prop-title'), null, { timeout: 60000 });
+    const c = await d.page.evaluate(() => window.__slpf.map.getCenter());
+    assert.ok(Math.abs(c.lat + 29.54326) < 0.001 && Math.abs(c.lng - 30.36512) < 0.001, JSON.stringify(c));
+  });
+
+  await step('measure tool gives a distance', async () => {
+    await d.page.click('#btn-measure');
+    const box = await d.page.locator('#map').boundingBox();
+    await d.page.mouse.click(box.x + 300, box.y + 300);
+    await d.page.mouse.click(box.x + 600, box.y + 300);
+    assert.match(await d.page.textContent('#measure-distance'), /Distance: [\d ,]+ (m|km)/);
+    await d.page.click('#measure-done');
+  });
+
+  await step('Afrikaans interface', async () => {
+    await d.page.selectOption('#lang-select', 'af');
+    assert.equal(await d.page.textContent('#tab-layers span'), 'Lae');
+    await d.page.selectOption('#lang-select', 'en');
+  });
+
+  await step('About page opens and closes', async () => {
+    await d.page.click('.footer-links [data-page="about"]');
+    assert.match(await d.page.textContent('#page-body'), /not affiliated/);
+    await d.page.keyboard.press('Escape');
+  });
+
+  await step('layers tab', async () => {
+    await d.page.click('#tab-layers');
+    await d.page.waitForTimeout(400);
+    await shot(d.page, 'desktop-layers');
+  });
+
+  await step('desktop: no script errors', async () => {
+    const bad = d.errors.filter((e) => !/Failed to load resource/.test(e));
+    assert.deepEqual(bad, []);
+  });
+  await d.ctx.close();
+
+  // ---------------- phone
+  const m = await newPage(browser, { ...devices['iPhone 13'] });
+  await step('phone: deep link opens the parcel in the bottom sheet', async () => {
+    await m.page.goto(`${BASE}#p=N0FT01400000064800000`);
+    await m.page.waitForFunction(() => document.querySelector('#prop-title')?.textContent === 'Remainder of Erf 648 Hilton', null, { timeout: 60000 });
+    assert.equal(await m.page.getAttribute('#panel', 'data-state'), 'half');
+    await waitCsgImage(m.page);
+    await m.page.waitForTimeout(800);
+    await shot(m.page, 'phone-erf');
+  });
+  await step('phone: sheet expands to full', async () => {
+    await m.page.click('#sheet-handle');
+    assert.equal(await m.page.getAttribute('#panel', 'data-state'), 'full');
+    await m.page.waitForTimeout(400);
+    await shot(m.page, 'phone-full');
+  });
+  await step('phone: no horizontal overflow', async () => {
+    const over = await m.page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+    assert.ok(over <= 0, `overflow ${over}px`);
+  });
+  await step('phone: dark mode', async () => {
+    await m.page.click('#sheet-handle');
+    await m.page.click('#theme-btn');
+    await m.page.waitForTimeout(500);
+    await shot(m.page, 'phone-dark');
+  });
+  await step('phone: no script errors', async () => {
+    const bad = m.errors.filter((e) => !/Failed to load resource/.test(e));
+    assert.deepEqual(bad, []);
+  });
+  await m.ctx.close();
+
+  // ---------------- tablet
+  const tb = await newPage(browser, { ...devices['iPad (gen 7)'] });
+  await step('tablet portrait renders the search and map', async () => {
+    await tb.page.goto(`${BASE}#map=16/-29.55495/30.30495`);
+    await waitCsgImage(tb.page);
+    await tb.page.waitForTimeout(500);
+    await shot(tb.page, 'tablet');
+  });
+  await tb.ctx.close();
+
+  await browser.close();
+  console.log(results.join('\n'));
+  if (results.some((r) => r.startsWith('FAIL'))) process.exit(1);
+})();
