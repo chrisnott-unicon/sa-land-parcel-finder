@@ -536,3 +536,17 @@ fieldset.etypes legend { margin-bottom: 4px; }
 .drawing .leaflet-interactive, .leaflet-container.drawing { cursor: crosshair; }
 /* While drawing, other layers' markers and shapes let clicks through to the map, so every click places a point. */
 .leaflet-container.drawing .leaflet-pane:not(.leaflet-sessionPane-pane) .leaflet-interactive { pointer-events: none; }
+/* Quick project */
+.proj { margin: 12px 0 4px; padding: 12px; border: 1px dashed var(--text); border-radius: 10px; background: var(--surface); }
+.proj .section-title { margin-top: 0; }
+.proj h4 { margin: 14px 0 6px; font-size: .95rem; }
+.proj .facts.compact { grid-template-columns: auto 1fr auto 1fr; column-gap: 8px; }
+.proj-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 6px 0; }
+.proj-row select { font: inherit; font-size: .95rem; color: var(--text); background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 6px 8px; min-height: 36px; }
+.check { display: inline-flex; align-items: center; gap: 6px; font-size: .9rem; cursor: pointer; }
+.check input { width: 18px; height: 18px; accent-color: var(--brand); margin: 0; }
+.warn-note { padding: 8px 10px; border-left: 3px solid var(--warn-border); background: var(--warn-bg); color: var(--warn-text); border-radius: 0 6px 6px 0; }
+.leaflet-projectPane-pane canvas { pointer-events: none; }
+/* Install page */
+.install-list li.here { padding: 8px 10px; margin: 0 -10px 8px; border-radius: 8px; background: var(--brand-soft); }
+@media (display-mode: standalone) { #install-btn { display: none; } }

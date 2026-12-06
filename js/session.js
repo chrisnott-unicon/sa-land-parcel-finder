@@ -1,22 +1,26 @@
 // My map: draw placemarks, paths, polygons and circles, copy parcels, import
 // files, measure, read elevations and export it all. Everything is kept in
 // memory for this visit only; nothing is stored, and nothing leaves the
-// browser except coordinates sent to Open-Meteo when the user asks for an elevation.
+// browser except coordinates sent to Open-Meteo when the user asks for an elevation,
+// and, for a project area, the terrain tiles and parcels fetched for that area.
 
 import { h, fill, download } from './dom.js';
 import { t } from './i18n.js';
-import { fmtNum, fmtLength, fmtArea, fmtDms, toUtm, geodesicDistance, polygonArea } from './geo.js';
+import { fmtNum, fmtLength, fmtArea, fmtDms, toUtm, geodesicDistance, polygonArea, loZone } from './geo.js';
 import { ringsToGeoJSON } from './export.js';
 import {
   COLOURS, makeFeature, circleRing, measure, summary, totals, bounds, partsOf, segments, samplesAlong, elevationURL, profileStats,
-  toSessionKML, toSessionGeoJSON, toGPX, toSessionDXF, toSessionCSV, sessionZone, readFile, ImportError,
+  toSessionKML, toSessionGeoJSON, toGPX, toSessionDXF, toSessionCSV, sessionZone, readFile, ImportError, exportGeometry, clipFeature,
 } from './session-data.js';
+import { createProject } from './project.js';
+import { outerRing } from './project-data.js';
 
 const LF = window.L;
 const TOOLS = [['point', 'drawPlacemark', '●'], ['line', 'drawPath', '╱'], ['polygon', 'drawPolygon', '⬠'], ['circle', 'drawCircle', '◯']];
 const EDIT_MAX = 500; // vertices; beyond this the handles would swamp the map
+const AREA_COLOUR = '#16201b';
 
-export function createSession({ map, pane, isMobile, showTab, focusMap, toast, stopOthers, forwardClick }) {
+export function createSession({ map, pane, isMobile, showTab, focusMap, toast, stopOthers, forwardClick, queryParcels, fitOptions }) {
   const st = {
     features: [], selected: null, tool: null, draft: [], hover: null, editing: null, unsaved: false,
     profiles: new Map(), // feature id -> { status, samples, elev, stats }
@@ -30,7 +34,11 @@ export function createSession({ map, pane, isMobile, showTab, focusMap, toast, s
   const byId = new Map(); // id -> leaflet layer
   const find = (id) => st.features.find((f) => f.id === id);
   const nameOf = (f) => f.name || t('sessUntitled', { kind: t(`kind_${f.kind}`) });
-  const changed = () => { st.unsaved = st.features.length > 0; };
+  const dirty = () => { st.unsaved = st.features.length > 0 || project.active; };
+  const changed = dirty;
+  const project = createProject({ map, toast, isMobile, focusMap, queryParcels, fitOptions, rerender: () => render(), changed: () => { st.unsaved = true; } });
+  // The project area is drawn like a polygon, then handed to the project.
+  const isPoly = () => st.tool === 'polygon' || st.tool === 'area';
 
   // ------------------------------------------------------------ drawing on the map
 
@@ -100,13 +108,16 @@ export function createSession({ map, pane, isMobile, showTab, focusMap, toast, s
     const pts = cleanDraft();
     if (st.tool === 'line' && pts.length >= 2) add('line', { type: 'LineString', coordinates: pts });
     else if (st.tool === 'polygon' && pts.length >= 3) add('polygon', { type: 'Polygon', coordinates: [[...pts, pts[0]]] });
-    else return;
+    else if (st.tool === 'area' && pts.length >= 3) {
+      // Outside the limits the draft stays, so it can be corrected or cancelled.
+      if (!project.setArea([...pts, pts[0]])) return;
+    } else return;
     endTool();
   }
 
   function drawDraft() {
     draftLayer.clearLayers();
-    const colour = COLOURS[st.features.length % COLOURS.length];
+    const colour = st.tool === 'area' ? AREA_COLOUR : COLOURS[st.features.length % COLOURS.length];
     const ll = st.draft.map(([lon, lat]) => [lat, lon]);
     const live = st.hover && ll.length ? [...ll, st.hover] : ll;
     const style = { color: colour, weight: 3, dashArray: '6 6', interactive: false, renderer };
@@ -116,7 +127,7 @@ export function createSession({ map, pane, isMobile, showTab, focusMap, toast, s
       const r = st.hover ? geodesicDistance(ll[0][0], ll[0][1], st.hover.lat, st.hover.lng) : 0;
       if (r > 0) LF.polygon(ringLatLngs(st.draft[0], r), { ...style, fillOpacity: 0.1 }).addTo(draftLayer);
       text = `${t('sessRadius')}: ${fmtLength(r)}`;
-    } else if (st.tool === 'polygon' && live.length >= 3) {
+    } else if (isPoly() && live.length >= 3) {
       LF.polygon(live, { ...style, fillOpacity: 0.1 }).addTo(draftLayer);
       text = `${t('sessArea')}: ${fmtArea(polygonArea([live.map((p) => [LF.latLng(p).lng, LF.latLng(p).lat])]))}`;
     } else if (live.length >= 2) {
@@ -128,7 +139,7 @@ export function createSession({ map, pane, isMobile, showTab, focusMap, toast, s
     // Only the first corner of a polygon takes clicks (to close it); the rest let
     // clicks and double-clicks through to the map.
     ll.forEach((p, i) => {
-      const closer = i === 0 && st.tool === 'polygon';
+      const closer = i === 0 && isPoly();
       const m = LF.circleMarker(p, { radius: i === 0 ? 7 : 5, color: colour, weight: 2, fillColor: '#fff', fillOpacity: 1, interactive: closer, bubblingMouseEvents: false, renderer });
       if (closer) m.on('click', () => (st.draft.length >= 3 ? finishDraft() : null));
       m.addTo(draftLayer);
@@ -138,9 +149,9 @@ export function createSession({ map, pane, isMobile, showTab, focusMap, toast, s
       h('p', { class: 'measure-result', 'aria-live': 'polite' }, text),
       h('div', { class: 'row' },
         h('button', { type: 'button', class: 'btn small', onclick: () => addDraftPoint(map.getCenter()) }, t('sessAddCentre')),
-        st.tool === 'line' || st.tool === 'polygon' ? h('button', { type: 'button', class: 'btn small', disabled: !st.draft.length || null, onclick: undoPoint }, t('undo')) : null,
+        st.tool === 'line' || isPoly() ? h('button', { type: 'button', class: 'btn small', disabled: !st.draft.length || null, onclick: undoPoint }, t('undo')) : null,
         h('button', { type: 'button', class: 'btn small', onclick: endTool }, t('cancel')),
-        st.tool === 'line' || st.tool === 'polygon' ? h('button', { type: 'button', class: 'btn small primary', id: 'draw-finish', disabled: st.draft.length < (st.tool === 'line' ? 2 : 3) || null, onclick: finishDraft }, t('finish')) : null));
+        st.tool === 'line' || isPoly() ? h('button', { type: 'button', class: 'btn small primary', id: 'draw-finish', disabled: st.draft.length < (st.tool === 'line' ? 2 : 3) || null, onclick: finishDraft }, t('finish')) : null));
     box.hidden = !st.tool;
   }
 
@@ -310,14 +321,14 @@ export function createSession({ map, pane, isMobile, showTab, focusMap, toast, s
     byId.delete(f.id);
     st.profiles.delete(id);
     if (st.selected === id) { st.selected = null; map.removeLayer(cursor); }
-    st.unsaved = st.features.length > 0;
+    dirty();
     render();
   }
 
   function clearAll() {
     if (!st.features.length || !window.confirm(t('sessClearConfirm', { n: st.features.length }))) return;
     stopEdit();
-    st.features = []; st.selected = null; st.profiles.clear(); st.unsaved = false;
+    st.features = []; st.selected = null; st.profiles.clear(); dirty();
     map.removeLayer(cursor);
     drawShapes();
     render();
@@ -351,13 +362,31 @@ export function createSession({ map, pane, isMobile, showTab, focusMap, toast, s
   ];
 
   function exportAs([label, ext, type, write]) {
-    const list = st.features.filter((f) => f.visible);
+    const stamp = new Date().toISOString().slice(0, 10);
+    let list = st.features.filter((f) => f.visible);
+    if (project.active) {
+      // A project exports only what lies inside its area: shapes are cut at the boundary.
+      list = list.map((f) => clipFeature(f, project.clip)).filter(Boolean);
+      toast(t('projExported', { n: fmtNum(list.length, 0), fmt: label }));
+      download(`bheka-project-${stamp}.${ext}`, write(list, project.extra()), type);
+      st.unsaved = false;
+      return;
+    }
     if (!list.length) return;
     if ((ext === 'dxf' || ext === 'csv') && sessionZone(list).mixed) toast(t('sessMixedZones', { lo: sessionZone(list).lo }));
     else toast(t('sessExported', { n: fmtNum(list.length, 0), fmt: label }));
-    const stamp = new Date().toISOString().slice(0, 10);
     download(`bheka-my-map-${stamp}.${ext}`, write(list), type);
     st.unsaved = false;
+  }
+
+  function projectSection() {
+    const sel = st.selected && find(st.selected);
+    const shape = sel && (sel.kind === 'polygon' || sel.kind === 'circle') ? sel : null;
+    return project.section({
+      selectedShape: shape,
+      drawArea: () => startTool('area'),
+      useSelected: () => { if (shape) project.setArea(outerRing(exportGeometry(shape))); },
+    });
   }
 
   // ------------------------------------------------------------ elevation
@@ -531,6 +560,8 @@ export function createSession({ map, pane, isMobile, showTab, focusMap, toast, s
     fill(pane,
       h('h2', { class: 'pane-title' }, t('sessTitle')),
       h('p', { class: 'note' }, t('sessIntro')),
+      projectSection(),
+      h('h3', { class: 'section-title' }, t('sessShapes')),
       toolbar(),
       h('div', { class: 'actions' },
         h('label', { class: 'btn small', for: 'sess-file' }, t('sessImport')), file,
@@ -541,10 +572,12 @@ export function createSession({ map, pane, isMobile, showTab, focusMap, toast, s
           h('p', { class: 'note', id: 'sess-totals' }, [t('sessTotals', { n: fmtNum(tot.count, 0) }), tot.length ? t('sessTotalLength', { v: fmtLength(tot.length) }) : null, tot.area ? t('sessTotalArea', { v: fmtArea(tot.area) }) : null].filter(Boolean).join(' · '))]
         : h('p', { class: 'note sess-empty' }, t('sessEmpty')),
       sel ? detail(sel) : null,
-      st.features.length ? h('div', { class: 'sess-export' },
-        h('h3', { class: 'section-title' }, t('sessExport')),
+      st.features.length || project.active ? h('div', { class: 'sess-export', id: 'sess-export' },
+        h('h3', { class: 'section-title' }, t(project.active ? 'projExport' : 'sessExport')),
         h('div', { class: 'actions' }, FORMATS.map((fmt) => h('button', { type: 'button', class: 'btn small', 'data-format': fmt[1], onclick: () => exportAs(fmt) }, fmt[0]))),
-        h('p', { class: 'note' }, t('sessExportNote', { lo: sessionZone(st.features).lo }))) : null);
+        h('p', { class: 'note' }, project.active
+          ? t('projExportNote', { lo: loZone((project.state.info.bbox[0] + project.state.info.bbox[2]) / 2) })
+          : t('sessExportNote', { lo: sessionZone(st.features).lo }))) : null);
   }
 
   window.addEventListener('beforeunload', (e) => {
@@ -564,6 +597,15 @@ export function createSession({ map, pane, isMobile, showTab, focusMap, toast, s
       toast(t('sessAdded'));
       return f;
     },
+    /** Start a project with a parcel's boundary as the area. */
+    projectFromParcel(p) {
+      const ring = p.rings.length ? outerRing(ringsToGeoJSON(p.rings)) : null;
+      if (!ring) return false;
+      if (st.tool) endTool();
+      // The tab first, so the area is fitted above the sheet it opens.
+      showTab?.();
+      return project.setArea(ring);
+    },
     addPoint(lat, lon, name = '') { return add('point', { type: 'Point', coordinates: [+lon.toFixed(7), +lat.toFixed(7)] }, { name }); },
     /** Keep a measurement: a path, or a polygon when it was closed. */
     addMeasured(latlngs, closed) {
@@ -574,6 +616,8 @@ export function createSession({ map, pane, isMobile, showTab, focusMap, toast, s
     },
     select,
     startTool,
+    importFiles,
+    project,
     state: st,
   };
 }

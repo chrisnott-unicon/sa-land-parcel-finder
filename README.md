@@ -102,9 +102,22 @@ It is a static site with no server, no database, no sign-in and no tracking. It 
 - **Export:** KML, GeoJSON, GPX (waypoints and tracks), DXF R12 in Lo with true circles, and CSV with one row per vertex in Lo. Files are named `bheka-my-map-YYYY-MM-DD`.
 - **No storage:** drawings live in memory only. The browser warns before the tab closes with unexported changes.
 
+**Quick project (My map)**
+- **Area:** draw it, use a drawn polygon or circle, or press *Start a project here* on a property card. Limits: 0,1 ha (1 000 m²) to 2 500 ha, and at most 20 km across the bounding box. Outside them the area is refused with the reason, and a drawing stays open to correct.
+- **Contours:** 40, 20, 10, 5, 2 or 1 m, every fifth an index contour. Heights come from Terrain Tiles (SRTM over South Africa), fetched by the browser at zoom 15 (about 4,2 m a pixel at Hilton) for areas up to 1,5 km across, otherwise zoom 14 or coarser, never more than 40 tiles. Traced with marching squares (saddles split by the cell average), simplified to 0,2 pixel and cut at the boundary. Tiles are kept for the visit, so another interval needs no new downloads.
+- **Heights CSV:** a grid of points inside the area (at most 50 000) with Lo Y, Lo X, Z, latitude and longitude.
+- **Parcels:** erven, holdings, farm portions, public places and state land touching the area, from the CSG, at most 2 000, cut at the boundary.
+- **Exports hold only the area:** while a project is open, every format exports the boundary, the contours and parcels that are shown, and the user's shapes cut at the boundary (points outside are left out). DXF gets layers `PROJECT_AREA`, `CONTOUR_MINOR`, `CONTOUR_MAJOR` (3D polylines at their heights), `CONTOUR_LABELS`, `PARCELS` and `PARCEL_LABELS`; KML gets folders; GeoJSON gets a `layer` property. Files are named `bheka-project-YYYY-MM-DD`.
+- **Load:** GitHub Pages serves only the site's files. The work runs in the visitor's browser, with caps on tiles (40), contour segments (2 000 000), contour vertices (300 000), height points (50 000) and parcels (2 000) so that one project stays light on AWS, the CSG and the device.
+- **Clipping:** our own Greiner–Hormann polygon clipper and line clipper in `js/project-data.js`, with tests for overlap, containment, shared edges, holes and concave areas that split into several pieces. No third-party clipping code.
+
+**Install as an app**
+- Manifest with an id, shortcuts (My map, Tenders), wide and narrow screenshots, file handlers for KML, KMZ, GPX, GeoJSON and CSV (opened into My map through `launchQueue`), and a 180 px opaque Apple touch icon.
+- The install button in the header uses the browser's own prompt where there is one (Edge, Chrome, Samsung Internet), and otherwise opens the steps for the visitor's platform: Safari *Add to Dock* on macOS Sonoma 14+, *Share › Add to Home Screen* on iPhone and iPad, the address-bar icon in Edge and Chrome on Windows. It hides when Bheka already runs as an app, and on desktop Firefox, which cannot install web apps.
+
 **Search pages**
-- Built at deploy time by `tools/seo/build.mjs` from the site's own data: 1 151 static pages, about 14 MB.
-  - 6 guides: finding an erf, the SG code, Lo coordinates, farm portions, measuring and exporting, and the tenders map
+- Built at deploy time by `tools/seo/build.mjs` from the site's own data: 1 153 static pages, about 14 MB.
+  - 8 guides: finding an erf, the SG code, Lo coordinates, farm portions, measuring and exporting, the tenders map, contours for a site, and installing the app
   - a page per province (9) and municipality (213): audit outcome, irregular expenditure, eTenders awards placed there with the 15 largest listed, and a link that opens the map on it
   - in KwaZulu-Natal, a page per 2026 ward (921) listing the schools, clinics, police stations, MIG projects and other facilities inside it. ECD centres, taxi ranks and bridges are counted, not named.
 - Each page has a canonical link, a description, Open Graph tags and schema.org data (BreadcrumbList, TechArticle, AdministrativeArea). The map page gets WebSite and WebApplication data.
@@ -122,7 +135,7 @@ It is a static site with no server, no database, no sign-in and no tracking. It 
   - keyboard operation throughout
   - screen-reader labels, live regions and visible focus
   - reduced-motion support
-- Installable as an app (PWA). The interface itself works offline; the data always comes live from the CSG.
+- Installable as an app (PWA) on Windows, macOS, ChromeOS, Linux, iPhone, iPad and Android. The interface itself works offline; the data always comes live from the CSG.
 - Privacy: no cookies, no analytics and no accounts. Saved properties stay in the browser's local storage; drawings stay in memory.
 
 ## How it works
@@ -135,6 +148,8 @@ The browser calls the CSG ArcGIS REST service directly. The service allows cross
 | Typeahead and SG code lookup | CSG geocoders under `https://csggis.dlrrd.gov.za/server/rest/services/PropertyViewer/` |
 | Data date and counts | CSG portal item `db1a5440826e4b87a636efcbc80fbbba` |
 | Place search (on request only) | OpenStreetMap Nominatim |
+| Contours and heights (project only) | Terrain Tiles on the Registry of Open Data on AWS, `https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png` (Terrarium PNG, height = R × 256 + G + B ÷ 256 − 32 768 m). Over South Africa the tiles carry SRTM, courtesy of the U.S. Geological Survey (public domain). |
+| Parcels in a project area (on request only) | The same CSG MapServer, one polygon query per parcel layer with only the fields that layer has |
 | Elevations (on request only) | Open-Meteo Elevation API, `https://api.open-meteo.com/v1/elevation`, serving Copernicus DEM GLO-90; up to 100 points a request |
 | Basemaps | OpenStreetMap, Esri World Imagery, OpenTopoMap |
 | Project sites (Tenders tab) | `data/tender_sites/`, built by `tools/tender_sites/build.py` from a bundle of coordinates read from the tender documents. Not refreshed automatically. |
@@ -203,7 +218,17 @@ The browser calls the CSG ArcGIS REST service directly. The service allows cross
     - Verifying the site in Google Search Console and Bing Webmaster Tools, and submitting `sitemap.xml`, are owner steps.
     - Municipality and ward pages are built from the same data as the map and change when it is refreshed; facts on them are only as current as the data date shown.
 11. **Name.** "Bheka" was checked against SA map and property services by web search on 6 Dec 2026 and no conflict was found. The CIPC trade mark register was not searched.
-12. **No warranty.** The Disclaimer page says so. Do not let users rely on it for transfers, building plans or boundary disputes. They should use a land surveyor and the SG diagram for those.
+12. **Contours from SRTM.**
+    - SRTM was flown in February 2000 on a grid of about 30 m. Its heights have errors of several metres, more on steep slopes, follow tree and roof tops in places, and miss everything built since 2000. 1 m and 2 m contours from it look precise and are not: they show the shape of the ground, not its levels. The pane, the Data page and the guide say so, and the DXF's INFO lines say "indicative only, not survey".
+    - Heights are on the EGM96 geoid, close to but not tied to the SA Land Levelling Datum.
+    - Terrain Tiles are open data on AWS with no stated request limit, paid for by AWS's open data programme. A popular site should still not lean on it without limits; the 40-tile cap keeps one project under about 4 MB.
+13. **Bulk parcel export.** A project can export up to 2 000 parcel boundaries at once. That is heavier use of the CSG service, and of data without an open licence (risk 1), than looking up one property. Lower `MAX_PARCELS` in `js/project-data.js`, or drop the parcel export, if DLRRD objects.
+14. **App stores.** Installing from the browser needs no store. Listing in the stores is optional and is an owner decision:
+    - **Microsoft Store:** package with PWABuilder (pwabuilder.com). Individual developer registration has been free since September 2025.
+    - **Google Play:** a Trusted Web Activity built with PWABuilder or Bubblewrap. Needs a Play developer account (US$25 once) and `/.well-known/assetlinks.json` at the root of the domain, which a GitHub project site (`<account>.github.io/sa-land-parcel-finder/`) cannot serve. A custom domain is needed first.
+    - **Apple App Store:** a wrapped web app needs an Apple Developer account (US$99 a year) and may be rejected under App Review Guideline 4.2 (minimum functionality) if it adds nothing to the website. Add to Home Screen gives iPhone and iPad users the app without the store.
+    - **Mac:** Safari's *Add to Dock* (macOS Sonoma 14+) makes a real app in the user's own Applications folder; no Mac App Store listing is needed.
+15. **No warranty.** The Disclaimer page says so. Do not let users rely on it for transfers, building plans or boundary disputes. They should use a land surveyor and the SG diagram for those.
 
 ## Go live on GitHub Pages
 
@@ -244,6 +269,8 @@ Unit tests cover the items below. They also check the published procurement file
 - the search parser and SQL escaping
 - parcel descriptions and exports
 - My map: measurements against the geodesic functions, circle rings, elevation sampling and profile totals, every export format, and the GeoJSON, CSV and KMZ readers
+- the project: area limits, ArcGIS ring order, line and polygon clipping (holes, concave areas, shared edges), tile maths, Terrarium decoding, marching squares (planes, cones, saddles, gaps), simplifying, contours inside an area, the heights CSV and every project export
+- the app: platform detection for the install steps, the manifest (icons, screenshots and their sizes, shortcuts, file handlers), the Apple touch icon, the CSP and the service worker's file list
 - the search pages: one page per guide, province, municipality and ward, unique titles, descriptions of 70 to 160 characters, canonical links, valid structured data, every internal link resolving, and no ECD centre named
 
 To build the search pages locally into a copy of the site:
@@ -262,7 +289,7 @@ node tests/e2e.cjs http://127.0.0.1:8080/ shots
 
 The browser tests need Playwright and Chromium.
 - They run against the live CSG service on desktop, iPhone and iPad viewports and save screenshots to `shots/`.
-- Basemap tiles and elevations are stubbed.
+- Basemap tiles, elevations and terrain tiles are stubbed. The terrain stub is a made-up hillside encoded as Terrarium PNGs by the test itself, so the project step checks the contour count, the clipped export and that a second interval loads no new tiles.
 
 GitHub Actions runs the unit tests on every push.
 

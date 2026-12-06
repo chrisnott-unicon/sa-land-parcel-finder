@@ -20,6 +20,26 @@ const SHOTS = process.argv[3] || null;
 const BLANK_PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAgAAAAICAIAAABLbSncAAAAEUlEQVR4nGP49P4lVsQwtCQAwROygWeIL24AAAAASUVORK5CYII=', 'base64'); // plain map-coloured tile
 const TILE_HOSTS = /tile\.openstreetmap\.org|server\.arcgisonline\.com|tile\.opentopomap\.org|nominatim\.openstreetmap\.org/;
 
+// A Terrarium elevation tile for a made-up hillside that falls 0,3 m per pixel
+// southward, continuous across tiles, so contours do not depend on AWS.
+function terrariumTile(z, x, y) {
+  const zlib = require('zlib');
+  const W = 256, row = 1 + W * 4, raw = Buffer.alloc(row * W);
+  for (let j = 0; j < W; j++) {
+    raw[j * row] = 0;
+    for (let i = 0; i < W; i++) {
+      const gy = (y * W + j) / 2 ** (z - 15);
+      const v = 1150 - 0.3 * (gy - 4915000) + 32768;
+      const o = j * row + 1 + i * 4;
+      raw[o] = Math.floor(v / 256); raw[o + 1] = Math.floor(v) % 256; raw[o + 2] = Math.floor((v % 1) * 256); raw[o + 3] = 255;
+    }
+  }
+  const crc = (b) => { let c = ~0; for (const x of b) { c ^= x; for (let k = 0; k < 8; k++) c = (c >>> 1) ^ (0xedb88320 & -(c & 1)); } return ~c >>> 0; };
+  const chunk = (type, data) => { const len = Buffer.alloc(4); len.writeUInt32BE(data.length); const td = Buffer.concat([Buffer.from(type), data]); const c = Buffer.alloc(4); c.writeUInt32BE(crc(td)); return Buffer.concat([len, td, c]); };
+  const ihdr = Buffer.alloc(13); ihdr.writeUInt32BE(W, 0); ihdr.writeUInt32BE(W, 4); ihdr[8] = 8; ihdr[9] = 6;
+  return Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), chunk('IHDR', ihdr), chunk('IDAT', zlib.deflateSync(raw)), chunk('IEND', Buffer.alloc(0))]);
+}
+
 async function newPage(browser, opts) {
   const ctx = await browser.newContext({ ...opts, serviceWorkers: 'block' });
   await ctx.route(TILE_HOSTS, (route) => {
@@ -31,7 +51,14 @@ async function newPage(browser, opts) {
     const n = new URL(route.request().url()).searchParams.get('latitude').split(',').length;
     return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ elevation: Array.from({ length: n }, (_, i) => 1000 + 40 * Math.sin(i / 10)) }) });
   });
+  const tileRequests = [];
+  await ctx.route(/elevation-tiles-prod\/terrarium/, (route) => {
+    const [z, x, y] = route.request().url().match(/(\d+)\/(\d+)\/(\d+)\.png/).slice(1).map(Number);
+    tileRequests.push(`${z}/${x}/${y}`);
+    return route.fulfill({ status: 200, contentType: 'image/png', headers: { 'access-control-allow-origin': '*' }, body: terrariumTile(z, x, y) });
+  });
   const page = await ctx.newPage();
+  page.tileRequests = tileRequests;
   const errors = [];
   page.on('pageerror', (e) => errors.push(`pageerror: ${e.message}`));
   page.on('console', (m) => { if (m.type() === 'error') errors.push(`console: ${m.text()}`); });
@@ -379,6 +406,80 @@ async function waitCsgImage(page) {
     fs.rmSync(tmp, { recursive: true, force: true });
   });
 
+  await step('Quick project: area from the parcel, 5 m contours, parcels and a clipped export', async () => {
+    const os = require('os'), path = require('path');
+    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'bheka-e2e-'));
+    const toastText = () => d.page.textContent('#toast');
+    await d.page.click('#tab-property');
+    await d.page.click('#project-from-parcel');
+    await d.page.waitForSelector('#pane-session:not([hidden]) #proj-facts');
+    assert.match((await d.page.textContent('#proj-facts')).replace(/\u00a0/g, ' '), /Area[\d ,]+m²Across[\d ,]+mLo zoneLo31/);
+    // A placemark outside the area is left out of the export; a path across it is cut.
+    const box = await d.page.locator('#map').boundingBox();
+    await d.page.evaluate(() => { const S = window.__slpf.session; const c = window.__slpf.session.project.ring; S.addPoint(c[0][1] + 0.01, c[0][0] + 0.01, 'Far away'); });
+    await d.page.evaluate(() => { const r = window.__slpf.session.project.state.info.bbox; const mid = (r[1] + r[3]) / 2; window.__slpf.session.addMeasured([{ lat: mid, lng: r[0] - 0.001 }, { lat: mid, lng: r[2] + 0.001 }], false); });
+    await d.page.selectOption('#contour-interval', '5');
+    await d.page.click('#contour-run');
+    await d.page.waitForFunction(() => /contours every 5 m/.test(document.querySelector('#contour-status')?.textContent || ''), null, { timeout: 30000 });
+    const status = (await d.page.textContent('#contour-status')).replace(/\u00a0/g, ' ');
+    assert.match(status, /^\d+ contours every 5 m, index contour every 25 m\. Heights [\d ]+ m to [\d ]+ m\. Grid 4,\d\d m from SRTM 30 m via Terrain Tiles, zoom 15\.$/);
+    assert.ok(d.page.tileRequests.length >= 1 && d.page.tileRequests.length <= 40, `${d.page.tileRequests.length} tiles`);
+    assert.ok(d.page.tileRequests.every((k) => k.startsWith('15/')));
+    // A second interval reuses the tiles already loaded.
+    const before = d.page.tileRequests.length;
+    await d.page.selectOption('#contour-interval', '2');
+    await d.page.click('#contour-run');
+    await d.page.waitForFunction(() => /contours every 2 m/.test(document.querySelector('#contour-status')?.textContent || ''), null, { timeout: 30000 });
+    assert.equal(d.page.tileRequests.length, before);
+    await d.page.click('#project-parcels');
+    await d.page.waitForFunction(() => { const s = document.querySelector('#parcel-status')?.textContent || ''; return s && !/Loading/.test(s); }, null, { timeout: 60000 });
+    assert.match(await d.page.textContent('#parcel-status'), /One parcel|\d+ parcels/);
+    await shot(d.page, 'desktop-project');
+    const file = {};
+    for (const fmt of ['kml', 'dxf', 'geojson']) {
+      const [dl] = await Promise.all([d.page.waitForEvent('download'), d.page.click(`[data-format="${fmt}"]`)]);
+      assert.match(dl.suggestedFilename(), new RegExp(`^bheka-project-\\d{4}-\\d{2}-\\d{2}\\.${fmt}$`));
+      file[fmt] = path.join(tmp, `project.${fmt}`);
+      await dl.saveAs(file[fmt]);
+    }
+    assert.match(await toastText(), /Exported the project as GeoJSON, with 1 of your shapes cut to the area\./);
+    const kml = fs.readFileSync(file.kml, 'utf8');
+    assert.ok(kml.includes('<name>Project area</name>') && kml.includes('<name>Contours (2 m)</name>') && kml.includes('<name>Parcels</name>'));
+    assert.ok(!kml.includes('Far away'));
+    const dxf = fs.readFileSync(file.dxf, 'utf8');
+    for (const layer of ['PROJECT_AREA', 'CONTOUR_MINOR', 'CONTOUR_MAJOR', 'PARCELS']) assert.ok(dxf.includes(`\n${layer}\r\n`) || dxf.includes(`\n${layer}\n`), layer);
+    const gj = JSON.parse(fs.readFileSync(file.geojson, 'utf8'));
+    const layers = new Set(gj.features.map((f) => f.properties.layer));
+    assert.deepEqual([...layers].sort(), ['contour', 'my_map', 'parcel', 'project_area']);
+    // Every exported coordinate lies inside the project area's bounding box.
+    const [w, s, e, n] = await d.page.evaluate(() => window.__slpf.session.project.state.info.bbox);
+    const coords = JSON.stringify(gj.features.map((f) => f.geometry.coordinates)).match(/-?\d+\.\d+,-?\d+\.\d+/g).map((p) => p.split(',').map(Number));
+    assert.ok(coords.every(([x, y]) => x >= w - 1e-6 && x <= e + 1e-6 && y >= s - 1e-6 && y <= n + 1e-6), 'a coordinate lies outside the area');
+    // An area under the minimum is refused and the drawing stays open.
+    await d.page.click('#project-clear');
+    await d.page.click('#project-draw');
+    const at = (dx, dy) => [box.x + box.width / 2 + dx, box.y + box.height / 2 + dy];
+    for (const [dx, dy] of [[-120, 120], [-110, 120], [-110, 130]]) await d.page.mouse.click(...at(dx, dy));
+    await d.page.click('#draw-finish');
+    assert.match(await toastText(), /A project area must be at least 0,1 ha/);
+    assert.equal(await d.page.evaluate(() => window.__slpf.session.state.tool), 'area');
+    await d.page.click('#draw-box button:has-text("Cancel")');
+    assert.equal(await d.page.evaluate(() => window.__slpf.session.state.tool), null);
+    d.page.once('dialog', (dlg) => dlg.accept());
+    await d.page.click('#sess-clear');
+    fs.rmSync(tmp, { recursive: true, force: true });
+  });
+
+  await step('desktop: install button opens the steps for this platform', async () => {
+    await d.page.click('#install-btn');
+    await d.page.waitForSelector('#page-dialog[open] .install-list');
+    assert.equal(await d.page.getAttribute('.install-list li:first-child', 'data-os'), 'linux');
+    assert.match(await d.page.getAttribute('.install-list li:first-child', 'class'), /here/);
+    await d.page.keyboard.press('Escape');
+    const manifest = await d.page.evaluate(async () => (await fetch(document.querySelector('link[rel=manifest]').href)).json());
+    assert.equal(manifest.file_handlers[0].action, './');
+  });
+
   await step('desktop: no script errors', async () => {
     const bad = d.errors.filter((e) => !/Failed to load resource/.test(e));
     assert.deepEqual(bad, []);
@@ -421,6 +522,18 @@ async function waitCsgImage(page) {
     assert.ok(over <= 0, `overflow ${over}px`);
     await m.page.waitForTimeout(600);
     await shot(m.page, 'phone-tenders');
+  });
+  await step('phone: install steps for iPhone, and the My map shortcut', async () => {
+    assert.equal(await m.page.isVisible('#install-btn'), true);
+    await m.page.click('#install-btn');
+    await m.page.waitForSelector('#page-dialog[open] .install-list');
+    assert.equal(await m.page.getAttribute('.install-list li:first-child', 'data-os'), 'ios');
+    assert.match(await m.page.textContent('.install-list li:first-child'), /Add to Home Screen/);
+    await shot(m.page, 'phone-install');
+    await m.page.keyboard.press('Escape');
+    await m.page.goto(`${BASE}#tab=session`);
+    await m.page.reload();
+    await m.page.waitForSelector('#pane-session:not([hidden]) #project-draw', { timeout: 30000 });
   });
   await step('phone: no script errors', async () => {
     const bad = m.errors.filter((e) => !/Failed to load resource/.test(e));

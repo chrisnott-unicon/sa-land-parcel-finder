@@ -12,6 +12,8 @@ import { h, fill, icon, download, debounce } from './dom.js';
 import { createProcurement } from './procurement.js';
 import { createKzn } from './kzn.js';
 import { createSession } from './session.js';
+import { arcgisRing, MAX_PARCELS } from './project-data.js';
+import { detectPlatform, canInstall, isStandalone } from './install.js';
 
 const LF = window.L;
 const $ = (sel, root = document) => root.querySelector(sel);
@@ -166,6 +168,7 @@ function readHash() {
     if (Number.isFinite(lat) && Number.isFinite(lon)) out.point = { lat, lon };
   }
   if (p.get('b')) out.basemap = p.get('b');
+  if (TABS.includes(p.get('tab'))) out.tab = p.get('tab');
   return out;
 }
 
@@ -306,8 +309,46 @@ const session = createSession({
   stopOthers: () => { if (measure.active) setMeasure(false); },
   // While measuring, a click on a drawn shape is a measuring point.
   forwardClick: (latlng) => { if (!measure.active) return false; map.fire('click', { latlng }); return true; },
+  queryParcels: parcelsInArea,
+  fitOptions: (maxZoom) => fitOptions(maxZoom),
 });
 session.render();
+
+// Fields differ by layer, and the CSG refuses a query that names a field the layer lacks.
+const NAME_FIELDS = 'ID,PRCL_TYPE,TAG_VALUE,PROVINCE,MAJ_REGION,PARCEL_NO,PORTION,SS_NAME,SS_NO,SR_NO,DSG_NO';
+const AREA_LAYERS = [
+  [LYR.ERVEN, `${NAME_FIELDS},MIN_REGION,FARM_NAME`],
+  [LYR.HOLDING, `${NAME_FIELDS},MIN_REGION,FARM_NAME`],
+  [LYR.FARM_PORTION, `${NAME_FIELDS},FARM_NAME`],
+  [LYR.PUBLIC_PLACE, `${NAME_FIELDS},MIN_REGION`],
+  [LYR.STATE_LAND, 'ID,PRCL_TYPE,TAG_VALUE'],
+];
+
+/** The registered parcels touching a project area, at most MAX_PARCELS of them. */
+async function parcelsInArea(ring) {
+  const rings = [arcgisRing(ring)];
+  const results = await Promise.allSettled(AREA_LAYERS.map(([layer, outFields]) => queryByPolygon(layer, rings, {
+    outFields, returnGeometry: 'true', outSR: 4326, geometryPrecision: 7, resultRecordCount: MAX_PARCELS,
+  }).then((r) => ({ layer, r }))));
+  const ok = results.filter((x) => x.status === 'fulfilled').map((x) => x.value);
+  if (!ok.length) throw results[0].reason;
+  const seen = new Set();
+  const parcels = [];
+  let truncated = false;
+  for (const { layer, r } of ok) {
+    if (r.exceededTransferLimit) truncated = true;
+    for (const f of r.features || []) {
+      const a = f.attributes || {};
+      if (!f.geometry?.rings?.length) continue;
+      const key = a.ID ? `${a.ID}` : `${layer}/${parcels.length}`;
+      if (seen.has(key)) continue;
+      seen.add(key);
+      parcels.push({ name: describeParcel(a, layer).title, code: a.ID || '', geometry: ringsToGeoJSON(f.geometry.rings) });
+    }
+  }
+  if (parcels.length > MAX_PARCELS) truncated = true;
+  return { parcels: parcels.slice(0, MAX_PARCELS), truncated, partial: ok.length < results.length };
+}
 
 function showPanel(tab, sheet = 'half') {
   setTab(tab);
@@ -333,6 +374,7 @@ function openPage(name) {
   $('#page-title').textContent = body.querySelector('h2')?.textContent || '';
   if (getLang() !== 'en') body.prepend(h('p', { class: 'note' }, t('englishOnly')));
   if (name === 'data') fillDataCounts(body.querySelector('#data-counts'));
+  if (name === 'install') fillInstall(body);
   if (typeof dialog.showModal === 'function') dialog.showModal();
   else dialog.setAttribute('open', '');
 }
@@ -465,6 +507,7 @@ function renderProperty(p) {
       h('button', { type: 'button', class: 'btn', onclick: () => share(p) }, icon('i-share'), t('share')),
       h('div', { class: 'menu' }, dlBtn, dlMenu),
       p.rings.length ? h('button', { type: 'button', class: 'btn', id: 'add-to-map', onclick: () => session.addParcel(p) }, icon('i-draw'), t('sessAddParcel')) : null,
+      p.rings.length ? h('button', { type: 'button', class: 'btn', id: 'project-from-parcel', onclick: () => session.projectFromParcel(p) }, icon('i-contour'), t('projStart')) : null,
       h('button', { type: 'button', class: 'btn', onclick: printReport }, icon('i-print'), t('print')),
       h('a', { class: 'btn', href: `https://www.google.com/maps/dir/?api=1&destination=${p.lat.toFixed(6)},${p.lon.toFixed(6)}`, target: '_blank', rel: 'noopener' }, icon('i-route'), t('directions')),
     ),
@@ -1073,7 +1116,42 @@ async function openSaved(it) {
 // ---------------------------------------------------------------- help pane
 
 let installPrompt = null;
-window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); installPrompt = e; renderHelpPane(); });
+const device = detectPlatform({ ua: navigator.userAgent, platform: navigator.platform, maxTouchPoints: navigator.maxTouchPoints });
+const installBtn = $('#install-btn');
+function updateInstall() {
+  installBtn.hidden = isStandalone(window) || !(installPrompt || canInstall(device));
+}
+window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); installPrompt = e; updateInstall(); renderHelpPane(); });
+window.addEventListener('appinstalled', () => { installPrompt = null; updateInstall(); toast(t('installDone')); });
+async function install() {
+  if (!installPrompt) { openPage('install'); return; }
+  const p = installPrompt;
+  installPrompt = null;
+  await p.prompt();
+  updateInstall();
+  renderHelpPane();
+}
+installBtn.addEventListener('click', install);
+
+/** The install page: this device's steps first, and a direct button where the browser offers one. */
+function fillInstall(body) {
+  const list = body.querySelector('.install-list');
+  const mine = list?.querySelector(`[data-os="${device.os}"]`);
+  if (mine) { mine.classList.add('here'); list.prepend(mine); }
+  const now = body.querySelector('#install-now');
+  if (isStandalone(window)) fill(now, h('p', { class: 'note' }, t('installDone')));
+  else if (installPrompt) fill(now, h('p', null, h('button', { type: 'button', class: 'btn primary', id: 'install-now-btn', onclick: () => { dialog.close(); install(); } }, icon('i-install'), t('installApp'))));
+}
+
+// Files opened with the installed app (manifest file_handlers) go into My map.
+if ('launchQueue' in window) {
+  window.launchQueue.setConsumer(async (params) => {
+    if (!params.files?.length) return;
+    const files = await Promise.all(params.files.map((f) => f.getFile()));
+    showPanel('session');
+    session.importFiles(files);
+  });
+}
 
 function renderHelpPane() {
   const pane = $('#pane-help');
@@ -1098,6 +1176,7 @@ function renderHelpPane() {
         h('li', null, 'Tap or click a property to see its details. Erven appear from about 1:30 000, farm portions from 1:1 000 000.'),
         h('li', null, '"My location" finds the property you are standing on. "Measure" gives distances and areas.'),
         h('li', null, 'My map holds placemarks, paths, polygons and circles you draw, properties you add and files you import (KML, KMZ, GeoJSON, GPX, CSV). It measures lengths, areas and elevation profiles and exports to KML, GeoJSON, GPX, DXF and CSV. Nothing is stored: export before you close the tab.'),
+        h('li', null, 'A quick project in My map demarcates an area (0,1 ha to 2 500 ha), generates contours from 40 m to 1 m, loads the parcels inside it and exports only what lies inside the area. The contours come from SRTM heights and are indicative only.'),
         h('li', null, 'Switch layers and the base map in the Layers tab. Servitudes, beacons, trig beacons, mineral rights and sectional schemes are available.'),
       ),
       h('h3', null, 'Questions'),
@@ -1109,7 +1188,10 @@ function renderHelpPane() {
       h('p', null, h('a', { href: 'guides/' }, 'Guides to erven, farms, SG codes and Lo coordinates'), ' · ', h('a', { href: 'municipalities/' }, 'Municipalities by province')),
       h('h3', null, 'Keyboard'),
       h('p', null, t('helpKeys')),
-      installPrompt ? h('p', null, h('button', { type: 'button', class: 'btn primary', onclick: async () => { installPrompt.prompt(); installPrompt = null; renderHelpPane(); } }, 'Install as an app')) : null,
+      h('h3', null, t('installApp')),
+      isStandalone(window) ? h('p', null, t('installDone'))
+        : h('p', null, installPrompt ? h('button', { type: 'button', class: 'btn primary', onclick: install }, icon('i-install'), t('installApp')) : null, ' ',
+          h('button', { type: 'button', class: 'link', 'data-page': 'install' }, t('installHow'))),
       h('div', { class: 'mobile-footer' },
         h('h3', null, 'About this site'),
         h('p', null, ['about', 'data', 'privacy', 'accessibility', 'disclaimer'].map((pg, i) => [i ? ' · ' : '', h('button', { type: 'button', class: 'link', 'data-page': pg }, t({ about: 'footerAbout', data: 'footerData', privacy: 'footerPrivacy', accessibility: 'footerAccess', disclaimer: 'footerDisclaimer' }[pg]))])),
@@ -1213,7 +1295,9 @@ function start() {
   renderLayersPane();
   renderSavedPane();
   renderHelpPane();
+  updateInstall();
   setSheet('peek');
+  if (hash.tab) showPanel(hash.tab);
   checkService();
   proc.restore();
   kzn.restore();

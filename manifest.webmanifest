@@ -1,18 +1,44 @@
 {
+  "id": "./",
   "name": "Bheka – South African property map",
   "short_name": "Bheka",
-  "description": "Free, unofficial search and map of surveyed land parcels in South Africa using Chief Surveyor-General data.",
+  "description": "Free, unofficial search and map of surveyed land parcels in South Africa using Chief Surveyor-General data, with drawing, contours and exports.",
   "lang": "en-ZA",
+  "dir": "ltr",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
+  "display_override": ["standalone", "minimal-ui"],
+  "orientation": "any",
   "background_color": "#f4f6f5",
   "theme_color": "#0b5d45",
-  "categories": ["navigation", "utilities", "government"],
+  "categories": ["navigation", "utilities", "productivity"],
+  "launch_handler": { "client_mode": ["focus-existing", "auto"] },
   "icons": [
     { "src": "icons/icon.svg", "sizes": "any", "type": "image/svg+xml" },
     { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
     { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
     { "src": "icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "My map", "short_name": "My map", "description": "Draw, measure and start a project with contours", "url": "./#tab=session", "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" }] },
+    { "name": "Tenders", "short_name": "Tenders", "description": "Construction awards and restricted suppliers", "url": "./#tab=tenders", "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" }] }
+  ],
+  "file_handlers": [
+    {
+      "action": "./",
+      "accept": {
+        "application/vnd.google-earth.kml+xml": [".kml"],
+        "application/vnd.google-earth.kmz": [".kmz"],
+        "application/gpx+xml": [".gpx"],
+        "application/geo+json": [".geojson"],
+        "text/csv": [".csv"]
+      },
+      "launch_type": "single-client"
+    }
+  ],
+  "screenshots": [
+    { "src": "icons/screenshot-wide.png", "sizes": "1280x800", "type": "image/png", "form_factor": "wide", "label": "Property boundaries and details on the map" },
+    { "src": "icons/screenshot-narrow.png", "sizes": "750x1334", "type": "image/png", "form_factor": "narrow", "label": "Bheka on a phone" }
   ]
 }

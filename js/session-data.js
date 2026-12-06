@@ -3,6 +3,7 @@
 // readers (KML, KMZ, GeoJSON, GPX, CSV). Pure functions: nothing is stored.
 
 import { geodesicDistance, polygonArea, toLo, loZone, loScale, gridBearing, fmtLength, fmtArea, fmtNum } from './geo.js';
+import { clipPolygonGeometry } from './project-data.js';
 
 // Categorical palette, assigned to new features in this fixed order.
 export const COLOURS = ['#257de0', '#f47230', '#00b894', '#f2a600', '#e24d8b', '#008a17', '#6a4ce2', '#ec4647'];
@@ -122,6 +123,32 @@ export function totals(features) {
   return t;
 }
 
+const r7 = (c) => [+c[0].toFixed(7), +c[1].toFixed(7)];
+
+/**
+ * A feature cut at a project boundary (a clipper from makeClipper): points
+ * inside, lines and polygons cut at the boundary, a circle kept whole when it
+ * is wholly inside. A polygon whose holes cross the boundary keeps only its
+ * boundary lines. Null when nothing is inside.
+ */
+export function clipFeature(f, clip) {
+  const g = f.geometry;
+  if (f.kind === 'point') return clip.inside(g.coordinates) ? f : null;
+  if (f.kind === 'line') {
+    const parts = partsOf(f).flatMap((p) => clip.clipLine(p)).map((p) => p.map(r7));
+    if (!parts.length) return null;
+    return { ...f, geometry: parts.length === 1 ? { type: 'LineString', coordinates: parts[0] } : { type: 'MultiLineString', coordinates: parts } };
+  }
+  if (f.kind === 'circle' && circleRing(...g.coordinates, f.radius).every((p) => clip.inside(p))) return f;
+  const r = clipPolygonGeometry(exportGeometry(f), clip);
+  if (r.lines) {
+    if (!r.lines.length) return null;
+    return { ...f, kind: 'line', radius: undefined, geometry: { type: 'MultiLineString', coordinates: r.lines.map((l) => l.map(r7)) } };
+  }
+  if (!r.polygons.length) return null;
+  return { ...f, kind: 'polygon', radius: undefined, geometry: r.polygons.length === 1 ? { type: 'Polygon', coordinates: r.polygons[0] } : { type: 'MultiPolygon', coordinates: r.polygons } };
+}
+
 /** Bounds [[south, west], [north, east]] of a feature, for zooming. */
 export function bounds(f) {
   const g = exportGeometry(f);
@@ -192,31 +219,56 @@ function kmlGeometry(g) {
   return `<MultiGeometry>${g.coordinates.map(poly).join('')}</MultiGeometry>`;
 }
 
-export function toSessionKML(features, title = 'Bheka – my map') {
+/**
+ * KML of the features and, for a project, folders for the project area,
+ * contours (named by elevation) and parcels.
+ */
+export function toSessionKML(features, extra = {}) {
+  const { title = 'Bheka – my map', area, contours, parcels = [] } = typeof extra === 'string' ? { title: extra } : extra;
   const colours = [...new Set(features.map((f) => f.color))];
   const styles = colours.map((c, i) => `<Style id="s${i}"><IconStyle><color>${kmlColour(c, 'ff')}</color></IconStyle><LineStyle><color>${kmlColour(c, 'ff')}</color><width>3</width></LineStyle><PolyStyle><color>${kmlColour(c, '40')}</color></PolyStyle></Style>`);
   const marks = features.map((f) => {
     const desc = [f.notes, measureText(f)].filter(Boolean).join('\n');
     return `<Placemark><name>${xml(f.name)}</name><description>${xml(desc)}</description><styleUrl>#s${colours.indexOf(f.color)}</styleUrl>${kmlGeometry(exportGeometry(f))}</Placemark>`;
   });
-  return `<?xml version="1.0" encoding="UTF-8"?>\n<kml xmlns="http://www.opengis.net/kml/2.2"><Document><name>${xml(title)}</name>\n${styles.join('\n')}\n${marks.join('\n')}\n</Document></kml>\n`;
+  const folder = (name, items) => (items.length ? `<Folder><name>${xml(name)}</name>\n${items.join('\n')}\n</Folder>` : '');
+  const project = [];
+  if (area) {
+    styles.push(`<Style id="area"><LineStyle><color>ff1b2016</color><width>3</width></LineStyle><PolyStyle><fill>0</fill></PolyStyle></Style>`);
+    project.push(folder('Project area', [`<Placemark><name>Project area</name><description>${xml(`Area ${fmtArea(polygonArea([area]))}`)}</description><styleUrl>#area</styleUrl>${kmlGeometry({ type: 'Polygon', coordinates: [area] })}</Placemark>`]));
+  }
+  if (contours?.lines.length) {
+    styles.push(`<Style id="cMinor"><LineStyle><color>${kmlColour(CONTOUR_COLOUR, 'b0')}</color><width>1</width></LineStyle></Style>`, `<Style id="cMajor"><LineStyle><color>${kmlColour(CONTOUR_COLOUR, 'ff')}</color><width>2</width></LineStyle></Style>`);
+    project.push(folder(`Contours (${contours.interval} m)`, contours.lines.map((l) => `<Placemark><name>${l.z} m</name><styleUrl>#${l.index ? 'cMajor' : 'cMinor'}</styleUrl><LineString><tessellate>1</tessellate><coordinates>${l.coords.map(ll).join(' ')}</coordinates></LineString></Placemark>`)));
+  }
+  if (parcels.length) {
+    styles.push(`<Style id="parcel"><LineStyle><color>${kmlColour(PARCEL_COLOUR, 'ff')}</color><width>2</width></LineStyle><PolyStyle><fill>0</fill></PolyStyle></Style>`);
+    project.push(folder('Parcels', parcels.map((p) => `<Placemark><name>${xml(p.name)}</name><description>${xml(p.code ? `SG ${p.code}` : '')}</description><styleUrl>#parcel</styleUrl>${kmlGeometry(p.geometry)}</Placemark>`)));
+  }
+  const body = project.length ? [folder('My map', marks), ...project].filter(Boolean).join('\n') : marks.join('\n');
+  return `<?xml version="1.0" encoding="UTF-8"?>\n<kml xmlns="http://www.opengis.net/kml/2.2"><Document><name>${xml(title)}</name>\n${styles.join('\n')}\n${body}\n</Document></kml>\n`;
 }
 
-export function toSessionGeoJSON(features) {
-  return JSON.stringify({
-    type: 'FeatureCollection',
-    features: features.map((f) => {
-      const m = measure(f);
-      const props = { name: f.name, notes: f.notes || undefined, kind: f.kind, stroke: f.color };
-      if (f.kind === 'circle') Object.assign(props, { radius_m: +m.radius.toFixed(2), area_m2: +m.area.toFixed(2) });
-      if (f.kind === 'line') props.length_m = +m.length.toFixed(2);
-      if (f.kind === 'polygon') Object.assign(props, { area_m2: +m.area.toFixed(2), lo_grid_area_m2: +m.gridArea.toFixed(2), perimeter_m: +m.perimeter.toFixed(2) });
-      return { type: 'Feature', properties: props, geometry: exportGeometry(f) };
-    }),
-  }, null, 1);
+export function toSessionGeoJSON(features, { area, contours, parcels = [] } = {}) {
+  const project = !!(area || contours || parcels.length);
+  const out = features.map((f) => {
+    const m = measure(f);
+    const props = { name: f.name, notes: f.notes || undefined, kind: f.kind, stroke: f.color };
+    if (project) props.layer = 'my_map';
+    if (f.kind === 'circle') Object.assign(props, { radius_m: +m.radius.toFixed(2), area_m2: +m.area.toFixed(2) });
+    if (f.kind === 'line') props.length_m = +m.length.toFixed(2);
+    if (f.kind === 'polygon') Object.assign(props, { area_m2: +m.area.toFixed(2), lo_grid_area_m2: +m.gridArea.toFixed(2), perimeter_m: +m.perimeter.toFixed(2) });
+    return { type: 'Feature', properties: props, geometry: exportGeometry(f) };
+  });
+  if (area) out.push({ type: 'Feature', properties: { name: 'Project area', layer: 'project_area', area_m2: +polygonArea([area]).toFixed(2) }, geometry: { type: 'Polygon', coordinates: [area] } });
+  for (const l of contours?.lines || []) out.push({ type: 'Feature', properties: { layer: 'contour', elevation_m: l.z, index: l.index }, geometry: { type: 'LineString', coordinates: l.coords } });
+  for (const p of parcels) out.push({ type: 'Feature', properties: { name: p.name, layer: 'parcel', sg_code: p.code || undefined }, geometry: p.geometry });
+  // Contour sets are large: one feature per line keeps the file readable without indenting.
+  return JSON.stringify({ type: 'FeatureCollection', features: out }, null, contours?.lines.length ? 0 : 1);
 }
 
-export function toGPX(features) {
+/** GPX of the features, with the project area as a track. Contours and parcels are left out. */
+export function toGPX(features, { area } = {}) {
   const pt = (tag, c) => `<${tag} lat="${+c[1].toFixed(7)}" lon="${+c[0].toFixed(7)}"/>`;
   const out = ['<?xml version="1.0" encoding="UTF-8"?>', '<gpx version="1.1" creator="Bheka" xmlns="http://www.topografix.com/GPX/1/1">'];
   // GPX 1.1 wants every waypoint before the first track.
@@ -232,6 +284,7 @@ export function toGPX(features) {
       out.push(`<trk>${meta}${segs.map((s) => `<trkseg>${s.map((c) => pt('trkpt', c)).join('')}</trkseg>`).join('')}</trk>`);
     }
   }
+  if (area) out.push(`<trk><name>Project area</name><trkseg>${area.map((c) => pt('trkpt', c)).join('')}</trkseg></trk>`);
   out.push('</gpx>');
   return out.join('\n') + '\n';
 }
@@ -242,8 +295,9 @@ const csvCell = (v) => {
 };
 
 /** One row per vertex, with Lo coordinates in the zone of the first feature. */
-export function toSessionCSV(features) {
-  const cm = features.length ? loZone(firstCoord(features[0])[0]) : 31;
+export function toSessionCSV(features, { area } = {}) {
+  if (area) features = [...features, { name: 'Project area', kind: 'polygon', notes: '', geometry: { type: 'Polygon', coordinates: [area] } }];
+  const cm = area ? loZone(area[0][0]) : features.length ? loZone(firstCoord(features[0])[0]) : 31;
   const rows = [['Feature', 'Kind', 'Part', 'Vertex', 'Latitude', 'Longitude', `Lo${cm} Y`, `Lo${cm} X`, 'Notes']];
   for (const f of features) {
     const parts = f.kind === 'point' || f.kind === 'circle' ? [[f.geometry.coordinates]] : partsOf(f).map((p) => (f.kind === 'polygon' ? open(p) : p));
@@ -265,15 +319,18 @@ export function sessionZone(features) {
   return { lo, mixed: counts.size > 1 };
 }
 
-const DXF_LAYERS = [['POINTS', 1], ['LINES', 5], ['POLYGONS', 3], ['CIRCLES', 6], ['LABELS', 7], ['INFO', 8]];
+const DXF_LAYERS = [['POINTS', 1], ['LINES', 5], ['POLYGONS', 3], ['CIRCLES', 6], ['LABELS', 7], ['INFO', 8],
+  ['PROJECT_AREA', 2], ['CONTOUR_MINOR', 8], ['CONTOUR_MAJOR', 34], ['CONTOUR_LABELS', 34], ['PARCELS', 6], ['PARCEL_LABELS', 6]];
+export const CONTOUR_COLOUR = '#a0522d';
+export const PARCEL_COLOUR = '#6a4ce2';
 
 /**
  * Plain DXF (R12) in Lo coordinates, drawn as x = -Y, y = -X so that north is up,
  * the same convention as the parcel download. Circles are true CIRCLE entities
  * with the radius on the grid.
  */
-export function toSessionDXF(features) {
-  const { lo: cm } = sessionZone(features);
+export function toSessionDXF(features, { area, contours, parcels = [] } = {}) {
+  const cm = area ? loZone(area[0][0]) : sessionZone(features).lo;
   const out = [];
   const g = (code, value) => out.push(String(code), String(value));
   const num = (v) => v.toFixed(3);
@@ -298,6 +355,29 @@ export function toSessionDXF(features) {
     g(0, 'SEQEND'); g(8, layer);
   };
   const labels = [];
+  if (area) poly('PROJECT_AREA', area.slice(0, -1), true);
+  const contourLabels = [];
+  for (const l of contours?.lines || []) {
+    // 3D polylines (flag 8) so CAD terrain tools read the elevation from every vertex.
+    g(0, 'POLYLINE'); g(8, l.index ? 'CONTOUR_MAJOR' : 'CONTOUR_MINOR'); g(66, 1); g(10, '0.0'); g(20, '0.0'); g(30, '0.0'); g(70, 8);
+    const pts = l.coords.map(xy);
+    for (const p of pts) { grow(p); g(0, 'VERTEX'); g(8, l.index ? 'CONTOUR_MAJOR' : 'CONTOUR_MINOR'); g(10, num(p[0])); g(20, num(p[1])); g(30, num(l.z)); g(70, 32); }
+    g(0, 'SEQEND'); g(8, l.index ? 'CONTOUR_MAJOR' : 'CONTOUR_MINOR');
+    if (l.index && pts.length > 1) {
+      const i = Math.floor((pts.length - 1) / 2);
+      let a = (Math.atan2(pts[i + 1][1] - pts[i][1], pts[i + 1][0] - pts[i][0]) * 180) / Math.PI;
+      if (a > 90) a -= 180; else if (a < -90) a += 180;
+      contourLabels.push([pts[i], a, l.z]);
+    }
+  }
+  for (const p of parcels) {
+    const g2 = p.geometry;
+    const rings = g2.type === 'Polygon' ? g2.coordinates : g2.type === 'MultiPolygon' ? g2.coordinates.flat() : [];
+    rings.forEach((r) => poly('PARCELS', open(r), true));
+    if (g2.type === 'MultiLineString') g2.coordinates.forEach((l) => poly('PARCELS', l, false));
+    const first = rings[0]?.[0] || g2.coordinates?.[0]?.[0];
+    if (first && p.name) labels.push([xy(first), p.name, 'PARCEL_LABELS']);
+  }
   for (const f of features) {
     if (f.kind === 'point') {
       const p = xy(f.geometry.coordinates); grow(p);
@@ -318,11 +398,19 @@ export function toSessionDXF(features) {
   }
   if (!Number.isFinite(minX)) { minX = minY = maxX = maxY = 0; }
   const h = Math.max(0.2, Math.min(50, Math.max(maxX - minX, maxY - minY) / 80));
-  for (const [[x, y], name] of labels) {
+  for (const [[x, y], name, layer = 'LABELS'] of labels) {
     if (!name) continue;
-    g(0, 'TEXT'); g(8, 'LABELS'); g(10, num(x + h * 0.5)); g(20, num(y + h * 0.5)); g(30, '0.0'); g(40, h.toFixed(3)); g(1, ascii(name));
+    g(0, 'TEXT'); g(8, layer); g(10, num(x + h * 0.5)); g(20, num(y + h * 0.5)); g(30, '0.0'); g(40, h.toFixed(3)); g(1, ascii(name));
   }
-  [`Bheka - my map, ${features.length} features`, `Lo${cm} Hartebeesthoek94, drawn as x = -Y, y = -X (metres)`, 'For display and planning only, not for survey or legal use.']
+  for (const [[x, y], angle, z] of contourLabels) {
+    g(0, 'TEXT'); g(8, 'CONTOUR_LABELS'); g(10, num(x)); g(20, num(y)); g(30, num(z)); g(40, (h * 0.6).toFixed(3)); g(1, String(z)); g(50, angle.toFixed(2));
+  }
+  const info = [`Bheka - my map, ${features.length} features`, `Lo${cm} Hartebeesthoek94, drawn as x = -Y, y = -X (metres)`];
+  if (area) info.push(`Project area ${ascii(fmtArea(polygonArea([area])))}; contents clipped to it`);
+  if (contours?.lines.length) info.push(`Contours every ${contours.interval} m (index every ${contours.major} m) from ${contours.source}, 3D polylines; indicative only, not survey`);
+  if (parcels.length) info.push(`${parcels.length} parcels from the Chief Surveyor-General digital cadastre`);
+  info.push('For display and planning only, not for survey or legal use.');
+  info
     .forEach((t, i) => { g(0, 'TEXT'); g(8, 'INFO'); g(10, num(minX)); g(20, num(minY - h * 2 * (i + 1.5))); g(30, '0.0'); g(40, h.toFixed(3)); g(1, ascii(t)); });
   g(0, 'ENDSEC'); g(0, 'EOF');
   return out.join('\r\n') + '\r\n';

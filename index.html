@@ -3,12 +3,15 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://csggis.dlrrd.gov.za https://tile.openstreetmap.org https://server.arcgisonline.com https://a.tile.opentopomap.org https://b.tile.opentopomap.org https://c.tile.opentopomap.org; connect-src 'self' https://csggis.dlrrd.gov.za https://nominatim.openstreetmap.org https://api.open-meteo.com; manifest-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://csggis.dlrrd.gov.za https://tile.openstreetmap.org https://server.arcgisonline.com https://a.tile.opentopomap.org https://b.tile.opentopomap.org https://c.tile.opentopomap.org; connect-src 'self' https://csggis.dlrrd.gov.za https://nominatim.openstreetmap.org https://api.open-meteo.com https://s3.amazonaws.com; manifest-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
   <meta name="referrer" content="strict-origin-when-cross-origin">
   <title>Bheka – free SA property boundaries, erf and SG code search</title>
   <meta name="description" content="Look up any erf, farm or holding in South Africa: boundaries, SG codes, areas, servitudes and Lo coordinates from Chief Surveyor-General data. Free, no sign-in.">
   <meta name="application-name" content="Bheka">
   <meta name="apple-mobile-web-app-title" content="Bheka">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <meta name="robots" content="index, follow, max-image-preview:large">
   <meta name="theme-color" content="#0b5d45" media="(prefers-color-scheme: light)">
   <meta name="theme-color" content="#0f1714" media="(prefers-color-scheme: dark)">
@@ -22,7 +25,7 @@
   <!-- seo:head (canonical, og:url, og:image and structured data are added by tools/seo/build.mjs) -->
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
-  <link rel="apple-touch-icon" href="icons/icon-192.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png">
   <link rel="stylesheet" href="vendor/leaflet/leaflet.css">
   <link rel="stylesheet" href="vendor/leaflet.markercluster/MarkerCluster.css">
   <link rel="stylesheet" href="css/app.css">
@@ -58,6 +61,9 @@
     <div class="top-actions">
       <label class="sr-only" for="lang-select" data-i18n="language">Language</label>
       <select id="lang-select" class="select-compact"></select>
+      <button id="install-btn" class="icon-btn" type="button" hidden data-i18n-attr="aria-label:installApp;title:installApp" aria-label="Install as an app" title="Install as an app">
+        <svg class="icon" aria-hidden="true"><use href="#i-install"/></svg>
+      </button>
       <button id="theme-btn" class="icon-btn" type="button" data-i18n-attr="aria-label:themeToggle;title:themeToggle" aria-label="Switch between light and dark mode">
         <svg class="icon" aria-hidden="true"><use href="#i-contrast"/></svg>
       </button>
@@ -150,6 +156,8 @@
       <li>See the SG code, the recorded area, the area of the drawn boundary, the municipality, district and province, sectional title scheme details and recorded servitudes.</li>
       <li>See the corner coordinates in the Lo system and the side lengths and directions, and download the boundary as KML (Google Earth), GeoJSON (GIS), DXF (CAD, in Lo coordinates) or CSV.</li>
       <li>Measure distances and areas, change the base map, switch layers on and off, save properties on your device, share a link and print.</li>
+      <li>Start a quick project: demarcate an area of 0,1&nbsp;ha to 2&nbsp;500&nbsp;ha, generate contours at 40, 20, 10, 5, 2 or 1&nbsp;m from SRTM heights, load the registered parcels inside it, and export only what lies inside the area, with 3D contours in the DXF.</li>
+      <li>Install Bheka as an app on Windows, Mac, iPhone, iPad and Android: <button type="button" class="link" data-page="install">how to install</button>.</li>
       <li>In the My map tab, draw placemarks, paths, polygons and circles, add properties from their cards, import KML, KMZ, GeoJSON, GPX and CSV files, measure lengths, areas, grid bearings and elevation profiles, and export everything as KML, GeoJSON, GPX, DXF (Lo) or CSV. Nothing you draw is stored: export it before you close the tab.</li>
       <li>Read the <a href="guides/">guides</a> to erven, farms, SG codes and Lo coordinates, and the <a href="municipalities/">municipality pages</a> with each municipality's tenders, audit outcome and, in KwaZulu-Natal, its wards and facilities.</li>
       <li>In the Tenders tab, see construction contracts awarded by organs of state since 1 Dec 2023, the National Treasury register of restricted suppliers, each municipality's audit outcome and irregular expenditure, and where tendered projects are to be built, read from their tender documents.</li>
@@ -177,6 +185,14 @@
     </ul>
     <h3>Elevations (My map)</h3>
     <p>Point elevations and path profiles come from the <a href="https://open-meteo.com/en/docs/elevation-api" rel="noopener">Open-Meteo Elevation API</a> (CC BY 4.0), which serves the Copernicus DEM GLO-90 (90 m grid, © DLR e.V. 2010–2014 and © Airbus Defence and Space GmbH 2014–2018, provided under COPERNICUS by the European Union and ESA). A 90 m model smooths out cuttings, embankments, buildings and small valleys: use it for planning and rough earthworks, not for design levels. Climb and descent ignore changes under 1 m.</p>
+    <h3>Contours and heights (My map projects)</h3>
+    <p>Contours and the heights CSV are worked out in your browser from <a href="https://registry.opendata.aws/terrain-tiles/" rel="noopener">Terrain Tiles</a> on the Registry of Open Data on AWS. Over South Africa these tiles carry SRTM data courtesy of the U.S. Geological Survey (public domain): a radar survey flown in February 2000, on a grid of about 30 m. Bheka samples the tiles at about 4 m for small areas, coarser for large ones (up to about 33 m), and traces the contours with marching squares.</p>
+    <ul>
+      <li>SRTM heights have errors of several metres, more on steep slopes, and in places follow the tops of trees and buildings rather than the ground. Earthworks, dams and roads built since 2000 are not in it.</li>
+      <li>Contours at 1 m and 2 m therefore show the shape of the ground, not its true levels. Use them for planning and early layouts only. Levels, drainage, earthworks quantities and anything on a building plan need a survey by a land surveyor.</li>
+      <li>Heights are orthometric (EGM96 geoid), close to the SA Land Levelling Datum but not tied to it.</li>
+      <li>A project area is limited to 0,1&nbsp;ha to 2&nbsp;500&nbsp;ha and 20&nbsp;km across, and to 40 terrain tiles, 300&nbsp;000 contour vertices and 2&nbsp;000 parcels, so that one project does not load the free services behind Bheka or your device.</li>
+    </ul>
     <h3>Public procurement (Tenders tab)</h3>
     <p>Published government data shown as received. A restriction or a concentration of awards is not a finding of wrongdoing.</p>
     <ul>
@@ -212,6 +228,7 @@
       <li>Saved properties, recent searches and your settings are kept in your browser's local storage on this device. They are never sent anywhere. Clear them from the Saved tab or your browser settings.</li>
       <li>Your location is used only in your browser, and only when you press "My location".</li>
       <li>What you draw or import in My map stays in this browser tab, in memory only. It is not saved on your device or sent to this site, and it is gone when you close or reload the tab, unless you export it. Imported files are read in your browser and never uploaded.</li>
+      <li>When you generate contours for a project area, your browser downloads the terrain tiles that cover the area from Amazon Web Services (s3.amazonaws.com), which sees your IP address and which tiles you ask for. Loading the parcels in a project area sends the area's boundary to the CSG. Nothing else you drew is sent.</li>
       <li>When you ask for an elevation or a profile, the coordinates of that point or path (and nothing else you drew) are sent to Open-Meteo (api.open-meteo.com), which sees your IP address under its own privacy policy.</li>
       <li>To show the map, your browser contacts the CSG (csggis.dlrrd.gov.za), OpenStreetMap, Esri and OpenTopoMap. Searching for a place or address sends the search text to OpenStreetMap's Nominatim service. These services see your IP address and what you request, under their own privacy policies.</li>
       <li>The procurement data and project sites in the Tenders tab, and the KwaZulu-Natal layers in the Layers tab, are served from this site itself; opening them does not contact any other service.</li>
@@ -219,6 +236,28 @@
       <li>The site is hosted on GitHub Pages, which records IP addresses in its server logs for security.</li>
     </ul>
     <p>This notice is written to meet the openness requirements of the Protection of Personal Information Act, 2013 (POPIA).</p>
+  </template>
+
+  <template id="page-install">
+    <h2>Install Bheka as an app</h2>
+    <p>Bheka is a web app: your browser can install it with its own icon and window, without an app store. It takes little space and updates itself. Map data still needs the internet; the app itself opens offline.</p>
+    <div id="install-now"></div>
+    <ul class="install-list">
+      <li data-os="windows"><strong>Windows</strong> – in Microsoft Edge or Google Chrome, select the install icon at the right of the address bar, or find Install in the browser's menu (in Edge, under Apps). Bheka then opens from the Start menu and the taskbar.</li>
+      <li data-os="mac"><strong>Mac (MacBook, iMac)</strong> – in Safari on macOS Sonoma 14 or later, choose File › Add to Dock. In Chrome or Edge, use the install icon in the address bar. Bheka then opens from the Dock and Launchpad.</li>
+      <li data-os="ios"><strong>iPhone and iPad</strong> – in Safari, tap Share, then Add to Home Screen, then Add. Since iOS 16.4, Chrome and Edge offer the same in their Share menu.</li>
+      <li data-os="android"><strong>Android</strong> – in Chrome, tap the menu (⋮), then Install app or Add to Home screen. Samsung Internet and Edge have the same in their menus.</li>
+      <li data-os="linux"><strong>Linux and Chromebook</strong> – in Chrome or Edge, use the install icon in the address bar.</li>
+    </ul>
+    <p>Firefox on a computer does not install web apps; use Edge, Chrome or Safari for this step. Bheka still works in any browser.</p>
+    <h3>What the app adds</h3>
+    <ul>
+      <li>Its own icon and window, without the browser's bars.</li>
+      <li>Shortcuts to My map and Tenders on the icon (right-click on a computer, long-press on Android).</li>
+      <li>KML, KMZ, GPX, GeoJSON and CSV files open straight into My map from your files (Edge and Chrome on Windows, Mac, Linux and ChromeOS).</li>
+    </ul>
+    <h3>App stores</h3>
+    <p>Bheka is not yet listed in the Microsoft Store, Google Play or the App Store. Installing from the browser gives the same app, and nothing is collected about you either way.</p>
   </template>
 
   <template id="page-accessibility">
@@ -265,6 +304,8 @@
     <symbol id="i-print" viewBox="0 0 24 24"><path d="M7 9V3h10v6M7 17H4v-7a1 1 0 0 1 1-1h14a1 1 0 0 1 1 1v7h-3" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><rect x="7" y="14" width="10" height="7" fill="none" stroke="currentColor" stroke-width="2"/></symbol>
     <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 3v12m0 0-4.5-4.5M12 15l4.5-4.5M4 19h16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
     <symbol id="i-tender" viewBox="0 0 24 24"><path d="M6 3h9l4 4v14H6z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M15 3v4h4" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M12.5 10.5c-.4-.6-1-.9-1.8-.9-1 0-1.7.5-1.7 1.3 0 1.9 3.6 1 3.6 3 0 .8-.8 1.4-1.9 1.4-.8 0-1.5-.3-1.9-1M10.8 8.8v1M10.8 15.3v1" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></symbol>
+    <symbol id="i-contour" viewBox="0 0 24 24"><path d="M3 18c3-1 4-4 8-4s6 3 10 2M5 12c2-2 4-4 7-4s5 2 7 1" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M9.5 5.5c1-1 2-1.5 3-1.5s2 .5 3 1.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><rect x="2" y="2" width="20" height="20" rx="3" fill="none" stroke="currentColor" stroke-width="1.4" stroke-dasharray="3 2.5"/></symbol>
+    <symbol id="i-install" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="13" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M8 21h8M12 7v6m0 0-2.5-2.5M12 13l2.5-2.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
     <symbol id="i-warn" viewBox="0 0 24 24"><path d="M12 3 22 20H2z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M12 10v4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="12" cy="17" r="1.2" fill="currentColor"/></symbol>
   </svg>
 

@@ -133,4 +133,40 @@ export const GUIDES = [
 <p>An award's town is often the client's office, not the site. Only about a quarter of municipalities publish construction awards on eTenders; the rest use their own portals, so a municipality with none shown has not necessarily spent nothing. A restriction or a concentration of awards is not a finding of wrongdoing.</p>`,
     related: ['find-an-erf'],
   },
+  {
+    slug: 'contours-for-a-site',
+    title: 'Free contours for a site in South Africa, from 40 m to 1 m',
+    description: 'Draw a project area or start from a property, generate contours at 40, 20, 10, 5, 2 or 1 m and export them as 3D DXF, KML or GeoJSON, free.',
+    body: `
+<p>A <strong>quick project</strong> on <a href="{rel}">the Bheka map</a> gives early contours for a site without a survey: useful for a first layout, a feasibility check or a site visit. Open the <strong>My map</strong> tab, or open a property and choose <em>Start a project here</em>.</p>
+<h2>Steps</h2>
+<ol>
+<li>Set the project area: use the property's boundary, draw the area, or use a polygon or circle you drew. An area must be 0,1&nbsp;ha to 2&nbsp;500&nbsp;ha and at most 20&nbsp;km across.</li>
+<li>Choose the contour interval: 40, 20, 10, 5, 2 or 1&nbsp;m, and press <em>Generate contours</em>. Every fifth contour is an index contour.</li>
+<li>Press <em>Load parcels</em> to add the registered parcels inside the area.</li>
+<li>Export. A project exports only what lies inside its area: the boundary, the contours and parcels, and your own shapes cut at the boundary. The DXF is in Lo coordinates with each contour a 3D polyline at its height; there is also a heights CSV.</li>
+</ol>
+<h2>How accurate are the contours?</h2>
+<p>The heights are SRTM data, courtesy of the U.S. Geological Survey, served as Terrain Tiles on the Registry of Open Data on AWS. SRTM was flown in February 2000 on a grid of about 30&nbsp;m. Its heights have errors of several metres and in places follow trees and roofs, and nothing built since 2000 is in it. Contours at 1&nbsp;m or 2&nbsp;m show the shape of the ground, not its true levels.</p>
+<p>Use them for planning and early layouts only. Levels, stormwater, earthworks quantities and building plans need a survey by a land surveyor.</p>`,
+    related: ['measure-and-export', 'lo-coordinates', 'find-an-erf'],
+  },
+  {
+    slug: 'install-app',
+    title: 'Install Bheka as an app on Windows, Mac, iPhone and Android',
+    description: 'Install the free Bheka property map as an app from your browser on Windows, MacBook, iPhone, iPad and Android, without an app store or an account.',
+    body: `
+<p>Bheka is a web app. Your browser can install it with its own icon and window, without an app store and without signing in. It takes little space and updates itself.</p>
+<h2>Windows</h2>
+<p>Open <a href="{rel}">Bheka</a> in Microsoft Edge or Google Chrome and select the install icon at the right of the address bar, or find Install in the browser's menu (in Edge, under Apps). Bheka then opens from the Start menu and the taskbar.</p>
+<h2>Mac</h2>
+<p>In Safari on macOS Sonoma 14 or later, choose <em>File › Add to Dock</em>. In Chrome or Edge, use the install icon in the address bar.</p>
+<h2>iPhone and iPad</h2>
+<p>In Safari, tap <em>Share</em>, then <em>Add to Home Screen</em>, then <em>Add</em>. Since iOS 16.4, Chrome and Edge offer the same in their Share menu.</p>
+<h2>Android</h2>
+<p>In Chrome, tap the menu (⋮), then <em>Install app</em> or <em>Add to Home screen</em>.</p>
+<h2>What the app adds</h2>
+<p>Its own window without the browser's bars, shortcuts to My map and Tenders, and, in Edge and Chrome on a computer, KML, KMZ, GPX, GeoJSON and CSV files that open straight into My map. Map data still needs the internet. Firefox on a computer does not install web apps.</p>`,
+    related: ['find-an-erf', 'measure-and-export'],
+  },
 ];
