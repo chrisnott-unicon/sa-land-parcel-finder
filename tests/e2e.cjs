@@ -9,6 +9,11 @@ const assert = require('assert/strict');
 const fs = require('fs');
 
 const BASE = process.argv[2] || 'http://127.0.0.1:8080/';
+// The procurement data is refreshed on a schedule, so expected figures come from its meta.json.
+const META = JSON.parse(fs.readFileSync(require('path').join(__dirname, '..', 'data', 'procurement', 'meta.json'), 'utf8'));
+const group = (n, sep = ' ') => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, sep);
+const dateText = (iso) => { const [y, m, d] = iso.split('-').map(Number); return `${d} ${'Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec'.split(' ')[m - 1]} ${y}`; };
+const rand = (v) => { const [i, c] = v.toFixed(2).split('.'); return `R ${group(i)},${c}`; };
 const SHOTS = process.argv[3] || null;
 const BLANK_PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAgAAAAICAIAAABLbSncAAAAEUlEQVR4nGP49P4lVsQwtCQAwROygWeIL24AAAAASUVORK5CYII=', 'base64'); // plain map-coloured tile
 const TILE_HOSTS = /tile\.openstreetmap\.org|server\.arcgisonline\.com|tile\.opentopomap\.org|nominatim\.openstreetmap\.org/;
@@ -168,9 +173,10 @@ async function waitCsgImage(page) {
     await d.page.click('#tab-tenders');
     await d.page.waitForSelector('#proc-summary', { timeout: 30000 });
     const sum = (await d.page.textContent('#proc-summary')).replace(/\u00a0/g, ' ');
-    assert.match(sum, /4 832 awards worth R 273 447 392 440,92/);
+    assert.ok(sum.includes(`${group(META.awards_placed)} awards worth ${rand(META.awards_value_placed)}`), sum);
     await d.page.waitForSelector('.proc-cluster');
-    assert.equal(await d.page.locator('.leaflet-procMuni-pane path').count(), 213);
+    assert.equal(await d.page.locator('.leaflet-procMuni-pane path').count(), META.municipalities);
+    assert.equal((await d.page.textContent('.proc-legend .lg-updated')).replace(/\u00a0/g, ' '), `Data updated ${dateText(META.updated || META.published || META.built)}`);
     assert.ok(await d.page.locator('.proc-rs').count() > 0);
     await d.page.waitForTimeout(500);
     await shot(d.page, 'desktop-tenders');
@@ -178,14 +184,16 @@ async function waitCsgImage(page) {
 
   await step('procurement filters narrow the awards', async () => {
     await d.page.check('#proc-restricted');
-    await d.page.waitForFunction(() => /^13 awards/.test(document.querySelector('#proc-summary .big')?.textContent || ''));
+    await d.page.waitForFunction((want) => (document.querySelector('#proc-summary .big')?.textContent || '').startsWith(want),
+      `${group(META.awards_to_restricted, '\u00a0')} award`);
     await d.page.uncheck('#proc-restricted');
     await d.page.selectOption('#proc-province', 'KwaZulu-Natal');
-    await d.page.waitForFunction(() => !/^4\u00a0832/.test(document.querySelector('#proc-summary .big')?.textContent || ''));
-    const n = Number((await d.page.textContent('#proc-summary .big')).split(' awards')[0].replace(/\D/g, ''));
-    assert.ok(n > 500 && n < 4832, String(n));
+    const all = `${group(META.awards_placed, '\u00a0')} awards`;
+    await d.page.waitForFunction((want) => !(document.querySelector('#proc-summary .big')?.textContent || '').startsWith(want), all);
+    const n = Number((await d.page.textContent('#proc-summary .big')).split(' award')[0].replace(/\D/g, ''));
+    assert.ok(n > 0 && n < META.awards_placed, String(n));
     await d.page.click('button:has-text("Clear filters")');
-    await d.page.waitForFunction(() => /^4\u00a0832 awards/.test(document.querySelector('#proc-summary .big')?.textContent || ''));
+    await d.page.waitForFunction((want) => (document.querySelector('#proc-summary .big')?.textContent || '').startsWith(want), all);
   });
 
   await step('award popup shows the value and date in SA format', async () => {

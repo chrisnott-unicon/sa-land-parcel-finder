@@ -52,7 +52,7 @@ It is a static site with no server, no database, no sign-in and no tracking. It 
 - Share link, print/PDF report, directions, and save to the device.
 
 **Public procurement (Tenders tab)**
-- **Construction awards:** 4 832 awards published on eTenders since 1 Dec 2023, worth R 273 447 392 440,92.
+- **Construction awards:** awards published on eTenders since 1 Dec 2023. On 6 Dec 2026 the map placed 4 494 awards worth R 242 086 921 049,42.
   - Shown as clustered points. Each cluster label gives the count and total value.
   - Point colour shows the enterprise type: EME, QSE, generic or not stated.
   - A red ring marks a supplier now on the restricted list. A dashed outline marks a value that is probably a capture error.
@@ -129,9 +129,12 @@ The browser calls the CSG ArcGIS REST service directly. The service allows cross
    - It is published government data shown as received.
    - **Matching:** awards are matched to the restricted list by company name only, not registration number.
    - **Location:** award points sit at the tender's town, which is often the client's office.
-   - **Capture errors:** some values are capture errors. 7 are flagged, worth R 29 714 062 406,22, and 94 lines worth R 11 981 377 564,98 repeat an earlier line. 18 lines carry award dates after 6 Dec 2026.
+   - **Capture errors:** some values and dates are capture errors. On 6 Dec 2026:
+     - 6 placed awards worth R 20 223 884 229,22 are flagged as probable value errors;
+     - 6 carry a doubtful date, one of them after 6 Dec 2026.
+   - **Left out:** award lines that eTenders marks as deleted, and lines that repeat the tender number, supplier and value of an earlier line.
    - Naming companies as restricted carries reputational risk. Keep the disclaimer prominent.
-   - The data is a snapshot of 6 Dec 2026. No automatic refresh is set up yet.
+   - The data is refreshed by a scheduled GitHub Action (see below). The map shows the date of the last change.
 7. **No warranty.** The Disclaimer page says so. Do not let users rely on it for transfers, building plans or boundary disputes. They should use a land surveyor and the SG diagram for those.
 
 ## Go live on GitHub Pages
@@ -179,11 +182,27 @@ The browser tests need Playwright and Chromium.
 
 GitHub Actions runs the unit tests on every push.
 
+## Procurement data refresh
+
+`.github/workflows/refresh-procurement.yml` keeps `data/procurement/` current. Details are in `tools/procurement/README.md`.
+
+| Job | When (SAST) | Source |
+|---|---|---|
+| daily | 02:00 | eTenders awarded tenders, construction categories |
+| weekly | Mondays 03:30 | National Treasury Restricted Suppliers report, plus a full eTenders sweep |
+| quarterly | 7 Jan, Apr, Jul, Oct 04:15 | Municipal Money cubes `municipalities`, `uifwexp`, `audit_opinions` |
+
+- **Commits:** it commits only when the published layers change, adds a row to `data/update_log.csv` and sets the "Data updated" date shown on the map.
+- **Failures:** if a source fails or returns nothing, the run fails and the layers stay as they were. GitHub e-mails the failure to whoever last changed the schedule in the workflow file.
+- **Manual run:** Actions → Refresh procurement data → Run workflow, and pick the job. `backfill` rebuilds `tools/procurement/src/st2.json` from a full sweep.
+- **Actions minutes:** while the repository is private, the runs use the account's Actions minutes. In tests on 6 Dec 2026 the daily job took 4 min 23 s, a full sweep about 18 minutes and the quarterly job 13 s, before runner set-up. With about a minute of set-up and GitHub rounding each run up to the minute, that is about 270 minutes a month (30,4 daily runs × 6 min + 4,35 weekly runs × 20 min), against 2 000 free minutes on GitHub Free; check your plan.
+
 ## Licence
 
 - **Code:** MIT. See `LICENSE`.
 - **Leaflet:** BSD-2-Clause. See `vendor/leaflet/LICENSE`.
 - **Leaflet.markercluster:** MIT. See `vendor/leaflet.markercluster/LICENSE`.
-- **Procurement and municipal data:** National Treasury. Boundaries CC BY 3.0 IGO, GeoNames CC BY 4.0, OpenStreetMap ODbL.
+- **Procurement and municipal data:** National Treasury. The eTenders site states no licence; its OCDS feed is published under the PDDL 1.0. Boundaries CC BY 3.0 IGO, GeoNames CC BY 4.0, OpenStreetMap ODbL.
+- **Build tools (not part of the site):** shapely (BSD-3-Clause), and poppler's `pdftotext` (GPL), which the workflow installs and runs as a separate program.
 - **Cadastral data:** © Chief Surveyor-General, DLRRD. It is not covered by this licence.
 - **Map tiles:** © their respective providers.

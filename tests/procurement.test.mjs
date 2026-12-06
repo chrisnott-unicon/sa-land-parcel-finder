@@ -169,9 +169,12 @@ test('published data: every award sits in a known municipality inside South Afri
 test('published data: no municipality carries a disestablished code or stale audit year', () => {
   const munis = load('municipalities.json').features.map((f) => f.properties);
   assert.equal(new Set(munis.map((m) => m.code)).size, munis.length);
+  // Audits finish at different times, so allow one year behind the latest; an older year means a defunct code.
+  const start = (m) => Number((m.audit_year || '0').slice(0, 4));
+  const latest = Math.max(...munis.map(start));
   for (const m of munis) {
     assert.ok(!['MP322', 'FS164'].includes(m.code), m.code);
-    assert.equal(m.audit_year, '2023/24', `${m.code} ${m.name}`);
+    assert.ok(start(m) >= latest - 1, `${m.code} ${m.name} ${m.audit_year}`);
   }
   assert.equal(munis.find((m) => m.code === 'NW392').province, 'North West');
 });
@@ -179,9 +182,22 @@ test('published data: no municipality carries a disestablished code or stale aud
 test('published data: restricted register holds companies only (POPIA)', () => {
   const { groups, unplaced } = groupRestricted(load('restricted.json'));
   const all = [...groups.flatMap((g) => g.items), ...unplaced];
-  assert.equal(all.length, 165);
+  assert.equal(all.length, load('meta.json').restricted_companies);
   for (const r of all) {
     assert.match(r.registration_no, /^\d{4}\/\d{6}\/\d{2}$/, r.supplier);
     assert.ok(!/\b\d{13}\b/.test(JSON.stringify(r)), `ID number in ${r.supplier}`);
   }
+});
+
+test('published data: the refresh date and log are well formed', () => {
+  const meta = load('meta.json');
+  const day = /^\d{4}-\d{2}-\d{2}$/;
+  assert.match(meta.built, day);
+  if (meta.updated) assert.match(meta.updated, day);
+  const log = new URL('../data/update_log.csv', import.meta.url);
+  let text = '';
+  try { text = readFileSync(log, 'utf8'); } catch { return; }
+  const [head, ...rows] = text.trim().split(/\r?\n/);
+  assert.equal(head, 'date,job,tenders_fetched,added,removed,date_check,value_check,unplaced,awards_placed,awards_value_placed,restricted_companies');
+  for (const r of rows) assert.match(r, /^\d{4}-\d{2}-\d{2},(daily|weekly|quarterly|backfill),/);
 });

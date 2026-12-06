@@ -348,9 +348,13 @@ fieldset.etypes legend { margin-bottom: 4px; }
   box-shadow: 0 0 0 2px #fff, 0 2px 6px rgba(0, 0, 0, .3); }
 .proc-legend { background: var(--surface); color: var(--text); border-radius: 8px; box-shadow: var(--shadow); padding: 6px 10px; font-size: 12px; max-width: 230px; }
 .proc-legend summary { cursor: pointer; font-weight: 700; }
+.proc-legend details { margin: 0; border: 0; background: none; }
+.proc-legend details > summary { padding: 0; }
+.proc-legend details[open] > summary { border-bottom: 0; }
 .proc-legend .lg-block { margin-top: 6px; display: grid; gap: 3px; }
 .proc-legend .lg-title { font-weight: 600; }
 .proc-legend .lg-note { color: var(--muted); }
+.proc-legend .lg-updated { margin: 4px 0 0; color: var(--muted); font-size: 11px; }
 .proc-popup .leaflet-popup-content-wrapper, .proc-popup .leaflet-popup-tip { background: var(--surface); color: var(--text); }
 .proc-popup .leaflet-popup-content { margin: 12px 14px; font: .85rem/1.4 var(--font); }
 .proc-pop h3 { margin: 2px 0 8px; font-size: .92rem; line-height: 1.3; max-height: 7.8em; overflow: auto; }

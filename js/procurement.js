@@ -136,13 +136,20 @@ export function createProcurement({ map, pane, showTab, focusMap, isMobile }) {
   const legend = LF.control({ position: 'bottomright' });
   let legendEl = null;
   legend.onAdd = () => {
-    legendEl = h('details', { class: 'proc-legend leaflet-control', open: !isMobile() || null });
+    legendEl = h('div', { class: 'proc-legend leaflet-control' });
     LF.DomEvent.disableClickPropagation(legendEl);
     LF.DomEvent.disableScrollPropagation(legendEl);
     fillLegend();
     return legendEl;
   };
-  const fillLegend = () => fill(legendEl, h('summary', null, t('legend')), legendBlocks());
+  // The data date stays visible when the legend is folded away, as it is by default on phones.
+  const fillLegend = () => {
+    const open = legendEl.querySelector('details')?.open ?? !isMobile();
+    fill(legendEl,
+      h('details', { open: open || null }, h('summary', null, t('legend')), legendBlocks()),
+      h('p', { class: 'lg-updated' }, t('dataUpdated', { date: fmtIsoDate(updatedOn()) })));
+  };
+  const updatedOn = () => st.meta?.updated || st.meta?.published || st.meta?.built;
 
   function legendBlocks() {
     const blocks = [];
@@ -191,6 +198,7 @@ export function createProcurement({ map, pane, showTab, focusMap, isMobile }) {
     else if (r.award_value >= 1e9) notes.push(h('p', { class: 'pop-flag' }, icon('i-warn'), h('span', null, t('popLargeValue'))));
     if (r.duplicateOf) notes.push(h('p', { class: 'pop-flag' }, icon('i-warn'), h('span', null, t('popDuplicate', { date: fmtIsoDate(r.duplicateOf) }))));
     if (r.futureDate) notes.push(h('p', { class: 'pop-flag' }, icon('i-warn'), h('span', null, t('popFuture'))));
+    else if (r.date_check) notes.push(h('p', { class: 'pop-flag' }, icon('i-warn'), h('span', null, t('popDateCheck'))));
     if (/province differs/.test(r.location_precision || '')) notes.push(h('p', { class: 'pop-flag' }, icon('i-warn'), h('span', null, t('popProvinceDiffers', { prov: r.province }))));
     return h('div', { class: 'proc-pop' },
       h('p', { class: 'pop-kicker' }, `${t('popTender')} ${r.tender_no || '–'}`),
@@ -537,7 +545,7 @@ export function createProcurement({ map, pane, showTab, focusMap, isMobile }) {
     fill(pane,
       h('div', { class: 'proc' },
         h('h2', null, t('procTitle')),
-        h('p', null, t('procIntro', { from: fmtIsoDate(meta.period_from), built: fmtIsoDate(meta.built) })),
+        h('p', null, t('procIntro', { from: fmtIsoDate(meta.period_from), built: fmtIsoDate(updatedOn()) })),
         h('p', { class: 'warn info' }, icon('i-warn'), h('span', null, t('procDisclaimer'))),
         st.selected ? municipalityCard(st.selected) : null,
         h('fieldset', { class: 'layer-group' },
@@ -579,11 +587,17 @@ export function createProcurement({ map, pane, showTab, focusMap, isMobile }) {
     renderResults();
   }
 
+  // Counted from the data, which the scheduled refresh changes.
+  const publishing = () => {
+    const all = [...(st.munis?.values() || [])];
+    return { n: fmtNum(all.filter((m) => m.own_awards_count > 0).length, 0), total: fmtNum(all.length, 0) };
+  };
+
   function shadeLegend() {
     const mt = metric();
     return [
       h('ul', { class: 'legend-list' }, legendRows(mt, t).map((r) => h('li', null, h('span', { class: 'lg-sw', style: `background:${r.color}` }), r.label))),
-      mt.id === 'ownValue' || mt.id === 'topShare' ? h('p', { class: 'note' }, t('shadeZeroNote')) : null,
+      mt.id === 'ownValue' || mt.id === 'topShare' ? h('p', { class: 'note' }, t('shadeZeroNote', publishing())) : null,
       mt.id === 'topShare' ? h('p', { class: 'note' }, t('shadeShareNote')) : null,
     ];
   }

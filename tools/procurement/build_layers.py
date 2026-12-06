@@ -115,6 +115,14 @@ RIDX = {cname(e['name']): e for e in RCO}
 # ---------- awards ----------
 A = json.load(open(P('st2.json')))
 today = dt.date.today().isoformat()
+
+def date_check(d, closing):
+    """Award date after the build date, or more than a year before the tender closed: probably a capture error."""
+    if d > today: return True
+    try:
+        return d < (dt.date.fromisoformat((closing or '')[:10]) - dt.timedelta(days=365)).isoformat()
+    except ValueError:
+        return False
 feats, unplaced, seen = [], [], set()
 for r in A:
     if not CAT.search(r.get('category') or '') or EXCL.search(r.get('description') or ''): continue
@@ -141,6 +149,7 @@ for r in A:
                                  'restricted_after_award': rs['frm'] > d} if rs else None),
         }
         props['value_check'] = bool(v >= 1e9 and re.search(r'repair|refurb|maint|renovat|site \d', props['description'], re.I))
+        props['date_check'] = date_check(d, r.get('closing_Date'))
         cm = client_muni(props['client'])
         props['client_municipality_code'] = cm
         gc = geocode(r.get('town'), r.get('province'))
@@ -222,6 +231,8 @@ meta = {'built': today, 'awards_placed': len(feats), 'awards_unplaced': len(unpl
         'awards_value_placed': round(sum((f['properties']['award_value'] or 0) for f in feats), 2),
         'awards_value_unplaced': round(sum((u['award_value'] or 0) for u in unplaced), 2),
         'awards_to_restricted': sum(f['properties']['csd_restricted'] for f in feats),
+        'awards_date_check': sum(p['date_check'] for p in [f['properties'] for f in feats] + unplaced),
+        'awards_value_check': sum(p['value_check'] for p in [f['properties'] for f in feats] + unplaced),
         'restricted_companies': len(RCO), 'restricted_with_location': sum(1 for f in rf if f['geometry']),
         'municipalities': len(mf), 'period_from': '2023-12-01'}
 json.dump(meta, open(os.path.join(OUT, 'build_meta.json'), 'w'), indent=1)
