@@ -3,16 +3,23 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://csggis.dlrrd.gov.za https://tile.openstreetmap.org https://server.arcgisonline.com https://a.tile.opentopomap.org https://b.tile.opentopomap.org https://c.tile.opentopomap.org; connect-src 'self' https://csggis.dlrrd.gov.za https://nominatim.openstreetmap.org; manifest-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://csggis.dlrrd.gov.za https://tile.openstreetmap.org https://server.arcgisonline.com https://a.tile.opentopomap.org https://b.tile.opentopomap.org https://c.tile.opentopomap.org; connect-src 'self' https://csggis.dlrrd.gov.za https://nominatim.openstreetmap.org https://api.open-meteo.com; manifest-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
   <meta name="referrer" content="strict-origin-when-cross-origin">
-  <title>SA Land Parcel Finder – free property boundary search for South Africa</title>
-  <meta name="description" content="Free, unofficial search and map of every surveyed erf, farm and holding in South Africa, using the Chief Surveyor-General's public cadastral data. Find SG codes, areas, boundaries, servitudes and Lo coordinates.">
+  <title>Bheka – free SA property boundaries, erf and SG code search</title>
+  <meta name="description" content="Look up any erf, farm or holding in South Africa: boundaries, SG codes, areas, servitudes and Lo coordinates from Chief Surveyor-General data. Free, no sign-in.">
+  <meta name="application-name" content="Bheka">
+  <meta name="apple-mobile-web-app-title" content="Bheka">
+  <meta name="robots" content="index, follow, max-image-preview:large">
   <meta name="theme-color" content="#0b5d45" media="(prefers-color-scheme: light)">
   <meta name="theme-color" content="#0f1714" media="(prefers-color-scheme: dark)">
   <meta name="color-scheme" content="light dark">
-  <meta property="og:title" content="SA Land Parcel Finder">
-  <meta property="og:description" content="Free property boundary search for South Africa using Chief Surveyor-General data.">
+  <meta property="og:site_name" content="Bheka">
+  <meta property="og:title" content="Bheka – free South African property map">
+  <meta property="og:description" content="Find any erf, farm or holding in South Africa: boundaries, SG codes, areas and Lo coordinates. Draw, measure and export to KML, DXF and GPX. Free, no sign-in.">
   <meta property="og:type" content="website">
+  <meta property="og:locale" content="en_ZA">
+  <meta name="twitter:card" content="summary_large_image">
+  <!-- seo:head (canonical, og:url, og:image and structured data are added by tools/seo/build.mjs) -->
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="icons/icon-192.png">
@@ -25,10 +32,10 @@
   <a class="skip-link" href="#map" data-i18n="skipToMap">Skip to map</a>
 
   <header class="topbar">
-    <a class="brand" href="./" aria-label="SA Land Parcel Finder, home">
+    <a class="brand" href="./" aria-label="Bheka, home">
       <svg class="brand-mark" viewBox="0 0 32 32" aria-hidden="true"><use href="#i-logo"/></svg>
       <span class="brand-text">
-        <span class="brand-name" data-i18n="appName">SA Land Parcel Finder</span>
+        <span class="brand-name" data-i18n="appName">Bheka</span>
         <span class="brand-tag"><span class="badge" data-i18n="unofficial">Unofficial</span> <span data-i18n="appTagline">Free property boundary search using Chief Surveyor-General data</span></span>
       </span>
     </a>
@@ -71,6 +78,7 @@
         <button role="tab" id="tab-property" aria-controls="pane-property" aria-selected="true"><svg class="icon" aria-hidden="true"><use href="#i-parcel"/></svg><span data-i18n="tabProperty">Property</span></button>
         <button role="tab" id="tab-results" aria-controls="pane-results" aria-selected="false" tabindex="-1"><svg class="icon" aria-hidden="true"><use href="#i-list"/></svg><span data-i18n="tabResults">Results</span></button>
         <button role="tab" id="tab-layers" aria-controls="pane-layers" aria-selected="false" tabindex="-1"><svg class="icon" aria-hidden="true"><use href="#i-layers"/></svg><span data-i18n="tabLayers">Layers</span></button>
+        <button role="tab" id="tab-session" aria-controls="pane-session" aria-selected="false" tabindex="-1"><svg class="icon" aria-hidden="true"><use href="#i-draw"/></svg><span data-i18n="tabSession">My map</span></button>
         <button role="tab" id="tab-tenders" aria-controls="pane-tenders" aria-selected="false" tabindex="-1"><svg class="icon" aria-hidden="true"><use href="#i-tender"/></svg><span data-i18n="tabTenders">Tenders</span></button>
         <button role="tab" id="tab-saved" aria-controls="pane-saved" aria-selected="false" tabindex="-1"><svg class="icon" aria-hidden="true"><use href="#i-star"/></svg><span data-i18n="tabSaved">Saved</span></button>
         <button role="tab" id="tab-help" aria-controls="pane-help" aria-selected="false" tabindex="-1"><svg class="icon" aria-hidden="true"><use href="#i-help"/></svg><span data-i18n="tabHelp">Help</span></button>
@@ -79,6 +87,7 @@
         <section id="pane-property" class="pane" role="tabpanel" aria-labelledby="tab-property" tabindex="-1"></section>
         <section id="pane-results" class="pane" role="tabpanel" aria-labelledby="tab-results" tabindex="-1" hidden></section>
         <section id="pane-layers" class="pane" role="tabpanel" aria-labelledby="tab-layers" tabindex="-1" hidden></section>
+        <section id="pane-session" class="pane" role="tabpanel" aria-labelledby="tab-session" tabindex="-1" hidden></section>
         <section id="pane-tenders" class="pane" role="tabpanel" aria-labelledby="tab-tenders" tabindex="-1" hidden></section>
         <section id="pane-saved" class="pane" role="tabpanel" aria-labelledby="tab-saved" tabindex="-1" hidden></section>
         <section id="pane-help" class="pane" role="tabpanel" aria-labelledby="tab-help" tabindex="-1" hidden></section>
@@ -100,6 +109,7 @@
         <div class="row">
           <button type="button" class="btn small" id="measure-undo" data-i18n="undo">Undo</button>
           <button type="button" class="btn small" id="measure-clear" data-i18n="clear">Clear</button>
+          <button type="button" class="btn small" id="measure-save" data-i18n="sessSaveMeasure">Save to my map</button>
           <button type="button" class="btn small primary" id="measure-done" data-i18n="done">Done</button>
         </div>
       </div>
@@ -111,6 +121,7 @@
     <span id="service-status" class="service-status"><span class="dot" aria-hidden="true"></span><span id="service-status-text">…</span></span>
     <span id="data-date" class="data-date"></span>
     <nav class="footer-links" aria-label="Site information">
+      <!-- seo:links -->
       <button type="button" class="link" data-page="about" data-i18n="footerAbout">About</button>
       <button type="button" class="link" data-page="data" data-i18n="footerData">Data and licence</button>
       <button type="button" class="link" data-page="privacy" data-i18n="footerPrivacy">Privacy</button>
@@ -131,7 +142,7 @@
 
   <template id="page-about">
     <h2>About this service</h2>
-    <p><strong>SA Land Parcel Finder</strong> is a free, independent website that makes the Chief Surveyor-General's public cadastral data easy to search on any device. It is not a government website and is not affiliated with the Department of Land Reform and Rural Development (DLRRD) or the Chief Surveyor-General (CSG).</p>
+    <p><strong>Bheka</strong> (isiZulu for “look”) is a free, independent website that makes the Chief Surveyor-General's public cadastral data easy to search on any device. It is not a government website and is not affiliated with the Department of Land Reform and Rural Development (DLRRD) or the Chief Surveyor-General (CSG).</p>
     <h3>What you can do</h3>
     <ul>
       <li>Find any surveyed erf, farm, farm portion, agricultural holding, public place or street by number and name, by 21-digit SG code, by place or by coordinates (decimal, degrees-minutes-seconds or Lo).</li>
@@ -139,6 +150,8 @@
       <li>See the SG code, the recorded area, the area of the drawn boundary, the municipality, district and province, sectional title scheme details and recorded servitudes.</li>
       <li>See the corner coordinates in the Lo system and the side lengths and directions, and download the boundary as KML (Google Earth), GeoJSON (GIS), DXF (CAD, in Lo coordinates) or CSV.</li>
       <li>Measure distances and areas, change the base map, switch layers on and off, save properties on your device, share a link and print.</li>
+      <li>In the My map tab, draw placemarks, paths, polygons and circles, add properties from their cards, import KML, KMZ, GeoJSON, GPX and CSV files, measure lengths, areas, grid bearings and elevation profiles, and export everything as KML, GeoJSON, GPX, DXF (Lo) or CSV. Nothing you draw is stored: export it before you close the tab.</li>
+      <li>Read the <a href="guides/">guides</a> to erven, farms, SG codes and Lo coordinates, and the <a href="municipalities/">municipality pages</a> with each municipality's tenders, audit outcome and, in KwaZulu-Natal, its wards and facilities.</li>
       <li>In the Tenders tab, see construction contracts awarded by organs of state since 1 Dec 2023, the National Treasury register of restricted suppliers, each municipality's audit outcome and irregular expenditure, and where tendered projects are to be built, read from their tender documents.</li>
       <li>In the Layers tab, switch on KwaZulu-Natal reference layers: boundaries and 2026 wards, provincial roads by class, railways, bridges, dams, protected areas, schools, clinics, police and fire stations, courts, government property, MIG projects and agricultural facilities.</li>
     </ul>
@@ -162,6 +175,8 @@
       <li>Topographic: © OpenTopoMap (CC-BY-SA), © OpenStreetMap contributors, SRTM.</li>
       <li>Place and address search: Nominatim, © OpenStreetMap contributors.</li>
     </ul>
+    <h3>Elevations (My map)</h3>
+    <p>Point elevations and path profiles come from the <a href="https://open-meteo.com/en/docs/elevation-api" rel="noopener">Open-Meteo Elevation API</a> (CC BY 4.0), which serves the Copernicus DEM GLO-90 (90 m grid, © DLR e.V. 2010–2014 and © Airbus Defence and Space GmbH 2014–2018, provided under COPERNICUS by the European Union and ESA). A 90 m model smooths out cuttings, embankments, buildings and small valleys: use it for planning and rough earthworks, not for design levels. Climb and descent ignore changes under 1 m.</p>
     <h3>Public procurement (Tenders tab)</h3>
     <p>Published government data shown as received. A restriction or a concentration of awards is not a finding of wrongdoing.</p>
     <ul>
@@ -186,7 +201,7 @@
       <li>Lo coordinates use the Gauss Conform projection on the Hartebeesthoek94 datum (WGS84 ellipsoid), with Y positive west and X positive south, in the zone of the nearest odd meridian. They agree with the CSG's published trig beacon coordinates to the millimetre.</li>
       <li>"Area of drawn boundary" and side lengths are plane Lo grid values, the same convention as the CSG's recorded area. Where the two areas differ by more than 1 %, the site warns you.</li>
       <li>Directions are measured clockwise from grid south (tan&nbsp;direction&nbsp;=&nbsp;ΔY/ΔX), as on SG diagrams.</li>
-      <li>Measured distances and areas use the WGS84 ellipsoid.</li>
+      <li>Measured distances and areas use the WGS84 ellipsoid. My map shows a polygon's area both on the ellipsoid and on the Lo grid. Circles are measured on the ellipsoid and exported as 72-sided polygons, or as true circles in the DXF.</li>
     </ul>
   </template>
 
@@ -196,6 +211,8 @@
       <li>No accounts, cookies, advertising or analytics.</li>
       <li>Saved properties, recent searches and your settings are kept in your browser's local storage on this device. They are never sent anywhere. Clear them from the Saved tab or your browser settings.</li>
       <li>Your location is used only in your browser, and only when you press "My location".</li>
+      <li>What you draw or import in My map stays in this browser tab, in memory only. It is not saved on your device or sent to this site, and it is gone when you close or reload the tab, unless you export it. Imported files are read in your browser and never uploaded.</li>
+      <li>When you ask for an elevation or a profile, the coordinates of that point or path (and nothing else you drew) are sent to Open-Meteo (api.open-meteo.com), which sees your IP address under its own privacy policy.</li>
       <li>To show the map, your browser contacts the CSG (csggis.dlrrd.gov.za), OpenStreetMap, Esri and OpenTopoMap. Searching for a place or address sends the search text to OpenStreetMap's Nominatim service. These services see your IP address and what you request, under their own privacy policies.</li>
       <li>The procurement data and project sites in the Tenders tab, and the KwaZulu-Natal layers in the Layers tab, are served from this site itself; opening them does not contact any other service.</li>
       <li>The KwaZulu-Natal layers list public facilities and land reform parcels. Contact people, mobile numbers and e-mail addresses were removed before publishing.</li>
@@ -238,6 +255,7 @@
     <symbol id="i-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.3-1 .9-1 1.7v.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="12" cy="17.3" r="1.2" fill="currentColor"/></symbol>
     <symbol id="i-locate" viewBox="0 0 24 24"><circle cx="12" cy="12" r="6" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="2.2" fill="currentColor"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
     <symbol id="i-target" viewBox="0 0 24 24"><path d="M12 4v6M12 14v6M4 12h6M14 12h6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><rect x="3" y="3" width="18" height="18" rx="3" fill="none" stroke="currentColor" stroke-width="1.5" stroke-dasharray="3 3"/></symbol>
+    <symbol id="i-draw" viewBox="0 0 24 24"><path d="M4 20l1-5L16 4l4 4L9 19z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M13.5 6.5l4 4" stroke="currentColor" stroke-width="2"/><circle cx="5" cy="20" r="1.2" fill="currentColor"/></symbol>
     <symbol id="i-ruler" viewBox="0 0 24 24"><path d="m3 16 13-13 5 5L8 21z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="m7 12 2 2M10 9l2 2M13 6l2 2" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></symbol>
     <symbol id="i-expand" viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
     <symbol id="i-copy" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3" fill="none" stroke="currentColor" stroke-width="2"/></symbol>

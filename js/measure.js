@@ -44,6 +44,8 @@ export function createMeasure(map, { onChange }) {
 
   return {
     get active() { return active; },
+    /** The points so far as LatLngs, and whether they close an area. */
+    get shape() { return { points: points.slice(), closed }; },
     start() { active = true; map.on('click', onClick); map.getContainer().style.cursor = 'crosshair'; render(); },
     stop() { active = false; map.off('click', onClick); map.getContainer().style.cursor = ''; points = []; closed = false; render(); },
     undo() { if (closed) closed = false; else points.pop(); render(); },

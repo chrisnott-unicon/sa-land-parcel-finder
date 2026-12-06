@@ -1,6 +1,6 @@
 {
-  "name": "SA Land Parcel Finder",
-  "short_name": "Parcel Finder",
+  "name": "Bheka – South African property map",
+  "short_name": "Bheka",
   "description": "Free, unofficial search and map of surveyed land parcels in South Africa using Chief Surveyor-General data.",
   "lang": "en-ZA",
   "start_url": "./",

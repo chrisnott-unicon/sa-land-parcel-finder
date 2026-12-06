@@ -15,6 +15,6 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - run: node --test tests/unit.test.mjs tests/procurement.test.mjs tests/tender-sites.test.mjs tests/kzn.test.mjs
+      - run: npm test
       - run: python3 -m unittest discover -s tools/procurement
       - run: python3 -m unittest discover -s tools/kzn

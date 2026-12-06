@@ -26,6 +26,11 @@ async function newPage(browser, opts) {
     if (route.request().url().includes('nominatim')) return route.fulfill({ status: 200, contentType: 'application/json', body: '[]' });
     return route.fulfill({ status: 200, contentType: 'image/png', body: BLANK_PNG });
   });
+  // Elevations are made up, so the test does not depend on the elevation service.
+  await ctx.route(/api\.open-meteo\.com/, (route) => {
+    const n = new URL(route.request().url()).searchParams.get('latitude').split(',').length;
+    return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ elevation: Array.from({ length: n }, (_, i) => 1000 + 40 * Math.sin(i / 10)) }) });
+  });
   const page = await ctx.newPage();
   const errors = [];
   page.on('pageerror', (e) => errors.push(`pageerror: ${e.message}`));
@@ -325,6 +330,53 @@ async function waitCsgImage(page) {
     await d.page.click('#kzn-layers .actions button');
     assert.equal(await d.page.isChecked('#kzn-wards'), false);
     assert.equal(await d.page.evaluate(() => window.__slpf.kzn.state.on.size), 0);
+  });
+
+  await step('My map: add the parcel, draw, profile, export and import again', async () => {
+    const os = require('os'), path = require('path');
+    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'bheka-e2e-'));
+    const count = () => d.page.evaluate(() => window.__slpf.session.state.features.length);
+    await d.page.click('#tab-property');
+    // Adding keeps the property card open, so several parcels can be collected.
+    await d.page.click('#add-to-map');
+    assert.equal(await count(), 1);
+    await d.page.click('#tab-session');
+    await d.page.waitForSelector('#pane-session:not([hidden]) #sess-list');
+    assert.match(await d.page.textContent('#sess-list'), /Erf 648 Hilton/);
+    const box = await d.page.locator('#map').boundingBox();
+    const at = (dx, dy) => [box.x + box.width / 2 + dx, box.y + box.height / 2 + dy];
+    await d.page.click('#draw-line');
+    for (const [dx, dy] of [[-300, 200], [0, 150], [250, 220]]) await d.page.mouse.click(...at(dx, dy));
+    await d.page.click('#draw-finish');
+    await d.page.click('#draw-circle');
+    // Clear of the tenders legend, which covers the right of the map.
+    await d.page.mouse.click(...at(100, -200));
+    await d.page.mouse.click(...at(160, -200));
+    await d.page.click('#draw-point');
+    await d.page.mouse.click(...at(-350, -250));
+    const kinds = await d.page.evaluate(() => window.__slpf.session.state.features.map((f) => f.kind));
+    await shot(d.page, 'desktop-my-map-drawn');
+    assert.deepEqual(kinds, ['polygon', 'line', 'circle', 'point'], `drew ${kinds.join(', ')}`);
+    assert.match((await d.page.textContent('#sess-totals')).replace(/\u00a0/g, ' '), /^4 features · paths [\d ,]+ (m|km) · areas [\d ,]+ (m²|ha)/);
+    await d.page.locator('#sess-list .sess-name').nth(1).click();
+    await d.page.click('#sess-profile-btn');
+    await d.page.waitForSelector('svg.profile');
+    await shot(d.page, 'desktop-my-map');
+    const files = [];
+    for (const fmt of ['kml', 'geojson', 'gpx', 'dxf', 'csv']) {
+      const [dl] = await Promise.all([d.page.waitForEvent('download'), d.page.click(`[data-format="${fmt}"]`)]);
+      assert.match(dl.suggestedFilename(), new RegExp(`^bheka-my-map-\\d{4}-\\d{2}-\\d{2}\\.${fmt}$`));
+      const file = path.join(tmp, `my-map.${fmt}`);
+      await dl.saveAs(file);
+      files.push(file);
+    }
+    assert.match(fs.readFileSync(files[3], 'utf8'), /AC1009[\s\S]*CIRCLE[\s\S]*EOF/);
+    await d.page.setInputFiles('#sess-file', files.slice(0, 3));
+    await d.page.waitForFunction(() => window.__slpf.session.state.features.length === 16, null, { timeout: 10000 });
+    d.page.once('dialog', (dlg) => dlg.accept());
+    await d.page.click('#sess-clear');
+    assert.equal(await count(), 0);
+    fs.rmSync(tmp, { recursive: true, force: true });
   });
 
   await step('desktop: no script errors', async () => {

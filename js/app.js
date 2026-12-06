@@ -11,6 +11,7 @@ import { t, setLang, getLang, LANGS, translateDom } from './i18n.js';
 import { h, fill, icon, download, debounce } from './dom.js';
 import { createProcurement } from './procurement.js';
 import { createKzn } from './kzn.js';
+import { createSession } from './session.js';
 
 const LF = window.L;
 const $ = (sel, root = document) => root.querySelector(sel);
@@ -93,6 +94,7 @@ langSelect.addEventListener('change', () => {
   else renderWelcome();
   if (state.lastResults) renderResults(state.lastResults);
   proc.render();
+  session.render();
   updateServiceStatus();
 });
 
@@ -227,7 +229,7 @@ nationalMetadata()
 // ---------------------------------------------------------------- panel, tabs, sheet
 
 const panel = $('#panel');
-const TABS = ['property', 'results', 'layers', 'tenders', 'saved', 'help'];
+const TABS = ['property', 'results', 'layers', 'session', 'tenders', 'saved', 'help'];
 
 function setTab(name, { focus = false } = {}) {
   const opening = name === 'tenders' && $('#tab-tenders').getAttribute('aria-selected') !== 'true';
@@ -293,6 +295,19 @@ const proc = createProcurement({
 });
 
 const kzn = createKzn({ map, isMobile });
+
+const session = createSession({
+  map,
+  pane: $('#pane-session'),
+  isMobile,
+  showTab: () => showPanel('session'),
+  focusMap: () => { if (isMobile()) setSheet('peek'); },
+  toast,
+  stopOthers: () => { if (measure.active) setMeasure(false); },
+  // While measuring, a click on a drawn shape is a measuring point.
+  forwardClick: (latlng) => { if (!measure.active) return false; map.fire('click', { latlng }); return true; },
+});
+session.render();
 
 function showPanel(tab, sheet = 'half') {
   setTab(tab);
@@ -449,6 +464,7 @@ function renderProperty(p) {
       h('button', { type: 'button', class: 'btn', 'aria-pressed': String(isSaved), onclick: (e) => toggleSaved(p, e.currentTarget) }, icon(isSaved ? 'i-star-fill' : 'i-star'), h('span', null, isSaved ? t('saved') : t('save'))),
       h('button', { type: 'button', class: 'btn', onclick: () => share(p) }, icon('i-share'), t('share')),
       h('div', { class: 'menu' }, dlBtn, dlMenu),
+      p.rings.length ? h('button', { type: 'button', class: 'btn', id: 'add-to-map', onclick: () => session.addParcel(p) }, icon('i-draw'), t('sessAddParcel')) : null,
       h('button', { type: 'button', class: 'btn', onclick: printReport }, icon('i-print'), t('print')),
       h('a', { class: 'btn', href: `https://www.google.com/maps/dir/?api=1&destination=${p.lat.toFixed(6)},${p.lon.toFixed(6)}`, target: '_blank', rel: 'noopener' }, icon('i-route'), t('directions')),
     ),
@@ -685,7 +701,9 @@ async function renderPointInfo(lat, lon, signal) {
     factRow(t('localMunic'), h('span', { id: 'f-local', class: 'skeleton' }, t('loading'))),
     factRow(t('province'), h('span', { id: 'f-province' }, '–')),
   );
-  fill(pane, h('h2', { tabindex: '-1', id: 'prop-title' }, t('pointInfo')), h('p', { class: 'note' }, t('noParcelHere')), loc, h('div', { id: 'kzn-here' }));
+  fill(pane, h('h2', { tabindex: '-1', id: 'prop-title' }, t('pointInfo')), h('p', { class: 'note' }, t('noParcelHere')), loc,
+    h('div', { class: 'actions' }, h('button', { type: 'button', class: 'btn', id: 'add-placemark', onclick: () => session.addPoint(lat, lon) }, icon('i-draw'), t('sessAddPoint'))),
+    h('div', { id: 'kzn-here' }));
   kzn.fillCard(lat, lon);
   try {
     const r = await queryAtPoint(LYR.LOCAL_MUNIC, lat, lon, { geometry: false, opts: { signal } });
@@ -697,7 +715,7 @@ async function renderPointInfo(lat, lon, signal) {
 }
 
 map.on('click', (e) => {
-  if (measure.active) return;
+  if (measure.active || session.drawing) return;
   identifyAt(e.latlng);
 });
 
@@ -1079,6 +1097,7 @@ function renderHelpPane() {
       h('ul', null,
         h('li', null, 'Tap or click a property to see its details. Erven appear from about 1:30 000, farm portions from 1:1 000 000.'),
         h('li', null, '"My location" finds the property you are standing on. "Measure" gives distances and areas.'),
+        h('li', null, 'My map holds placemarks, paths, polygons and circles you draw, properties you add and files you import (KML, KMZ, GeoJSON, GPX, CSV). It measures lengths, areas and elevation profiles and exports to KML, GeoJSON, GPX, DXF and CSV. Nothing is stored: export before you close the tab.'),
         h('li', null, 'Switch layers and the base map in the Layers tab. Servitudes, beacons, trig beacons, mineral rights and sectional schemes are available.'),
       ),
       h('h3', null, 'Questions'),
@@ -1086,6 +1105,8 @@ function renderHelpPane() {
       h('details', null, h('summary', null, 'Why does the boundary not line up with the photo?'), h('div', { class: 'inner' }, h('p', null, 'Much of the digital cadastre was digitised from compilation sheets, and aerial photos have their own errors. Differences of a few metres are common, more in rural areas. Only the SG diagram and a land surveyor can settle where a boundary is.'))),
       h('details', null, h('summary', null, 'Who owns this property? What is it zoned?'), h('div', { class: 'inner' }, h('p', null, 'Ownership is held by the Deeds Office, not the Surveyor-General, so it is not shown here. Zoning and municipal valuations come from the municipality named in the property details.'))),
       h('details', null, h('summary', null, 'How do I use the DXF in CAD?'), h('div', { class: 'inner' }, h('p', null, 'The DXF is in metres in the Lo zone shown, drawn as x = −Y and y = −X so north is up. Corner letters match the boundary schedule.'))),
+      h('h3', null, 'Guides'),
+      h('p', null, h('a', { href: 'guides/' }, 'Guides to erven, farms, SG codes and Lo coordinates'), ' · ', h('a', { href: 'municipalities/' }, 'Municipalities by province')),
       h('h3', null, 'Keyboard'),
       h('p', null, t('helpKeys')),
       installPrompt ? h('p', null, h('button', { type: 'button', class: 'btn primary', onclick: async () => { installPrompt.prompt(); installPrompt = null; renderHelpPane(); } }, 'Install as an app')) : null,
@@ -1125,6 +1146,7 @@ $('#btn-locate').addEventListener('click', () => {
 
 const measureBtn = $('#btn-measure');
 function setMeasure(on) {
+  if (on) session.cancelDraw();
   if (on) measure.start(); else measure.stop();
   measureBtn.setAttribute('aria-pressed', String(on));
   $('#measure-box').hidden = !on;
@@ -1134,6 +1156,11 @@ measureBtn.addEventListener('click', () => setMeasure(!measure.active));
 $('#measure-undo').addEventListener('click', () => measure.undo());
 $('#measure-clear').addEventListener('click', () => measure.clear());
 $('#measure-done').addEventListener('click', () => setMeasure(false));
+$('#measure-save').addEventListener('click', () => {
+  const { points, closed } = measure.shape;
+  const f = session.addMeasured(points, closed);
+  if (f) setMeasure(false);
+});
 
 const fsBtn = $('#btn-fullscreen');
 if (!document.fullscreenEnabled) fsBtn.hidden = true;
@@ -1207,4 +1234,4 @@ function start() {
 start();
 
 // Exposed for automated browser tests only.
-window.__slpf = { map, state, runSearch, identifyAt, proc, kzn };
+window.__slpf = { map, state, runSearch, identifyAt, proc, kzn, session };

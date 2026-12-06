@@ -28,12 +28,16 @@ jobs:
         with:
           node-version: 22
       - name: Unit tests
-        run: node --test tests/unit.test.mjs tests/procurement.test.mjs tests/tender-sites.test.mjs tests/kzn.test.mjs
+        run: npm test
+      - id: pages
+        uses: actions/configure-pages@v5
       - name: Assemble site
         run: |
           mkdir _site
           cp -r index.html sw.js manifest.webmanifest css js icons vendor data LICENSE _site/
-      - uses: actions/configure-pages@v5
+      # Guide, municipality and ward pages, sitemap.xml, robots.txt and 404.html, at the site's own address.
+      - name: Build search pages
+        run: node tools/seo/build.mjs _site "${{ steps.pages.outputs.base_url }}"
       - uses: actions/upload-pages-artifact@v3
         with:
           path: _site

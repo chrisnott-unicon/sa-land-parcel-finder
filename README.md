@@ -1,8 +1,8 @@
-# SA Land Parcel Finder
+# Bheka
 
-A free, unofficial public website for finding South African land parcels (erven, farm portions, holdings, parent farms, public places and state land). It reads the boundaries and attributes directly from the Chief Surveyor-General's public Property Viewer map service.
+*Bheka* is isiZulu for “look”. A free, unofficial public website for finding South African land parcels (erven, farm portions, holdings, parent farms, public places and state land). It reads the boundaries and attributes directly from the Chief Surveyor-General's public Property Viewer map service.
 
-It is a static site with no server, no database, no sign-in and no tracking. It is built to be hosted on GitHub Pages.
+It is a static site with no server, no database, no sign-in and no tracking. It is built to be hosted on GitHub Pages. What a visitor draws stays in their browser tab until they export it.
 
 > **Unofficial.** This site is not affiliated with the Department of Land Reform and Rural Development (DLRRD) or the Chief Surveyor-General (CSG). Boundaries are digital and indicative. The approved diagram or general plan held at the Surveyor-General's office is the legal record.
 
@@ -89,6 +89,28 @@ It is a static site with no server, no database, no sign-in and no tracking. It 
 - Lines and areas take no clicks, so a click still finds the parcel. The property card then lists the areas at that spot and, per line layer, the nearest line within 250 m; each row opens the feature's attributes.
 - Lines thin out when zoomed out; dark outlines lighten in the dark theme.
 
+**My map (professional tools)**
+- **Draw:** placemarks, paths, polygons and circles, with a name, notes and a colour each. Click to add points; Enter or a double-click finishes, Backspace undoes, Esc cancels. "Point at centre" places a placemark without a mouse.
+- **Edit:** drag a vertex to move it, drag a midpoint to add one, right-click a vertex to remove it, drag a circle's edge handle to change its radius. Shapes over 500 vertices are not editable.
+- **Measure:**
+  - placemark: decimal degrees, degrees-minutes-seconds, Lo, UTM and, on request, elevation
+  - path: ellipsoid length, each segment's length and grid bearing, and an elevation profile (100 samples) with lowest, highest, climb and descent, a hover readout and a CSV download
+  - polygon: area on the ellipsoid and on the Lo grid, and perimeter
+  - circle: radius, area and circumference
+- **Collect:** "Add to my map" on a property card copies the parcel; "Save to my map" keeps a ruler measurement; a map point's card adds a placemark.
+- **Import:** KML, KMZ, GeoJSON, GPX and CSV with latitude and longitude columns (comma or semicolon, decimal comma, English or Afrikaans headers). Up to 20 MB and 5 000 features a file. Files are read in the browser.
+- **Export:** KML, GeoJSON, GPX (waypoints and tracks), DXF R12 in Lo with true circles, and CSV with one row per vertex in Lo. Files are named `bheka-my-map-YYYY-MM-DD`.
+- **No storage:** drawings live in memory only. The browser warns before the tab closes with unexported changes.
+
+**Search pages**
+- Built at deploy time by `tools/seo/build.mjs` from the site's own data: 1 151 static pages, about 14 MB.
+  - 6 guides: finding an erf, the SG code, Lo coordinates, farm portions, measuring and exporting, and the tenders map
+  - a page per province (9) and municipality (213): audit outcome, irregular expenditure, eTenders awards placed there with the 15 largest listed, and a link that opens the map on it
+  - in KwaZulu-Natal, a page per 2026 ward (921) listing the schools, clinics, police stations, MIG projects and other facilities inside it. ECD centres, taxi ranks and bridges are counted, not named.
+- Each page has a canonical link, a description, Open Graph tags and schema.org data (BreadcrumbList, TechArticle, AdministrativeArea). The map page gets WebSite and WebApplication data.
+- `sitemap.xml`, `robots.txt` and `404.html` are generated with the site's own address.
+- The pages have no scripts. Wards are filed under the MDB's municipality field, because the source's own municipality tag is wrong for 3 wards.
+
 **For everyone**
 - The layout adapts to phone, tablet, desktop and print. On phones the panel becomes a bottom sheet.
 - Light and dark themes, following the device by default.
@@ -101,7 +123,7 @@ It is a static site with no server, no database, no sign-in and no tracking. It 
   - screen-reader labels, live regions and visible focus
   - reduced-motion support
 - Installable as an app (PWA). The interface itself works offline; the data always comes live from the CSG.
-- Privacy: no cookies, no analytics and no accounts. Saved properties stay in the browser's local storage.
+- Privacy: no cookies, no analytics and no accounts. Saved properties stay in the browser's local storage; drawings stay in memory.
 
 ## How it works
 
@@ -113,6 +135,7 @@ The browser calls the CSG ArcGIS REST service directly. The service allows cross
 | Typeahead and SG code lookup | CSG geocoders under `https://csggis.dlrrd.gov.za/server/rest/services/PropertyViewer/` |
 | Data date and counts | CSG portal item `db1a5440826e4b87a636efcbc80fbbba` |
 | Place search (on request only) | OpenStreetMap Nominatim |
+| Elevations (on request only) | Open-Meteo Elevation API, `https://api.open-meteo.com/v1/elevation`, serving Copernicus DEM GLO-90; up to 100 points a request |
 | Basemaps | OpenStreetMap, Esri World Imagery, OpenTopoMap |
 | Project sites (Tenders tab) | `data/tender_sites/`, built by `tools/tender_sites/build.py` from a bundle of coordinates read from the tender documents. Not refreshed automatically. |
 | KwaZulu-Natal layers (Layers tab) | `data/kzn/`, built by `tools/kzn/build.py` from the 10 theme KMZ files of the KZN GIS set (sources: KZN provincial GIS `https://gis.kznpidh.gov.za/hosting/rest/services`, Municipal Demarcation Board, OpenStreetMap railways, OurAirports). Not refreshed automatically. |
@@ -170,7 +193,17 @@ The browser calls the CSG ArcGIS REST service directly. The service allows cross
    - **Currency:** dates differ by layer: roads 2022, bridges 2020, schools Q3 2023, ECD 2021/22, land reform to Oct 2022, MIG register c. 2017–2023 (status and costs as captured then). Road class G is a DoT code whose meaning is not published; streets without a class are not in the road layer.
    - **Cleaning:** 3 of the 39 802 source features lie more than 50 km outside the province and are dropped (a "Tom Tom Head Office" bridge record near Centurion, a "Vaal River Stone Bridge" 58 km out, and an Msunduzi sanitation project plotted in Johannesburg). Records at Matatiele and Cedarville, outside KZN since 2006, are 15–34 km out and stay. 1 397 MIG descriptions are cut at 700 characters.
    - **Size:** 29,0 MB in `data/kzn/` (about 5,5 MB compressed). The largest files are roads (7,1 MB) and wards (4,9 MB); each loads only when its layer is switched on.
-9. **No warranty.** The Disclaimer page says so. Do not let users rely on it for transfers, building plans or boundary disputes. They should use a land surveyor and the SG diagram for those.
+9. **Elevation service.**
+   - Open-Meteo's free API is for non-commercial use, with attribution, and has daily limits ([terms](https://open-meteo.com/en/terms)). Bheka is free and carries no advertising, so it qualifies today. Advertising, paid features or heavy traffic would need Open-Meteo's paid plan or a self-hosted DEM.
+   - GLO-90 is a 90 m surface model: it smooths cuttings, embankments and small valleys and includes tree and building heights in places. The Data page says it is for planning only.
+10. **Search visibility.**
+    - Nothing is indexed while the repository is private.
+    - On a GitHub project site (`<account>.github.io/sa-land-parcel-finder/`), `robots.txt` sits below the host root, where crawlers do not read it. The sitemap still works once submitted in Google Search Console. A custom domain (for example `bheka.co.za`, availability not checked) puts `robots.txt` at the root and builds the brand.
+    - Google no longer shows the sitelinks search box (Nov 2024) and limits FAQ rich results to government and health sites, so neither is used.
+    - Verifying the site in Google Search Console and Bing Webmaster Tools, and submitting `sitemap.xml`, are owner steps.
+    - Municipality and ward pages are built from the same data as the map and change when it is refreshed; facts on them are only as current as the data date shown.
+11. **Name.** "Bheka" was checked against SA map and property services by web search on 6 Dec 2026 and no conflict was found. The CIPC trade mark register was not searched.
+12. **No warranty.** The Disclaimer page says so. Do not let users rely on it for transfers, building plans or boundary disputes. They should use a land surveyor and the SG diagram for those.
 
 ## Go live on GitHub Pages
 
@@ -182,8 +215,12 @@ The repository was created **private**. GitHub Pages on a free account only publ
 
 The site will then be at `https://<account>.github.io/sa-land-parcel-finder/`.
 
+**Search pages**
+- The deploy workflow builds them after assembling the site, using the address GitHub Pages reports (`actions/configure-pages`), so canonical links and the sitemap follow a custom domain automatically.
+- After the first deploy, add the site to Google Search Console and Bing Webmaster Tools and submit `<site>/sitemap.xml`.
+
 **Custom domain**
-- Add it under Settings → Pages.
+- Add it under Settings → Pages. Recommended for search: see risk 10.
 - No code change is needed, because all paths are relative.
 
 **Content Security Policy**
@@ -206,6 +243,18 @@ Unit tests cover the items below. They also check the published procurement file
 - projection against trig beacons, areas, directions and formatting
 - the search parser and SQL escaping
 - parcel descriptions and exports
+- My map: measurements against the geodesic functions, circle rings, elevation sampling and profile totals, every export format, and the GeoJSON, CSV and KMZ readers
+- the search pages: one page per guide, province, municipality and ward, unique titles, descriptions of 70 to 160 characters, canonical links, valid structured data, every internal link resolving, and no ECD centre named
+
+To build the search pages locally into a copy of the site:
+
+```bash
+mkdir -p /tmp/site && cp -r index.html sw.js manifest.webmanifest css js icons vendor data LICENSE /tmp/site/
+node tools/seo/build.mjs /tmp/site http://127.0.0.1:8081/
+python3 -m http.server 8081 --directory /tmp/site
+```
+
+The share image `icons/og.png` (1 200 × 630) is a screenshot of `tools/seo/og.html`.
 
 ```bash
 node tests/e2e.cjs http://127.0.0.1:8080/ shots
@@ -213,7 +262,7 @@ node tests/e2e.cjs http://127.0.0.1:8080/ shots
 
 The browser tests need Playwright and Chromium.
 - They run against the live CSG service on desktop, iPhone and iPad viewports and save screenshots to `shots/`.
-- Basemap tiles are stubbed.
+- Basemap tiles and elevations are stubbed.
 
 GitHub Actions runs the unit tests on every push.
 
@@ -250,3 +299,4 @@ python3 -m unittest discover -s tools/kzn
 - **Build tools (not part of the site):** shapely (BSD-3-Clause), and poppler's `pdftotext` (GPL), which the workflow installs and runs as a separate program.
 - **Cadastral data:** © Chief Surveyor-General, DLRRD. It is not covered by this licence.
 - **Map tiles:** © their respective providers.
+- **Elevations:** Open-Meteo (CC BY 4.0); Copernicus DEM GLO-90 © DLR e.V. 2010–2014 and © Airbus Defence and Space GmbH 2014–2018, provided under COPERNICUS by the European Union and ESA.

@@ -1,0 +1,493 @@
+// My map: features the user draws, imports or copies from a parcel during a
+// visit. Measurements, file writers (KML, GeoJSON, GPX, DXF in Lo, CSV) and
+// readers (KML, KMZ, GeoJSON, GPX, CSV). Pure functions: nothing is stored.
+
+import { geodesicDistance, polygonArea, toLo, loZone, loScale, gridBearing, fmtLength, fmtArea, fmtNum } from './geo.js';
+
+// Categorical palette, assigned to new features in this fixed order.
+export const COLOURS = ['#257de0', '#f47230', '#00b894', '#f2a600', '#e24d8b', '#008a17', '#6a4ce2', '#ec4647'];
+export const KINDS = ['point', 'line', 'polygon', 'circle'];
+export const MAX_IMPORT_FEATURES = 5000;
+export const MAX_IMPORT_BYTES = 20 * 1024 * 1024;
+const R_EARTH = 6371008.8;
+const WGS84_A = 6378137;
+const WGS84_E2 = 0.00669438;
+const RAD = Math.PI / 180;
+
+let seq = 0;
+/** A feature: kind, name, notes, colour, a GeoJSON geometry and, for circles, a radius in metres. */
+export function makeFeature(kind, geometry, { name = '', notes = '', color, radius, source = 'drawn' } = {}, index = 0) {
+  seq += 1;
+  return {
+    id: `f${Date.now().toString(36)}${seq}`, kind, name, notes, color: color || COLOURS[index % COLOURS.length],
+    geometry, radius: kind === 'circle' ? radius : undefined, source, visible: true,
+  };
+}
+
+const kindOf = (type) => ({ Point: 'point', LineString: 'line', MultiLineString: 'line', Polygon: 'polygon', MultiPolygon: 'polygon' })[type];
+
+/** Lines of a line or polygon feature as arrays of [lon, lat]. */
+export function partsOf(f) {
+  const g = f.geometry;
+  if (g.type === 'LineString') return [g.coordinates];
+  if (g.type === 'MultiLineString' || g.type === 'Polygon') return g.coordinates;
+  if (g.type === 'MultiPolygon') return g.coordinates.flat();
+  return [];
+}
+
+const outerRings = (g) => (g.type === 'Polygon' ? [g.coordinates] : g.type === 'MultiPolygon' ? g.coordinates : []);
+const open = (r) => (r.length > 1 && r[0][0] === r.at(-1)[0] && r[0][1] === r.at(-1)[1] ? r.slice(0, -1) : r);
+const dist = (a, b) => geodesicDistance(a[1], a[0], b[1], b[0]);
+
+/**
+ * A circle as a closed ring of n points, offset with the ellipsoid's radii of
+ * curvature at the centre: within 0,01 % of the radius up to about 10 km.
+ */
+export function circleRing(lon, lat, radius, n = 72) {
+  const s2 = Math.sin(lat * RAD) ** 2;
+  const M = (WGS84_A * (1 - WGS84_E2)) / (1 - WGS84_E2 * s2) ** 1.5; // north-south
+  const N = WGS84_A / Math.sqrt(1 - WGS84_E2 * s2); // east-west
+  const ring = [];
+  for (let i = 0; i < n; i++) {
+    const b = (2 * Math.PI * i) / n;
+    const lat2 = lat + (radius * Math.cos(b)) / M / RAD;
+    const lon2 = lon + (radius * Math.sin(b)) / (N * Math.cos(((lat + lat2) / 2) * RAD)) / RAD;
+    ring.push([+lon2.toFixed(7), +lat2.toFixed(7)]);
+  }
+  ring.push(ring[0]);
+  return ring;
+}
+
+/** The geometry to export: circles become polygons. */
+export function exportGeometry(f) {
+  if (f.kind === 'circle') return { type: 'Polygon', coordinates: [circleRing(...f.geometry.coordinates, f.radius)] };
+  return f.geometry;
+}
+
+/** Segments of a path: ellipsoid length and Lo grid bearing from north. */
+export function segments(coords, cm = loZone(coords[0][0])) {
+  const out = [];
+  for (let i = 1; i < coords.length; i++) {
+    const a = coords[i - 1], b = coords[i];
+    out.push({ from: i, to: i + 1, length: dist(a, b), bearing: gridBearing(toLo(a[1], a[0], cm), toLo(b[1], b[0], cm)) });
+  }
+  return out;
+}
+
+/** Measurements of a feature, in metres and square metres. */
+export function measure(f) {
+  const g = f.geometry;
+  if (f.kind === 'point') {
+    const [lon, lat] = g.coordinates;
+    return { lat, lon, lo: toLo(lat, lon) };
+  }
+  if (f.kind === 'circle') {
+    const [lon, lat] = g.coordinates;
+    const r = f.radius;
+    // Spherical cap area: exact on the sphere, within 0,5 % of the ellipsoid in South Africa.
+    const area = 2 * Math.PI * R_EARTH * R_EARTH * (1 - Math.cos(r / R_EARTH));
+    return { lat, lon, radius: r, area, perimeter: 2 * Math.PI * R_EARTH * Math.sin(r / R_EARTH) };
+  }
+  if (f.kind === 'line') {
+    const parts = partsOf(f);
+    const length = parts.reduce((s, p) => s + p.slice(1).reduce((t, c, i) => t + dist(p[i], c), 0), 0);
+    return { length, vertices: parts.reduce((s, p) => s + p.length, 0) };
+  }
+  const polys = outerRings(g);
+  let area = 0, gridArea = 0, perimeter = 0;
+  for (const rings of polys) {
+    area += polygonArea(rings);
+    gridArea += polygonArea(rings, { grid: true });
+    for (const r of rings) perimeter += r.slice(1).reduce((t, c, i) => t + dist(r[i], c), 0);
+  }
+  return { area, gridArea, perimeter, vertices: polys.reduce((s, rs) => s + rs.reduce((t, r) => t + open(r).length, 0), 0) };
+}
+
+/** One line of text for lists: "1,234 km", "2,5000 ha", a radius or the Lo position. */
+export function summary(f, m = measure(f)) {
+  if (f.kind === 'point') return `${fmtNum(m.lat, 6)}; ${fmtNum(m.lon, 6)}`;
+  if (f.kind === 'line') return fmtLength(m.length);
+  if (f.kind === 'circle') return `r ${fmtLength(m.radius)} · ${fmtArea(m.area)}`;
+  return fmtArea(m.area);
+}
+
+/** Totals for the list footer. */
+export function totals(features) {
+  const t = { count: features.length, length: 0, area: 0 };
+  for (const f of features) {
+    const m = measure(f);
+    if (f.kind === 'line') t.length += m.length;
+    if (f.kind === 'polygon' || f.kind === 'circle') t.area += m.area;
+  }
+  return t;
+}
+
+/** Bounds [[south, west], [north, east]] of a feature, for zooming. */
+export function bounds(f) {
+  const g = exportGeometry(f);
+  let w = Infinity, s = Infinity, e = -Infinity, n = -Infinity;
+  const walk = (c) => (typeof c[0] === 'number' ? (w = Math.min(w, c[0]), e = Math.max(e, c[0]), s = Math.min(s, c[1]), n = Math.max(n, c[1])) : c.forEach(walk));
+  walk(g.coordinates);
+  return [[s, w], [n, e]];
+}
+
+// ---------------------------------------------------------------- elevation
+
+export const ELEVATION_API = 'https://api.open-meteo.com/v1/elevation';
+export const ELEVATION_MAX = 100; // coordinates per request
+
+/** n points spaced evenly along a path, each with its distance from the start. */
+export function samplesAlong(coords, n = ELEVATION_MAX) {
+  const cum = [0];
+  for (let i = 1; i < coords.length; i++) cum.push(cum[i - 1] + dist(coords[i - 1], coords[i]));
+  const total = cum.at(-1);
+  if (!total) return [{ lon: coords[0][0], lat: coords[0][1], d: 0 }];
+  const out = [];
+  let j = 1;
+  for (let k = 0; k < n; k++) {
+    const d = (total * k) / (n - 1);
+    while (j < cum.length - 1 && cum[j] < d) j++;
+    const seg = cum[j] - cum[j - 1];
+    const t = seg ? (d - cum[j - 1]) / seg : 0;
+    const a = coords[j - 1], b = coords[j];
+    out.push({ lon: a[0] + (b[0] - a[0]) * t, lat: a[1] + (b[1] - a[1]) * t, d });
+  }
+  return out;
+}
+
+export const elevationURL = (pts) =>
+  `${ELEVATION_API}?latitude=${pts.map((p) => p.lat.toFixed(5)).join(',')}&longitude=${pts.map((p) => p.lon.toFixed(5)).join(',')}`;
+
+/** Lowest, highest, total climb and descent of a profile; a 1 m dead band keeps DEM noise out of the totals. */
+export function profileStats(elev) {
+  let gain = 0, loss = 0, ref = elev[0];
+  for (const z of elev.slice(1)) {
+    if (z - ref >= 1) { gain += z - ref; ref = z; } else if (ref - z >= 1) { loss += ref - z; ref = z; }
+  }
+  return { min: Math.min(...elev), max: Math.max(...elev), gain, loss, start: elev[0], end: elev.at(-1) };
+}
+
+// ---------------------------------------------------------------- writers
+
+const xml = (s) => String(s ?? '').replace(/[<>&'"]/g, (c) => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', "'": '&apos;', '"': '&quot;' })[c]);
+const ll = (c) => `${+c[0].toFixed(7)},${+c[1].toFixed(7)}`;
+
+/** Measurements as plain text, for descriptions and file properties. */
+export function measureText(f, m = measure(f)) {
+  if (f.kind === 'point') return `Lo${m.lo.lo} Y ${m.lo.y.toFixed(2)} X ${m.lo.x.toFixed(2)}`;
+  if (f.kind === 'line') return `Length ${fmtLength(m.length)}`;
+  if (f.kind === 'circle') return `Radius ${fmtLength(m.radius)}, area ${fmtArea(m.area)}`;
+  return `Area ${fmtArea(m.area)}, perimeter ${fmtLength(m.perimeter)}`;
+}
+
+const kmlColour = (hex, alpha) => `${alpha}${hex.slice(5, 7)}${hex.slice(3, 5)}${hex.slice(1, 3)}`;
+
+function kmlGeometry(g) {
+  const coords = (r) => `<coordinates>${r.map(ll).join(' ')}</coordinates>`;
+  const poly = (rings) => `<Polygon><outerBoundaryIs><LinearRing>${coords(rings[0])}</LinearRing></outerBoundaryIs>${rings.slice(1).map((r) => `<innerBoundaryIs><LinearRing>${coords(r)}</LinearRing></innerBoundaryIs>`).join('')}</Polygon>`;
+  if (g.type === 'Point') return `<Point>${coords([g.coordinates])}</Point>`;
+  if (g.type === 'LineString') return `<LineString><tessellate>1</tessellate>${coords(g.coordinates)}</LineString>`;
+  if (g.type === 'MultiLineString') return `<MultiGeometry>${g.coordinates.map((l) => `<LineString><tessellate>1</tessellate>${coords(l)}</LineString>`).join('')}</MultiGeometry>`;
+  if (g.type === 'Polygon') return poly(g.coordinates);
+  return `<MultiGeometry>${g.coordinates.map(poly).join('')}</MultiGeometry>`;
+}
+
+export function toSessionKML(features, title = 'Bheka – my map') {
+  const colours = [...new Set(features.map((f) => f.color))];
+  const styles = colours.map((c, i) => `<Style id="s${i}"><IconStyle><color>${kmlColour(c, 'ff')}</color></IconStyle><LineStyle><color>${kmlColour(c, 'ff')}</color><width>3</width></LineStyle><PolyStyle><color>${kmlColour(c, '40')}</color></PolyStyle></Style>`);
+  const marks = features.map((f) => {
+    const desc = [f.notes, measureText(f)].filter(Boolean).join('\n');
+    return `<Placemark><name>${xml(f.name)}</name><description>${xml(desc)}</description><styleUrl>#s${colours.indexOf(f.color)}</styleUrl>${kmlGeometry(exportGeometry(f))}</Placemark>`;
+  });
+  return `<?xml version="1.0" encoding="UTF-8"?>\n<kml xmlns="http://www.opengis.net/kml/2.2"><Document><name>${xml(title)}</name>\n${styles.join('\n')}\n${marks.join('\n')}\n</Document></kml>\n`;
+}
+
+export function toSessionGeoJSON(features) {
+  return JSON.stringify({
+    type: 'FeatureCollection',
+    features: features.map((f) => {
+      const m = measure(f);
+      const props = { name: f.name, notes: f.notes || undefined, kind: f.kind, stroke: f.color };
+      if (f.kind === 'circle') Object.assign(props, { radius_m: +m.radius.toFixed(2), area_m2: +m.area.toFixed(2) });
+      if (f.kind === 'line') props.length_m = +m.length.toFixed(2);
+      if (f.kind === 'polygon') Object.assign(props, { area_m2: +m.area.toFixed(2), lo_grid_area_m2: +m.gridArea.toFixed(2), perimeter_m: +m.perimeter.toFixed(2) });
+      return { type: 'Feature', properties: props, geometry: exportGeometry(f) };
+    }),
+  }, null, 1);
+}
+
+export function toGPX(features) {
+  const pt = (tag, c) => `<${tag} lat="${+c[1].toFixed(7)}" lon="${+c[0].toFixed(7)}"/>`;
+  const out = ['<?xml version="1.0" encoding="UTF-8"?>', '<gpx version="1.1" creator="Bheka" xmlns="http://www.topografix.com/GPX/1/1">'];
+  // GPX 1.1 wants every waypoint before the first track.
+  const ordered = [...features.filter((f) => f.kind === 'point'), ...features.filter((f) => f.kind !== 'point')];
+  for (const f of ordered) {
+    const g = exportGeometry(f);
+    const meta = `<name>${xml(f.name)}</name>${f.notes ? `<desc>${xml(f.notes)}</desc>` : ''}`;
+    if (g.type === 'Point') {
+      const [lon, lat] = g.coordinates;
+      out.push(`<wpt lat="${+lat.toFixed(7)}" lon="${+lon.toFixed(7)}">${meta}</wpt>`);
+    } else {
+      const segs = g.type === 'LineString' ? [g.coordinates] : g.type === 'Polygon' ? [g.coordinates[0]] : g.type === 'MultiLineString' ? g.coordinates : g.coordinates.map((p) => p[0]);
+      out.push(`<trk>${meta}${segs.map((s) => `<trkseg>${s.map((c) => pt('trkpt', c)).join('')}</trkseg>`).join('')}</trk>`);
+    }
+  }
+  out.push('</gpx>');
+  return out.join('\n') + '\n';
+}
+
+const csvCell = (v) => {
+  const s = String(v ?? '');
+  return /[",\r\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+};
+
+/** One row per vertex, with Lo coordinates in the zone of the first feature. */
+export function toSessionCSV(features) {
+  const cm = features.length ? loZone(firstCoord(features[0])[0]) : 31;
+  const rows = [['Feature', 'Kind', 'Part', 'Vertex', 'Latitude', 'Longitude', `Lo${cm} Y`, `Lo${cm} X`, 'Notes']];
+  for (const f of features) {
+    const parts = f.kind === 'point' || f.kind === 'circle' ? [[f.geometry.coordinates]] : partsOf(f).map((p) => (f.kind === 'polygon' ? open(p) : p));
+    parts.forEach((p, pi) => p.forEach((c, vi) => {
+      const lo = toLo(c[1], c[0], cm);
+      rows.push([f.name, f.kind === 'circle' ? `circle r=${f.radius.toFixed(2)} m` : f.kind, pi + 1, vi + 1, c[1].toFixed(7), c[0].toFixed(7), lo.y.toFixed(2), lo.x.toFixed(2), vi === 0 && pi === 0 ? f.notes : '']);
+    }));
+  }
+  return rows.map((r) => r.map(csvCell).join(',')).join('\r\n') + '\r\n';
+}
+
+const firstCoord = (f) => (f.geometry.type === 'Point' ? f.geometry.coordinates : partsOf(f)[0][0]);
+
+/** The Lo zone most features fall in, and whether any fall in another. */
+export function sessionZone(features) {
+  const counts = new Map();
+  for (const f of features) { const z = loZone(firstCoord(f)[0]); counts.set(z, (counts.get(z) || 0) + 1); }
+  const [lo] = [...counts.entries()].sort((a, b) => b[1] - a[1])[0] || [31];
+  return { lo, mixed: counts.size > 1 };
+}
+
+const DXF_LAYERS = [['POINTS', 1], ['LINES', 5], ['POLYGONS', 3], ['CIRCLES', 6], ['LABELS', 7], ['INFO', 8]];
+
+/**
+ * Plain DXF (R12) in Lo coordinates, drawn as x = -Y, y = -X so that north is up,
+ * the same convention as the parcel download. Circles are true CIRCLE entities
+ * with the radius on the grid.
+ */
+export function toSessionDXF(features) {
+  const { lo: cm } = sessionZone(features);
+  const out = [];
+  const g = (code, value) => out.push(String(code), String(value));
+  const num = (v) => v.toFixed(3);
+  const ascii = (s) => String(s ?? '').replace(/[^\x20-\x7e]/g, '-');
+  const xy = (c) => { const p = toLo(c[1], c[0], cm); return [-p.y, -p.x]; };
+
+  g(0, 'SECTION'); g(2, 'HEADER'); g(9, '$ACADVER'); g(1, 'AC1009'); g(0, 'ENDSEC');
+  g(0, 'SECTION'); g(2, 'TABLES');
+  g(0, 'TABLE'); g(2, 'LTYPE'); g(70, 1);
+  g(0, 'LTYPE'); g(2, 'CONTINUOUS'); g(70, 0); g(3, 'Solid line'); g(72, 65); g(73, 0); g(40, '0.0');
+  g(0, 'ENDTAB');
+  g(0, 'TABLE'); g(2, 'LAYER'); g(70, DXF_LAYERS.length);
+  for (const [name, colour] of DXF_LAYERS) { g(0, 'LAYER'); g(2, name); g(70, 0); g(62, colour); g(6, 'CONTINUOUS'); }
+  g(0, 'ENDTAB'); g(0, 'ENDSEC');
+
+  g(0, 'SECTION'); g(2, 'ENTITIES');
+  let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+  const grow = ([x, y]) => { minX = Math.min(minX, x); maxX = Math.max(maxX, x); minY = Math.min(minY, y); maxY = Math.max(maxY, y); };
+  const poly = (layer, pts, closed) => {
+    g(0, 'POLYLINE'); g(8, layer); g(66, 1); g(10, '0.0'); g(20, '0.0'); g(30, '0.0'); g(70, closed ? 1 : 0);
+    for (const c of pts) { const p = xy(c); grow(p); g(0, 'VERTEX'); g(8, layer); g(10, num(p[0])); g(20, num(p[1])); g(30, '0.0'); }
+    g(0, 'SEQEND'); g(8, layer);
+  };
+  const labels = [];
+  for (const f of features) {
+    if (f.kind === 'point') {
+      const p = xy(f.geometry.coordinates); grow(p);
+      g(0, 'POINT'); g(8, 'POINTS'); g(10, num(p[0])); g(20, num(p[1])); g(30, '0.0');
+      labels.push([p, f.name]);
+    } else if (f.kind === 'circle') {
+      const [lon, lat] = f.geometry.coordinates;
+      const p = xy(f.geometry.coordinates);
+      const r = f.radius * loScale(lat, lon, cm);
+      grow([p[0] - r, p[1] - r]); grow([p[0] + r, p[1] + r]);
+      g(0, 'CIRCLE'); g(8, 'CIRCLES'); g(10, num(p[0])); g(20, num(p[1])); g(30, '0.0'); g(40, num(r));
+      labels.push([p, f.name]);
+    } else {
+      const parts = partsOf(f);
+      parts.forEach((pt) => poly(f.kind === 'line' ? 'LINES' : 'POLYGONS', f.kind === 'polygon' ? open(pt) : pt, f.kind === 'polygon'));
+      labels.push([xy(parts[0][0]), f.name]);
+    }
+  }
+  if (!Number.isFinite(minX)) { minX = minY = maxX = maxY = 0; }
+  const h = Math.max(0.2, Math.min(50, Math.max(maxX - minX, maxY - minY) / 80));
+  for (const [[x, y], name] of labels) {
+    if (!name) continue;
+    g(0, 'TEXT'); g(8, 'LABELS'); g(10, num(x + h * 0.5)); g(20, num(y + h * 0.5)); g(30, '0.0'); g(40, h.toFixed(3)); g(1, ascii(name));
+  }
+  [`Bheka - my map, ${features.length} features`, `Lo${cm} Hartebeesthoek94, drawn as x = -Y, y = -X (metres)`, 'For display and planning only, not for survey or legal use.']
+    .forEach((t, i) => { g(0, 'TEXT'); g(8, 'INFO'); g(10, num(minX)); g(20, num(minY - h * 2 * (i + 1.5))); g(30, '0.0'); g(40, h.toFixed(3)); g(1, ascii(t)); });
+  g(0, 'ENDSEC'); g(0, 'EOF');
+  return out.join('\r\n') + '\r\n';
+}
+
+// ---------------------------------------------------------------- readers
+
+export class ImportError extends Error {}
+
+const round7 = (c) => [+(+c[0]).toFixed(7), +(+c[1]).toFixed(7)];
+const validCoord = (c) => Array.isArray(c) && Number.isFinite(+c[0]) && Number.isFinite(+c[1]) && Math.abs(c[0]) <= 180 && Math.abs(c[1]) <= 90;
+
+/** Features from a GeoJSON object: multi-points and collections are split, altitudes dropped. */
+export function fromGeoJSON(obj) {
+  const out = [];
+  const add = (g, props = {}) => {
+    if (!g) return;
+    const name = String(props.name ?? props.Name ?? props.title ?? props.NAME ?? '');
+    const notes = String(props.notes ?? props.description ?? props.desc ?? '');
+    const geo = (type, coordinates) => ({ type, coordinates });
+    const clean = (c, depth) => (depth ? c.map((x) => clean(x, depth - 1)) : round7(c));
+    switch (g.type) {
+      case 'Point': if (validCoord(g.coordinates)) out.push(['point', geo('Point', round7(g.coordinates)), name, notes]); break;
+      case 'MultiPoint': g.coordinates.filter(validCoord).forEach((c) => out.push(['point', geo('Point', round7(c)), name, notes])); break;
+      case 'LineString': if (g.coordinates.length > 1) out.push(['line', geo('LineString', clean(g.coordinates, 1)), name, notes]); break;
+      case 'MultiLineString': out.push(['line', geo('MultiLineString', clean(g.coordinates, 2)), name, notes]); break;
+      case 'Polygon': out.push(['polygon', geo('Polygon', clean(g.coordinates, 2)), name, notes]); break;
+      case 'MultiPolygon': out.push(['polygon', geo('MultiPolygon', clean(g.coordinates, 3)), name, notes]); break;
+      case 'GeometryCollection': g.geometries.forEach((x) => add(x, props)); break;
+      default: break;
+    }
+  };
+  if (obj?.type === 'FeatureCollection') obj.features.forEach((f) => add(f.geometry, f.properties || {}));
+  else if (obj?.type === 'Feature') add(obj.geometry, obj.properties || {});
+  else add(obj);
+  return out;
+}
+
+/** Points from CSV with latitude and longitude columns; semicolon files may use decimal commas. */
+export function fromCSV(text) {
+  const lines = text.replace(/^﻿/, '').split(/\r?\n/).filter((l) => l.trim());
+  if (lines.length < 2) throw new ImportError('csvNoRows');
+  const sep = (lines[0].match(/;/g) || []).length > (lines[0].match(/,/g) || []).length ? ';' : lines[0].includes('\t') ? '\t' : ',';
+  const split = (line) => {
+    const cells = []; let cur = ''; let q = false;
+    for (let i = 0; i < line.length; i++) {
+      const ch = line[i];
+      if (q) { if (ch === '"' && line[i + 1] === '"') { cur += '"'; i++; } else if (ch === '"') q = false; else cur += ch; }
+      else if (ch === '"') q = true; else if (ch === sep) { cells.push(cur); cur = ''; } else cur += ch;
+    }
+    cells.push(cur);
+    return cells.map((c) => c.trim());
+  };
+  const head = split(lines[0]).map((h) => h.toLowerCase());
+  const col = (...names) => head.findIndex((h) => names.includes(h));
+  const iLat = col('lat', 'latitude', 'y_lat', 'breedtegraad');
+  const iLon = col('lon', 'lng', 'long', 'longitude', 'x_lon', 'lengtegraad');
+  if (iLat < 0 || iLon < 0) throw new ImportError('csvNoColumns');
+  const iName = col('name', 'label', 'title', 'naam', 'description');
+  const iNotes = col('notes', 'note', 'desc', 'comment');
+  const num = (s) => (!s || !s.trim() ? NaN : Number(sep === ';' ? s.replace(/\s/g, '').replace(',', '.') : s));
+  const out = [];
+  for (const line of lines.slice(1)) {
+    const c = split(line);
+    const p = [num(c[iLon]), num(c[iLat])];
+    if (!validCoord(p)) continue;
+    out.push(['point', { type: 'Point', coordinates: round7(p) }, iName >= 0 ? c[iName] || '' : '', iNotes >= 0 ? c[iNotes] || '' : '']);
+  }
+  return out;
+}
+
+const KML_NS = 'http://www.opengis.net/kml/2.2';
+const childText = (el, tag) => {
+  for (const c of el.children) if (c.localName === tag) return c.textContent.trim();
+  return '';
+};
+const textOnly = (s) => s.replace(/<[^>]*>/g, ' ').replace(/&nbsp;/g, ' ').replace(/\s+/g, ' ').trim();
+const kmlCoords = (s) => s.trim().split(/\s+/).map((t) => t.split(',').slice(0, 2).map(Number)).filter(validCoord).map(round7);
+
+/** Features from a parsed KML document (from DOMParser). */
+export function fromKML(doc) {
+  if (doc.getElementsByTagName('parsererror').length) throw new ImportError('badFile');
+  const out = [];
+  for (const pm of doc.getElementsByTagNameNS('*', 'Placemark')) {
+    const name = childText(pm, 'name');
+    const notes = textOnly(childText(pm, 'description'));
+    const all = (tag) => [...pm.getElementsByTagNameNS('*', tag)];
+    for (const p of all('Point')) {
+      const c = kmlCoords(p.getElementsByTagNameNS('*', 'coordinates')[0]?.textContent || '');
+      if (c.length) out.push(['point', { type: 'Point', coordinates: c[0] }, name, notes]);
+    }
+    const lines = all('LineString').map((l) => kmlCoords(l.getElementsByTagNameNS('*', 'coordinates')[0]?.textContent || '')).filter((c) => c.length > 1);
+    if (lines.length) out.push(['line', lines.length === 1 ? { type: 'LineString', coordinates: lines[0] } : { type: 'MultiLineString', coordinates: lines }, name, notes]);
+    const polys = all('Polygon').map((p) => {
+      const ring = (sel) => [...p.getElementsByTagNameNS('*', sel)].map((b) => kmlCoords(b.getElementsByTagNameNS('*', 'coordinates')[0]?.textContent || ''));
+      return [...ring('outerBoundaryIs'), ...ring('innerBoundaryIs')].filter((r) => r.length > 2);
+    }).filter((p) => p.length);
+    if (polys.length) out.push(['polygon', polys.length === 1 ? { type: 'Polygon', coordinates: polys[0] } : { type: 'MultiPolygon', coordinates: polys }, name, notes]);
+  }
+  return out;
+}
+
+/** Features from a parsed GPX document: waypoints, routes and tracks. */
+export function fromGPX(doc) {
+  if (doc.getElementsByTagName('parsererror').length) throw new ImportError('badFile');
+  const out = [];
+  const pt = (el) => round7([el.getAttribute('lon'), el.getAttribute('lat')]);
+  const tags = (el, tag) => [...el.getElementsByTagNameNS('*', tag)];
+  for (const w of tags(doc, 'wpt')) out.push(['point', { type: 'Point', coordinates: pt(w) }, childText(w, 'name'), childText(w, 'desc')]);
+  for (const r of tags(doc, 'rte')) {
+    const c = tags(r, 'rtept').map(pt).filter(validCoord);
+    if (c.length > 1) out.push(['line', { type: 'LineString', coordinates: c }, childText(r, 'name'), childText(r, 'desc')]);
+  }
+  for (const t of tags(doc, 'trk')) {
+    const segs = tags(t, 'trkseg').map((s) => tags(s, 'trkpt').map(pt).filter(validCoord)).filter((s) => s.length > 1);
+    if (segs.length) out.push(['line', segs.length === 1 ? { type: 'LineString', coordinates: segs[0] } : { type: 'MultiLineString', coordinates: segs }, childText(t, 'name'), childText(t, 'desc')]);
+  }
+  return out;
+}
+
+/** The first .kml file in a KMZ (zip) archive, inflated with the browser's DecompressionStream. */
+export async function kmlFromKMZ(buf) {
+  const v = new DataView(buf);
+  const u8 = new Uint8Array(buf);
+  let eocd = -1;
+  for (let i = buf.byteLength - 22; i >= Math.max(0, buf.byteLength - 65557); i--) if (v.getUint32(i, true) === 0x06054b50) { eocd = i; break; }
+  if (eocd < 0) throw new ImportError('badFile');
+  let p = v.getUint32(eocd + 16, true);
+  const entries = v.getUint16(eocd + 10, true);
+  for (let n = 0; n < entries; n++) {
+    if (v.getUint32(p, true) !== 0x02014b50) break;
+    const method = v.getUint16(p + 10, true);
+    const size = v.getUint32(p + 20, true);
+    const nameLen = v.getUint16(p + 28, true), extraLen = v.getUint16(p + 30, true), commentLen = v.getUint16(p + 32, true);
+    const local = v.getUint32(p + 42, true);
+    const name = new TextDecoder().decode(u8.subarray(p + 46, p + 46 + nameLen));
+    p += 46 + nameLen + extraLen + commentLen;
+    if (!/\.kml$/i.test(name)) continue;
+    const start = local + 30 + v.getUint16(local + 26, true) + v.getUint16(local + 28, true);
+    const data = u8.subarray(start, start + size);
+    if (method === 0) return new TextDecoder().decode(data);
+    if (method !== 8) throw new ImportError('badFile');
+    const stream = new Blob([data]).stream().pipeThrough(new DecompressionStream('deflate-raw'));
+    return new Response(stream).text();
+  }
+  throw new ImportError('badFile');
+}
+
+/**
+ * Read an imported file into [kind, geometry, name, notes] rows.
+ * parseXML turns text into a DOM Document (DOMParser in the browser).
+ */
+export async function readFile(name, buf, parseXML) {
+  if (buf.byteLength > MAX_IMPORT_BYTES) throw new ImportError('tooBig');
+  const ext = (name.match(/\.([a-z0-9]+)$/i)?.[1] || '').toLowerCase();
+  const text = () => new TextDecoder().decode(buf);
+  let rows;
+  if (ext === 'kmz') rows = fromKML(parseXML(await kmlFromKMZ(buf)));
+  else if (ext === 'kml') rows = fromKML(parseXML(text()));
+  else if (ext === 'gpx') rows = fromGPX(parseXML(text()));
+  else if (ext === 'geojson' || ext === 'json') {
+    try { rows = fromGeoJSON(JSON.parse(text())); } catch (e) { if (e instanceof ImportError) throw e; throw new ImportError('badFile'); }
+  } else if (ext === 'csv' || ext === 'txt') rows = fromCSV(text());
+  else throw new ImportError('badType');
+  if (!rows.length) throw new ImportError('nothingFound');
+  if (rows.length > MAX_IMPORT_FEATURES) throw new ImportError('tooMany');
+  return rows.map(([kind, geometry, n, notes]) => [kind || kindOf(geometry.type), geometry, n, notes]);
+}

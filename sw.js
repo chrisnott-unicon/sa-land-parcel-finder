@@ -1,13 +1,13 @@
 // Offline shell: the app's own files are cached; CSG data, tiles and search
 // always go to the network so nothing stale is shown as current.
-const VERSION = 'slpf-v5';
+const VERSION = 'slpf-v6';
 const SHELL = [
   './', 'index.html', 'css/app.css', 'manifest.webmanifest', 'icons/icon.svg', 'icons/icon-192.png', 'icons/icon-512.png',
   'vendor/leaflet/leaflet.js', 'vendor/leaflet/leaflet.css',
   'vendor/leaflet.markercluster/leaflet.markercluster.js', 'vendor/leaflet.markercluster/MarkerCluster.css',
   'js/app.js', 'js/config.js', 'js/arcgis.js', 'js/search.js', 'js/parcel.js', 'js/geo.js', 'js/export.js',
   'js/csg-layer.js', 'js/measure.js', 'js/store.js', 'js/i18n.js', 'js/dom.js', 'js/procurement.js', 'js/procurement-data.js',
-  'js/tender-sites.js', 'js/tender-sites-data.js', 'js/kzn.js', 'js/kzn-data.js',
+  'js/tender-sites.js', 'js/tender-sites-data.js', 'js/kzn.js', 'js/kzn-data.js', 'js/session.js', 'js/session-data.js',
 ];
 
 self.addEventListener('install', (e) => {
