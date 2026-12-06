@@ -13,6 +13,7 @@ const BASE = process.argv[2] || 'http://127.0.0.1:8080/';
 const META = JSON.parse(fs.readFileSync(require('path').join(__dirname, '..', 'data', 'procurement', 'meta.json'), 'utf8'));
 const SITES = JSON.parse(fs.readFileSync(require('path').join(__dirname, '..', 'data', 'tender_sites', 'sites.json'), 'utf8'));
 const KZN = JSON.parse(fs.readFileSync(require('path').join(__dirname, '..', 'data', 'kzn', 'index.json'), 'utf8'));
+const SA = JSON.parse(fs.readFileSync(require('path').join(__dirname, '..', 'data', 'sa', 'index.json'), 'utf8'));
 const group = (n, sep = ' ') => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, sep);
 const dateText = (iso) => { const [y, m, d] = iso.split('-').map(Number); return `${d} ${'Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec'.split(' ')[m - 1]} ${y}`; };
 const rand = (v) => { const [i, c] = v.toFixed(2).split('.'); return `R ${group(i)},${c}`; };
@@ -147,7 +148,7 @@ async function waitCsgImage(page) {
   });
 
   await step('map click identifies the parcel under the pointer', async () => {
-    await d.page.evaluate(() => window.__slpf.map.setView([-29.55495, 30.30495], 18, { animate: false }));
+    await d.page.evaluate(() => { window.__slpf.map.setView([-29.55495, 30.30495], 18, { animate: false }); });
     await d.page.waitForTimeout(300);
     const box = await d.page.locator('#map').boundingBox();
     await d.page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
@@ -203,7 +204,7 @@ async function waitCsgImage(page) {
   });
 
   await step('tenders tab loads the procurement layers', async () => {
-    await d.page.evaluate(() => window.__slpf.map.setView([-29.0, 25.0], 6, { animate: false }));
+    await d.page.evaluate(() => { window.__slpf.map.setView([-29.0, 25.0], 6, { animate: false }); });
     await d.page.click('#tab-tenders');
     await d.page.waitForSelector('#proc-summary', { timeout: 30000 });
     const sum = (await d.page.textContent('#proc-summary')).replace(/\u00a0/g, ' ');
@@ -303,11 +304,11 @@ async function waitCsgImage(page) {
     await d.page.waitForFunction(() => (document.querySelector('.proc-pop .pop-kicker')?.textContent || '') === 'Project site, approximate', null, { timeout: 15000 });
     assert.match(await d.page.textContent('.proc-pop'), /the documents give no coordinates/);
     await d.page.fill('#ts-q', '');
-    await d.page.evaluate(() => window.__slpf.map.closePopup());
+    await d.page.evaluate(() => { window.__slpf.map.closePopup(); });
   });
 
   await step('zoomed in, a click still identifies the parcel under the shading', async () => {
-    await d.page.evaluate(() => window.__slpf.map.setView([-29.55495, 30.30495], 18, { animate: false }));
+    await d.page.evaluate(() => { window.__slpf.map.setView([-29.55495, 30.30495], 18, { animate: false }); });
     await d.page.waitForTimeout(400);
     const box = await d.page.locator('#map').boundingBox();
     await d.page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
@@ -330,7 +331,7 @@ async function waitCsgImage(page) {
     await d.page.waitForFunction(() => ['wards', 'local-municipalities', 'roads', 'schools'].every((id) => window.__slpf.kzn.state.layers.get(id)?.status === 'ready'), null, { timeout: 60000 });
 
     const box = await d.page.locator('#map').boundingBox();
-    await d.page.evaluate(() => window.__slpf.map.setView([-29.55495, 30.30495], 18, { animate: false }));
+    await d.page.evaluate(() => { window.__slpf.map.setView([-29.55495, 30.30495], 18, { animate: false }); });
     await d.page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
     await d.page.waitForFunction(() => document.querySelector('#prop-title')?.textContent.includes('Erf 648 Hilton'), null, { timeout: 60000 });
     await d.page.waitForSelector('#kzn-here li');
@@ -342,16 +343,16 @@ async function waitCsgImage(page) {
     await d.page.locator('#kzn-here button', { hasText: 'uMngeni Ward 6' }).click();
     await d.page.waitForFunction(() => document.querySelector('.proc-pop .pop-kicker')?.textContent === 'Wards 2026');
     assert.match(await d.page.textContent('.proc-pop'), /Ward ID/);
-    await d.page.evaluate(() => window.__slpf.map.closePopup());
+    await d.page.evaluate(() => { window.__slpf.map.closePopup(); });
 
-    await d.page.evaluate(() => window.__slpf.map.setView([-29.5503, 30.3010], 16, { animate: false }));
+    await d.page.evaluate(() => { window.__slpf.map.setView([-29.5503, 30.3010], 16, { animate: false }); });
     await d.page.waitForSelector('.kzn-pt');
     await d.page.waitForTimeout(400);
     await d.page.locator('.kzn-pt').first().click();
     await d.page.waitForFunction(() => document.querySelector('.proc-pop .pop-kicker')?.textContent === 'Public and independent schools');
     await d.page.waitForTimeout(400);
     await shot(d.page, 'desktop-kzn');
-    await d.page.evaluate(() => window.__slpf.map.closePopup());
+    await d.page.evaluate(() => { window.__slpf.map.closePopup(); });
 
     await d.page.click('#tab-layers');
     await d.page.click('#kzn-layers .actions button');
@@ -468,6 +469,82 @@ async function waitCsgImage(page) {
     d.page.once('dialog', (dlg) => dlg.accept());
     await d.page.click('#sess-clear');
     fs.rmSync(tmp, { recursive: true, force: true });
+  });
+
+  await step('other provinces and SADC: layers load by view, the card lists a Johannesburg ward and Botswana', async () => {
+    const refState = (set, id) => d.page.evaluate(([s, l]) => {
+      const L = window.__slpf.refs.find((r) => r.id === s).state.layers.get(l);
+      return L ? { status: L.status, parts: [...L.parts.keys()].sort(), n: L.data.length } : null;
+    }, [set, id]);
+    await d.page.evaluate(() => { window.__slpf.map.setView([-26.2041, 28.0473], 8, { animate: false }); });
+    await d.page.click('#tab-layers');
+    await d.page.waitForSelector('#sa-layers details.kzn-theme');
+    await d.page.waitForSelector('#sadc-layers details.kzn-theme');
+    assert.equal(await d.page.locator('#sa-layers details.kzn-theme').count(), SA.themes.length);
+    assert.match((await d.page.textContent('#sa-layers')).replace(/\u00a0/g, ' '), new RegExp(`${group(SA.features)} features in ${SA.layers.length} layers`));
+    assert.match(await d.page.textContent('#sa-layers'), /stop at its border/);
+    await d.page.click('#sa-layers details[data-theme-id="boundaries"] summary');
+    // Wards wait for zoom 9.
+    await d.page.check('#sa-wards');
+    await d.page.waitForFunction(() => window.__slpf.refs[1].state.layers.get('wards')?.status === 'zoom');
+    assert.match(await d.page.textContent('#sa-layers'), /Zoom in to load/);
+    await d.page.check('#sa-local-municipalities');
+    await d.page.click('#sa-layers details[data-theme-id="roads"] summary');
+    await d.page.check('#sa-main-roads');
+    await d.page.waitForSelector('#sa-layers .kzn-classes');
+    await d.page.waitForFunction(() => ['local-municipalities', 'main-roads'].every((id) => window.__slpf.refs[1].state.layers.get(id)?.status === 'ready'), null, { timeout: 60000 });
+    // Only the provinces in view: nothing from the Western or Eastern Cape.
+    const munis = (await refState('sa', 'local-municipalities')).parts;
+    assert.ok(munis.includes('gt') && !munis.includes('wc') && !munis.includes('ec'), munis.join());
+
+    await d.page.evaluate(() => { window.__slpf.map.setView([-26.2041, 28.0473], 15, { animate: false }); });
+    await d.page.waitForFunction(() => window.__slpf.refs[1].state.layers.get('wards')?.status === 'ready', null, { timeout: 60000 });
+    const wards = await refState('sa', 'wards');
+    assert.ok(wards.parts.includes('gt') && !wards.parts.includes('wc') && !wards.parts.includes('ec'), wards.parts.join());
+    await d.page.evaluate(() => { window.__slpf.identifyAt(window.L.latLng(-26.2041, 28.0473)); });
+    await d.page.waitForSelector('#sa-here li', { timeout: 60000 });
+    const here = await d.page.textContent('#sa-here');
+    // The card speaks for the parcel found at the point, so the ward is the one at its centre.
+    assert.match(here, /Local and metro municipalities: City of Johannesburg \(JHB\)/, here);
+    assert.match(here, /Wards 2026: City of Johannesburg Ward \d+/, here);
+    assert.match(here, /Main roads \(motorway to secondary\): \w/, here);
+    // The SADC set has nothing on, so it says nothing.
+    assert.equal((await d.page.textContent('#sadc-here')).trim(), '');
+    await d.page.locator('#sa-here button', { hasText: 'City of Johannesburg Ward' }).click();
+    await d.page.waitForFunction(() => document.querySelector('.proc-pop .pop-kicker')?.textContent === 'Wards 2026');
+    assert.match(await d.page.textContent('.proc-pop'), /MDB date\s*4 Nov 2026/);
+    await d.page.evaluate(() => { window.__slpf.map.closePopup(); });
+
+    await d.page.click('#tab-layers');
+    await d.page.click('#sa-layers details[data-theme-id="energy"] summary');
+    await d.page.check('#sa-hv-lines');
+    await d.page.click('#sa-layers details[data-theme-id="education"] summary');
+    await d.page.check('#sa-schools');
+    await d.page.evaluate(() => { window.__slpf.map.setView([-26.19, 28.04], 13, { animate: false }); });
+    await d.page.waitForFunction(() => ['hv-lines', 'schools'].every((id) => window.__slpf.refs[1].state.layers.get(id)?.status === 'ready'), null, { timeout: 60000 });
+    await d.page.waitForSelector('.kzn-pt, .kzn-cluster');
+    await d.page.waitForTimeout(500);
+    await shot(d.page, 'desktop-sa');
+
+    await d.page.click('#tab-layers');
+    await d.page.click('#sadc-layers details[data-theme-id="boundaries"] summary');
+    await d.page.check('#sadc-states');
+    await d.page.click('#sadc-layers details[data-theme-id="roads"] summary');
+    await d.page.check('#sadc-main-roads');
+    await d.page.evaluate(() => { window.__slpf.map.setView([-24.6541, 25.9087], 9, { animate: false }); });
+    await d.page.waitForFunction(() => ['states', 'main-roads'].every((id) => window.__slpf.refs[2].state.layers.get(id)?.status === 'ready'), null, { timeout: 60000 });
+    const roads = await refState('sadc', 'main-roads');
+    assert.ok(roads.parts.includes('bwa') && !roads.parts.includes('tza'), roads.parts.join());
+    await d.page.evaluate(() => { window.__slpf.identifyAt(window.L.latLng(-24.6541, 25.9087)); });
+    await d.page.waitForSelector('#sadc-here li', { timeout: 60000 });
+    assert.match(await d.page.textContent('#sadc-here'), /Member states: Botswana/);
+    await d.page.waitForTimeout(400);
+    await shot(d.page, 'desktop-sadc');
+
+    await d.page.click('#tab-layers');
+    await d.page.click('#sa-layers .actions button');
+    await d.page.click('#sadc-layers .actions button');
+    assert.deepEqual(await d.page.evaluate(() => window.__slpf.refs.map((r) => r.state.on.size)), [0, 0, 0]);
   });
 
   await step('desktop: install button opens the steps for this platform', async () => {

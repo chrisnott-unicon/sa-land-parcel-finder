@@ -10,7 +10,8 @@ import { settings, saved, recent } from './store.js';
 import { t, setLang, getLang, LANGS, translateDom } from './i18n.js';
 import { h, fill, icon, download, debounce } from './dom.js';
 import { createProcurement } from './procurement.js';
-import { createKzn } from './kzn.js';
+import { createRefSet } from './refs.js';
+import { REF_SETS } from './refs-data.js';
 import { createSession } from './session.js';
 import { arcgisRing, MAX_PARCELS } from './project-data.js';
 import { detectPlatform, canInstall, isStandalone } from './install.js';
@@ -297,7 +298,11 @@ const proc = createProcurement({
   isMobile,
 });
 
-const kzn = createKzn({ map, isMobile });
+// KwaZulu-Natal, the other eight provinces and the SADC region.
+const refs = REF_SETS.map((set) => createRefSet({ map, isMobile, set }));
+const kzn = refs[0];
+const refHere = () => h('div', { id: 'ref-here' }, refs.map((r) => h('div', { id: `${r.id}-here` })));
+const fillRefCards = (lat, lon) => refs.forEach((r) => r.fillCard(lat, lon));
 
 const session = createSession({
   map,
@@ -514,7 +519,7 @@ function renderProperty(p) {
     facts,
     h('h3', { class: 'section-title' }, t('location')),
     location,
-    h('div', { id: 'kzn-here' }),
+    refHere(),
     h('h3', { class: 'section-title' }, t('servitudes')),
     h('div', { id: 'servitudes' }, h('p', { class: 'skeleton' }, t('loading'))),
     h('div', { id: 'also-here' }),
@@ -542,7 +547,7 @@ function renderProperty(p) {
     h('p', { class: 'disclaimer' }, t('disclaimerShort'), ' ', h('button', { type: 'button', class: 'link', 'data-page': 'disclaimer' }, t('footerDisclaimer'))),
   );
   if (p.context) fillContext(p);
-  kzn.fillCard(p.lat, p.lon);
+  fillRefCards(p.lat, p.lon);
 }
 
 function fillContext(p) {
@@ -746,8 +751,8 @@ async function renderPointInfo(lat, lon, signal) {
   );
   fill(pane, h('h2', { tabindex: '-1', id: 'prop-title' }, t('pointInfo')), h('p', { class: 'note' }, t('noParcelHere')), loc,
     h('div', { class: 'actions' }, h('button', { type: 'button', class: 'btn', id: 'add-placemark', onclick: () => session.addPoint(lat, lon) }, icon('i-draw'), t('sessAddPoint'))),
-    h('div', { id: 'kzn-here' }));
-  kzn.fillCard(lat, lon);
+    refHere());
+  fillRefCards(lat, lon);
   try {
     const r = await queryAtPoint(LYR.LOCAL_MUNIC, lat, lon, { geometry: false, opts: { signal } });
     const m = r.features?.[0]?.attributes;
@@ -1074,7 +1079,7 @@ function renderLayersPane() {
         l.minScale && scale > l.minScale ? h('span', { class: 'scale-note' }, t('zoomInToSee')) : null,
       )),
     )),
-    kzn.section(),
+    refs.map((r) => r.section()),
   );
 }
 map.on('zoomend', () => { if (!$('#pane-layers').hidden) renderLayersPane(); });
@@ -1300,7 +1305,7 @@ function start() {
   if (hash.tab) showPanel(hash.tab);
   checkService();
   proc.restore();
-  kzn.restore();
+  refs.forEach((r) => r.restore());
 
   if (hash.code) {
     runSgSearch(hash.code).then((hits) => {
@@ -1318,4 +1323,4 @@ function start() {
 start();
 
 // Exposed for automated browser tests only.
-window.__slpf = { map, state, runSearch, identifyAt, proc, kzn, session };
+window.__slpf = { map, state, runSearch, identifyAt, proc, kzn, refs, session };

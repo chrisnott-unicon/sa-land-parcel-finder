@@ -1,0 +1,2303 @@
+{
+ "set": "sa",
+ "title": "South Africa: the other eight provinces",
+ "built": "2026-12-06",
+ "source_note": "National GIS set compiled 6 Dec 2026, one file set per province outside KwaZulu-Natal",
+ "themes": [
+  {
+   "id": "boundaries",
+   "name": "Boundaries",
+   "layers": [
+    "provinces",
+    "districts",
+    "local-municipalities",
+    "wards",
+    "education-districts"
+   ]
+  },
+  {
+   "id": "roads",
+   "name": "Roads",
+   "layers": [
+    "main-roads",
+    "tertiary-roads"
+   ]
+  },
+  {
+   "id": "transport",
+   "name": "Rail, airports and ports",
+   "layers": [
+    "railway",
+    "stations",
+    "airfields",
+    "ports"
+   ]
+  },
+  {
+   "id": "water",
+   "name": "Water and environment",
+   "layers": [
+    "dams",
+    "dams-50k",
+    "protected"
+   ]
+  },
+  {
+   "id": "energy",
+   "name": "Electricity and energy",
+   "layers": [
+    "mts-lines",
+    "hv-lines",
+    "mts-substations",
+    "gcca",
+    "power-stations",
+    "reea"
+   ]
+  },
+  {
+   "id": "education",
+   "name": "Schools",
+   "layers": [
+    "schools"
+   ]
+  },
+  {
+   "id": "health",
+   "name": "Health, safety and services",
+   "layers": [
+    "health",
+    "police",
+    "post-offices",
+    "sassa"
+   ]
+  },
+  {
+   "id": "mining",
+   "name": "Mining",
+   "layers": [
+    "mines"
+   ]
+  }
+ ],
+ "layers": [
+  {
+   "id": "provinces",
+   "theme": "boundaries",
+   "name": "Provinces",
+   "source_name": "Province - Eastern Cape + Province - Free State + Province - Gauteng + Province - Limpopo + Province - Mpumalanga + Province - Northern Cape + Province - North West + Province - Western Cape",
+   "kind": "area",
+   "count": 8,
+   "date": "MDB",
+   "note": null,
+   "credit": "Municipal Demarcation Board via DFFE",
+   "osm": false,
+   "source_url": "https://dffeportal.environment.gov.za/hosting/rest/services/MDB_Boundaries/Provinces/MapServer/0",
+   "color": "#191919",
+   "weight": 3,
+   "dash": null,
+   "fill": null,
+   "fill_opacity": 0,
+   "parts": [
+    {
+     "id": "ec",
+     "name": "ec",
+     "count": 1,
+     "bytes": 121107,
+     "bbox": [
+      22.7357,
+      -34.2139,
+      30.1947,
+      -30.0018
+     ]
+    },
+    {
+     "id": "fs",
+     "name": "fs",
+     "count": 1,
+     "bytes": 106336,
+     "bbox": [
+      24.3466,
+      -30.6939,
+      29.7851,
+      -26.6687
+     ]
+    },
+    {
+     "id": "gt",
+     "name": "gt",
+     "count": 1,
+     "bytes": 17962,
+     "bbox": [
+      27.1563,
+      -26.9238,
+      29.0984,
+      -25.1096
+     ]
+    },
+    {
+     "id": "lp",
+     "name": "lp",
+     "count": 1,
+     "bytes": 55348,
+     "bbox": [
+      26.4077,
+      -25.4228,
+      31.8838,
+      -22.1251
+     ]
+    },
+    {
+     "id": "mp",
+     "name": "mp",
+     "count": 1,
+     "bytes": 48573,
+     "bbox": [
+      28.2435,
+      -27.5062,
+      32.0336,
+      -23.9812
+     ]
+    },
+    {
+     "id": "nc",
+     "name": "nc",
+     "count": 1,
+     "bytes": 117861,
+     "bbox": [
+      16.4519,
+      -32.945,
+      25.5493,
+      -24.7659
+     ]
+    },
+    {
+     "id": "nw",
+     "name": "nw",
+     "count": 1,
+     "bytes": 63177,
+     "bbox": [
+      22.6291,
+      -28.1132,
+      28.2982,
+      -24.6366
+     ]
+    },
+    {
+     "id": "wc",
+     "name": "wc",
+     "count": 1,
+     "bytes": 178535,
+     "bbox": [
+      17.7573,
+      -34.8342,
+      24.2224,
+      -30.4303
+     ]
+    }
+   ],
+   "bytes": 708899,
+   "bbox": [
+    16.4519,
+    -34.8342,
+    32.0336,
+    -22.1251
+   ]
+  },
+  {
+   "id": "districts",
+   "theme": "boundaries",
+   "name": "District and metro municipalities",
+   "source_name": "District and metro municipalities",
+   "kind": "area",
+   "count": 41,
+   "date": "MDB",
+   "note": "MDB boundaries as served by DFFE",
+   "credit": "Municipal Demarcation Board via DFFE",
+   "osm": false,
+   "source_url": "https://dffeportal.environment.gov.za/hosting/rest/services/MDB_Boundaries/DistrictMunicipalities/MapServer/0",
+   "color": "#3d2a8c",
+   "weight": 2.5,
+   "dash": null,
+   "fill": null,
+   "fill_opacity": 0,
+   "parts": [
+    {
+     "id": "ec",
+     "name": "ec",
+     "count": 8,
+     "bytes": 478460,
+     "bbox": [
+      22.7357,
+      -34.2139,
+      30.1947,
+      -30.0018
+     ]
+    },
+    {
+     "id": "fs",
+     "name": "fs",
+     "count": 5,
+     "bytes": 200401,
+     "bbox": [
+      24.3466,
+      -30.6941,
+      29.7851,
+      -26.6687
+     ]
+    },
+    {
+     "id": "gt",
+     "name": "gt",
+     "count": 5,
+     "bytes": 43991,
+     "bbox": [
+      27.1563,
+      -26.9238,
+      29.0984,
+      -25.1096
+     ]
+    },
+    {
+     "id": "lp",
+     "name": "lp",
+     "count": 5,
+     "bytes": 132797,
+     "bbox": [
+      26.4075,
+      -25.4228,
+      31.8838,
+      -22.1251
+     ]
+    },
+    {
+     "id": "mp",
+     "name": "mp",
+     "count": 3,
+     "bytes": 71062,
+     "bbox": [
+      28.2435,
+      -27.5062,
+      32.0336,
+      -23.9812
+     ]
+    },
+    {
+     "id": "nc",
+     "name": "nc",
+     "count": 5,
+     "bytes": 192852,
+     "bbox": [
+      16.4519,
+      -32.945,
+      25.5493,
+      -24.7659
+     ]
+    },
+    {
+     "id": "nw",
+     "name": "nw",
+     "count": 4,
+     "bytes": 103012,
+     "bbox": [
+      22.6291,
+      -28.1132,
+      28.2982,
+      -24.6366
+     ]
+    },
+    {
+     "id": "wc",
+     "name": "wc",
+     "count": 6,
+     "bytes": 347717,
+     "bbox": [
+      17.7573,
+      -34.8342,
+      24.2224,
+      -30.4303
+     ]
+    }
+   ],
+   "bytes": 1570292,
+   "bbox": [
+    16.4519,
+    -34.8342,
+    32.0336,
+    -22.1251
+   ]
+  },
+  {
+   "id": "local-municipalities",
+   "theme": "boundaries",
+   "name": "Local and metro municipalities",
+   "source_name": "Local and metro municipalities",
+   "kind": "area",
+   "count": 169,
+   "date": "MDB",
+   "note": null,
+   "credit": "Municipal Demarcation Board via DFFE",
+   "osm": false,
+   "source_url": "https://dffeportal.environment.gov.za/hosting/rest/services/MDB_Boundaries/LocalMunicipalities/MapServer/0",
+   "color": "#6a4ce2",
+   "weight": 1.8,
+   "dash": null,
+   "fill": null,
+   "fill_opacity": 0,
+   "parts": [
+    {
+     "id": "ec",
+     "name": "ec",
+     "count": 33,
+     "bytes": 1234188,
+     "bbox": [
+      22.7357,
+      -34.2139,
+      30.1947,
+      -30.0018
+     ]
+    },
+    {
+     "id": "fs",
+     "name": "fs",
+     "count": 19,
+     "bytes": 442625,
+     "bbox": [
+      24.3466,
+      -30.6941,
+      29.7851,
+      -26.6687
+     ]
+    },
+    {
+     "id": "gt",
+     "name": "gt",
+     "count": 9,
+     "bytes": 70875,
+     "bbox": [
+      27.1563,
+      -26.9238,
+      29.0984,
+      -25.1096
+     ]
+    },
+    {
+     "id": "lp",
+     "name": "lp",
+     "count": 22,
+     "bytes": 385794,
+     "bbox": [
+      26.4075,
+      -25.4228,
+      31.8838,
+      -22.125
+     ]
+    },
+    {
+     "id": "mp",
+     "name": "mp",
+     "count": 17,
+     "bytes": 252080,
+     "bbox": [
+      28.2435,
+      -27.5062,
+      32.0336,
+      -23.9812
+     ]
+    },
+    {
+     "id": "nc",
+     "name": "nc",
+     "count": 26,
+     "bytes": 415967,
+     "bbox": [
+      16.4519,
+      -32.945,
+      25.5493,
+      -24.7659
+     ]
+    },
+    {
+     "id": "nw",
+     "name": "nw",
+     "count": 18,
+     "bytes": 229583,
+     "bbox": [
+      22.629,
+      -28.1132,
+      28.2983,
+      -24.6366
+     ]
+    },
+    {
+     "id": "wc",
+     "name": "wc",
+     "count": 25,
+     "bytes": 735994,
+     "bbox": [
+      17.7573,
+      -34.8342,
+      24.2224,
+      -30.4303
+     ]
+    }
+   ],
+   "bytes": 3767106,
+   "bbox": [
+    16.4519,
+    -34.8342,
+    32.0336,
+    -22.125
+   ]
+  },
+  {
+   "id": "wards",
+   "theme": "boundaries",
+   "name": "Wards 2026",
+   "source_name": "Wards 2026 (MDB final)",
+   "kind": "area",
+   "count": 3564,
+   "date": "MDB final, 4 Nov 2026",
+   "note": "MDB final wards for the 2026 Local Government Elections",
+   "credit": "Municipal Demarcation Board",
+   "osm": false,
+   "source_url": "https://services7.arcgis.com/oeoyTUJC8HEeYsRB/arcgis/rest/services/MDB_Wards_2026/FeatureServer/0",
+   "common": {
+    "MDB date": "4 Nov 2026"
+   },
+   "min_zoom": 9,
+   "color": "#56625c",
+   "weight": 1,
+   "dash": null,
+   "fill": null,
+   "fill_opacity": 0,
+   "parts": [
+    {
+     "id": "ec",
+     "name": "ec",
+     "count": 703,
+     "bytes": 5417204,
+     "bbox": [
+      22.7357,
+      -34.2139,
+      30.1947,
+      -30.0018
+     ]
+    },
+    {
+     "id": "fs",
+     "name": "fs",
+     "count": 308,
+     "bytes": 1215587,
+     "bbox": [
+      24.3466,
+      -30.6941,
+      29.7851,
+      -26.6687
+     ]
+    },
+    {
+     "id": "gt",
+     "name": "gt",
+     "count": 526,
+     "bytes": 693023,
+     "bbox": [
+      27.1563,
+      -26.9238,
+      29.0984,
+      -25.1096
+     ]
+    },
+    {
+     "id": "lp",
+     "name": "lp",
+     "count": 568,
+     "bytes": 2331567,
+     "bbox": [
+      26.4075,
+      -25.4228,
+      31.8838,
+      -22.125
+     ]
+    },
+    {
+     "id": "mp",
+     "name": "mp",
+     "count": 408,
+     "bytes": 1121443,
+     "bbox": [
+      28.2435,
+      -27.5062,
+      32.0336,
+      -23.9812
+     ]
+    },
+    {
+     "id": "nc",
+     "name": "nc",
+     "count": 233,
+     "bytes": 881914,
+     "bbox": [
+      16.4519,
+      -32.945,
+      25.5493,
+      -24.7659
+     ]
+    },
+    {
+     "id": "nw",
+     "name": "nw",
+     "count": 402,
+     "bytes": 1113992,
+     "bbox": [
+      22.629,
+      -28.1132,
+      28.2983,
+      -24.6366
+     ]
+    },
+    {
+     "id": "wc",
+     "name": "wc",
+     "count": 416,
+     "bytes": 1455031,
+     "bbox": [
+      17.7573,
+      -34.8342,
+      24.2224,
+      -30.4303
+     ]
+    }
+   ],
+   "bytes": 14229761,
+   "bbox": [
+    16.4519,
+    -34.8342,
+    32.0336,
+    -22.125
+   ]
+  },
+  {
+   "id": "education-districts",
+   "theme": "boundaries",
+   "name": "Education districts",
+   "source_name": "Education districts (DBE)",
+   "kind": "area",
+   "count": 74,
+   "date": "DBE",
+   "note": null,
+   "credit": "Department of Basic Education via Esri South Africa",
+   "osm": false,
+   "source_url": "https://services7.arcgis.com/jbdCPRrwkIrZb0KZ/arcgis/rest/services/RSA_Education_Districts/FeatureServer/0",
+   "color": "#b03a7a",
+   "weight": 1.5,
+   "dash": "6 4",
+   "fill": null,
+   "fill_opacity": 0,
+   "parts": [
+    {
+     "id": "ec",
+     "name": "ec",
+     "count": 23,
+     "bytes": 315083,
+     "bbox": [
+      22.7363,
+      -34.2135,
+      30.1948,
+      -30.0014
+     ]
+    },
+    {
+     "id": "fs",
+     "name": "fs",
+     "count": 5,
+     "bytes": 168525,
+     "bbox": [
+      24.3466,
+      -30.6941,
+      29.7851,
+      -26.6687
+     ]
+    },
+    {
+     "id": "gt",
+     "name": "gt",
+     "count": 15,
+     "bytes": 82089,
+     "bbox": [
+      27.1563,
+      -26.9238,
+      29.0984,
+      -25.1096
+     ]
+    },
+    {
+     "id": "lp",
+     "name": "lp",
+     "count": 10,
+     "bytes": 139962,
+     "bbox": [
+      26.4077,
+      -25.4228,
+      31.8838,
+      -22.125
+     ]
+    },
+    {
+     "id": "mp",
+     "name": "mp",
+     "count": 4,
+     "bytes": 71408,
+     "bbox": [
+      28.2435,
+      -27.5062,
+      32.0336,
+      -23.9812
+     ]
+    },
+    {
+     "id": "nc",
+     "name": "nc",
+     "count": 5,
+     "bytes": 154976,
+     "bbox": [
+      16.4519,
+      -32.945,
+      25.5493,
+      -24.7659
+     ]
+    },
+    {
+     "id": "nw",
+     "name": "nw",
+     "count": 4,
+     "bytes": 78414,
+     "bbox": [
+      22.6291,
+      -28.1132,
+      28.2982,
+      -24.6366
+     ]
+    },
+    {
+     "id": "wc",
+     "name": "wc",
+     "count": 8,
+     "bytes": 238039,
+     "bbox": [
+      17.7573,
+      -34.8342,
+      24.2224,
+      -30.4303
+     ]
+    }
+   ],
+   "bytes": 1248496,
+   "bbox": [
+    16.4519,
+    -34.8342,
+    32.0336,
+    -22.125
+   ]
+  },
+  {
+   "id": "main-roads",
+   "theme": "roads",
+   "name": "Main roads (motorway to secondary)",
+   "source_name": "Main roads - OSM (motorway to secondary)",
+   "kind": "line",
+   "count": 2126,
+   "date": "OSM, 3 Dec 2026",
+   "note": "(c) OpenStreetMap contributors, ODbL. HOT export of 3 Dec 2026",
+   "credit": "© OpenStreetMap contributors (ODbL)",
+   "osm": true,
+   "source_url": "https://data.humdata.org/dataset/hotosm_zaf_roads",
+   "classed": "Class",
+   "classes": [
+    {
+     "code": "Motorway",
+     "label": "Motorway",
+     "color": "#d7263d",
+     "weight": 4
+    },
+    {
+     "code": "Trunk (national)",
+     "label": "Trunk (national)",
+     "color": "#f47230",
+     "weight": 3.4
+    },
+    {
+     "code": "Primary (main)",
+     "label": "Primary (main)",
+     "color": "#f2a600",
+     "weight": 2.6
+    },
+    {
+     "code": "Secondary",
+     "label": "Secondary",
+     "color": "#8a8a8a",
+     "weight": 1.8
+    }
+   ],
+   "parts": [
+    {
+     "id": "ec",
+     "name": "ec",
+     "count": 278,
+     "bytes": 748058,
+     "bbox": [
+      23.142,
+      -34.2122,
+      30.1937,
+      -29.966
+     ]
+    },
+    {
+     "id": "fs",
+     "name": "fs",
+     "count": 138,
+     "bytes": 342566,
+     "bbox": [
+      24.6364,
+      -30.6864,
+      29.7072,
+      -26.6821
+     ]
+    },
+    {
+     "id": "gt",
+     "name": "gt",
+     "count": 837,
+     "bytes": 1071819,
+     "bbox": [
+      27.2162,
+      -26.8746,
+      29.0987,
+      -25.3304
+     ]
+    },
+    {
+     "id": "lp",
+     "name": "lp",
+     "count": 74,
+     "bytes": 291760,
+     "bbox": [
+      26.4001,
+      -25.4016,
+      31.69,
+      -22.1761
+     ]
+    },
+    {
+     "id": "mp",
+     "name": "mp",
+     "count": 138,
+     "bytes": 426884,
+     "bbox": [
+      28.2976,
+      -27.3874,
+      32.0,
+      -24.0598
+     ]
+    },
+    {
+     "id": "nc",
+     "name": "nc",
+     "count": 115,
+     "bytes": 337996,
+     "bbox": [
+      16.4993,
+      -32.8778,
+      25.4661,
+      -25.4605
+     ]
+    },
+    {
+     "id": "nw",
+     "name": "nw",
+     "count": 105,
+     "bytes": 221067,
+     "bbox": [
+      22.4169,
+      -28.0682,
+      28.298,
+      -24.4112
+     ]
+    },
+    {
+     "id": "wc",
+     "name": "wc",
+     "count": 441,
+     "bytes": 716982,
+     "bbox": [
+      17.8824,
+      -34.8139,
+      24.0931,
+      -30.5322
+     ]
+    }
+   ],
+   "bytes": 4157132,
+   "bbox": [
+    16.4993,
+    -34.8139,
+    32.0,
+    -22.1761
+   ]
+  },
+  {
+   "id": "tertiary-roads",
+   "theme": "roads",
+   "name": "Tertiary roads",
+   "source_name": "Tertiary roads - OSM",
+   "kind": "line",
+   "count": 4115,
+   "date": "OSM, 3 Dec 2026",
+   "note": "(c) OpenStreetMap contributors, ODbL. HOT export of 3 Dec 2026",
+   "credit": "© OpenStreetMap contributors (ODbL)",
+   "osm": true,
+   "source_url": "https://data.humdata.org/dataset/hotosm_zaf_roads",
+   "common": {
+    "Class": "Tertiary"
+   },
+   "min_zoom": 9,
+   "color": "#a08a6a",
+   "weight": 1.2,
+   "dash": null,
+   "fill": null,
+   "fill_opacity": 0,
+   "parts": [
+    {
+     "id": "ec",
+     "name": "ec",
+     "count": 591,
+     "bytes": 2385327,
+     "bbox": [
+      22.6607,
+      -34.2093,
+      30.1551,
+      -30.0498
+     ]
+    },
+    {
+     "id": "fs",
+     "name": "fs",
+     "count": 366,
+     "bytes": 1098021,
+     "bbox": [
+      24.3604,
+      -30.675,
+      29.7446,
+      -26.7549
+     ]
+    },
+    {
+     "id": "gt",
+     "name": "gt",
+     "count": 1602,
+     "bytes": 874770,
+     "bbox": [
+      27.1892,
+      -26.9068,
+      29.0065,
+      -25.1326
+     ]
+    },
+    {
+     "id": "lp",
+     "name": "lp",
+     "count": 134,
+     "bytes": 642460,
+     "bbox": [
+      26.4097,
+      -25.4264,
+      31.8251,
+      -22.1838
+     ]
+    },
+    {
+     "id": "mp",
+     "name": "mp",
+     "count": 183,
+     "bytes": 384792,
+     "bbox": [
+      28.2625,
+      -27.47,
+      31.9606,
+      -24.1542
+     ]
+    },
+    {
+     "id": "nc",
+     "name": "nc",
+     "count": 161,
+     "bytes": 635028,
+     "bbox": [
+      16.4394,
+      -32.9048,
+      25.5384,
+      -24.7681
+     ]
+    },
+    {
+     "id": "nw",
+     "name": "nw",
+     "count": 192,
+     "bytes": 586347,
+     "bbox": [
+      22.5828,
+      -28.0807,
+      28.296,
+      -24.6398
+     ]
+    },
+    {
+     "id": "wc",
+     "name": "wc",
+     "count": 886,
+     "bytes": 849365,
+     "bbox": [
+      17.9249,
+      -34.8282,
+      24.1152,
+      -30.6727
+     ]
+    }
+   ],
+   "bytes": 7456110,
+   "bbox": [
+    16.4394,
+    -34.8282,
+    31.9606,
+    -22.1838
+   ]
+  },
+  {
+   "id": "railway",
+   "theme": "transport",
+   "name": "Railway lines",
+   "source_name": "Railway lines - OSM",
+   "kind": "line",
+   "count": 76,
+   "date": "OSM, 3 Dec 2026",
+   "note": "(c) OpenStreetMap contributors, ODbL. HOT export of 3 Dec 2026",
+   "credit": "© OpenStreetMap contributors (ODbL)",
+   "osm": true,
+   "source_url": "https://data.humdata.org/dataset/hotosm_zaf_railways",
+   "color": "#3a3a3a",
+   "weight": 2,
+   "dash": "7 4",
+   "fill": null,
+   "fill_opacity": 0,
+   "parts": [
+    {
+     "id": "ec",
+     "name": "ec",
+     "count": 20,
+     "bytes": 315208,
+     "bbox": [
+      23.1141,
+      -33.9737,
+      28.2545,
+      -30.5372
+     ]
+    },
+    {
+     "id": "fs",
+     "name": "fs",
+     "count": 3,
+     "bytes": 334702,
+     "bbox": [
+      24.8125,
+      -30.6194,
+      29.3835,
+      -26.6944
+     ]
+    },
+    {
+     "id": "gt",
+     "name": "gt",
+     "count": 6,
+     "bytes": 762356,
+     "bbox": [
+      27.2533,
+      -26.6956,
+      29.0422,
+      -25.2179
+     ]
+    },
+    {
+     "id": "lp",
+     "name": "lp",
+     "count": 1,
+     "bytes": 183980,
+     "bbox": [
+      26.8146,
+      -25.3597,
+      31.1588,
+      -22.1958
+     ]
+    },
+    {
+     "id": "mp",
+     "name": "mp",
+     "count": 11,
+     "bytes": 461725,
+     "bbox": [
+      28.5047,
+      -27.3811,
+      31.9997,
+      -24.556
+     ]
+    },
+    {
+     "id": "nc",
+     "name": "nc",
+     "count": 6,
+     "bytes": 256560,
+     "bbox": [
+      18.9508,
+      -31.8986,
+      25.466,
+      -27.1074
+     ]
+    },
+    {
+     "id": "nw",
+     "name": "nw",
+     "count": 4,
+     "bytes": 142947,
+     "bbox": [
+      24.7103,
+      -28.0507,
+      27.9968,
+      -24.7355
+     ]
+    },
+    {
+     "id": "wc",
+     "name": "wc",
+     "count": 25,
+     "bytes": 513044,
+     "bbox": [
+      17.941,
+      -34.5275,
+      23.1141,
+      -31.032
+     ]
+    }
+   ],
+   "bytes": 2970522,
+   "bbox": [
+    17.941,
+    -34.5275,
+    31.9997,
+    -22.1958
+   ]
+  },
+  {
+   "id": "stations",
+   "theme": "transport",
+   "name": "Railway stations",
+   "source_name": "Railway stations - OSM",
+   "kind": "point",
+   "count": 1259,
+   "date": "OSM, 3 Dec 2026",
+   "note": "(c) OpenStreetMap contributors, ODbL. HOT export of 3 Dec 2026",
+   "credit": "© OpenStreetMap contributors (ODbL)",
+   "osm": true,
+   "source_url": "https://data.humdata.org/dataset/hotosm_zaf_railways",
+   "glyph": "R",
+   "color": "#257de0",
+   "glyph_color": "#ffffff",
+   "bytes": 272185,
+   "bbox": [
+    17.9433,
+    -34.5251,
+    31.9532,
+    -22.2356
+   ]
+  },
+  {
+   "id": "airfields",
+   "theme": "transport",
+   "name": "Airports and airfields",
+   "source_name": "Airports and airfields (OurAirports)",
+   "kind": "point",
+   "count": 483,
+   "date": "OurAirports",
+   "note": null,
+   "credit": "OurAirports (public domain)",
+   "osm": false,
+   "source_url": "https://ourairports.com/data/",
+   "glyph": "✈",
+   "color": "#257de0",
+   "glyph_color": "#ffffff",
+   "bytes": 157427,
+   "bbox": [
+    16.5333,
+    -34.7633,
+    31.93,
+    -22.3557
+   ]
+  },
+  {
+   "id": "ports",
+   "theme": "transport",
+   "name": "Ports and harbours",
+   "source_name": "Ports and harbours - OSM",
+   "kind": "point",
+   "count": 27,
+   "date": "OSM, 3 Dec 2026",
+   "note": "(c) OpenStreetMap contributors, ODbL. HOT export of 3 Dec 2026",
+   "credit": "© OpenStreetMap contributors (ODbL)",
+   "osm": true,
+   "source_url": "https://data.humdata.org/dataset/hotosm_zaf_sea_ports",
+   "glyph": "⚓",
+   "color": "#257de0",
+   "glyph_color": "#ffffff",
+   "bytes": 5385,
+   "bbox": [
+    16.8892,
+    -34.5868,
+    29.5513,
+    -28.1227
+   ]
+  },
+  {
+   "id": "dams",
+   "theme": "water",
+   "name": "Major dams (1:500 000)",
+   "source_name": "Major dams (DWS 1:500 000)",
+   "kind": "area",
+   "count": 398,
+   "date": "DWS",
+   "note": null,
+   "credit": "Department of Water and Sanitation",
+   "osm": false,
+   "source_url": "https://services3.arcgis.com/QdLJLZBqzVAhCil8/arcgis/rest/services/DWS_Major_Dams_500k/FeatureServer/0",
+   "color": "#1b64be",
+   "weight": 1.2,
+   "dash": null,
+   "fill": "#6aabf1",
+   "fill_opacity": 0.55,
+   "parts": [
+    {
+     "id": "ec",
+     "name": "ec",
+     "count": 61,
+     "bytes": 161207,
+     "bbox": [
+      23.428,
+      -34.0981,
+      29.6553,
+      -30.1603
+     ]
+    },
+    {
+     "id": "fs",
+     "name": "fs",
+     "count": 47,
+     "bytes": 403404,
+     "bbox": [
+      25.1935,
+      -30.7476,
+      29.0769,
+      -26.7631
+     ]
+    },
+    {
+     "id": "gt",
+     "name": "gt",
+     "count": 23,
+     "bytes": 47482,
+     "bbox": [
+      27.2935,
+      -26.7999,
+      28.7321,
+      -25.3895
+     ]
+    },
+    {
+     "id": "lp",
+     "name": "lp",
+     "count": 51,
+     "bytes": 154793,
+     "bbox": [
+      27.1242,
+      -25.4087,
+      32.155,
+      -22.188
+     ]
+    },
+    {
+     "id": "mp",
+     "name": "mp",
+     "count": 45,
+     "bytes": 158642,
+     "bbox": [
+      28.5204,
+      -27.1385,
+      32.2507,
+      -24.0678
+     ]
+    },
+    {
+     "id": "nc",
+     "name": "nc",
+     "count": 35,
+     "bytes": 105341,
+     "bbox": [
+      18.7263,
+      -31.9262,
+      25.1595,
+      -26.7283
+     ]
+    },
+    {
+     "id": "nw",
+     "name": "nw",
+     "count": 45,
+     "bytes": 88345,
+     "bbox": [
+      24.4996,
+      -28.1425,
+      27.9049,
+      -24.6974
+     ]
+    },
+    {
+     "id": "wc",
+     "name": "wc",
+     "count": 91,
+     "bytes": 184649,
+     "bbox": [
+      18.3328,
+      -34.7519,
+      24.0996,
+      -31.7261
+     ]
+    }
+   ],
+   "bytes": 1303863,
+   "bbox": [
+    18.3328,
+    -34.7519,
+    32.2507,
+    -22.188
+   ]
+  },
+  {
+   "id": "dams-50k",
+   "theme": "water",
+   "name": "Dams 2 ha and larger (1:50 000)",
+   "source_name": "Named dams 2 ha and larger (DWS 1:50 000)",
+   "kind": "area",
+   "count": 17471,
+   "date": "DWS",
+   "note": null,
+   "credit": "Department of Water and Sanitation",
+   "osm": false,
+   "source_url": "https://services3.arcgis.com/QdLJLZBqzVAhCil8/arcgis/rest/services/DWS_Dams_50k/FeatureServer/0",
+   "min_zoom": 9,
+   "color": "#1b64be",
+   "weight": 0.8,
+   "dash": null,
+   "fill": "#6aabf1",
+   "fill_opacity": 0.45,
+   "parts": [
+    {
+     "id": "ec",
+     "name": "ec",
+     "count": 3953,
+     "bytes": 2707641,
+     "bbox": [
+      22.784,
+      -34.1437,
+      30.1793,
+      -30.1603
+     ]
+    },
+    {
+     "id": "fs",
+     "name": "fs",
+     "count": 4853,
+     "bytes": 3548610,
+     "bbox": [
+      24.3561,
+      -30.7477,
+      29.6653,
+      -26.674
+     ]
+    },
+    {
+     "id": "gt",
+     "name": "gt",
+     "count": 506,
+     "bytes": 336005,
+     "bbox": [
+      27.2131,
+      -26.8615,
+      29.0069,
+      -25.1806
+     ]
+    },
+    {
+     "id": "lp",
+     "name": "lp",
+     "count": 907,
+     "bytes": 735414,
+     "bbox": [
+      26.5442,
+      -25.4087,
+      31.638,
+      -22.173
+     ]
+    },
+    {
+     "id": "mp",
+     "name": "mp",
+     "count": 1603,
+     "bytes": 1197297,
+     "bbox": [
+      28.3488,
+      -27.494,
+      31.9925,
+      -24.1748
+     ]
+    },
+    {
+     "id": "nc",
+     "name": "nc",
+     "count": 2459,
+     "bytes": 1724526,
+     "bbox": [
+      17.8561,
+      -32.9093,
+      25.5016,
+      -26.7283
+     ]
+    },
+    {
+     "id": "nw",
+     "name": "nw",
+     "count": 944,
+     "bytes": 665637,
+     "bbox": [
+      23.7668,
+      -28.1329,
+      28.1561,
+      -24.7538
+     ]
+    },
+    {
+     "id": "wc",
+     "name": "wc",
+     "count": 2246,
+     "bytes": 1530219,
+     "bbox": [
+      18.0975,
+      -34.6604,
+      24.1825,
+      -31.0054
+     ]
+    }
+   ],
+   "bytes": 12445349,
+   "bbox": [
+    17.8561,
+    -34.6604,
+    31.9925,
+    -22.173
+   ]
+  },
+  {
+   "id": "protected",
+   "theme": "water",
+   "name": "Protected areas (SAPAD)",
+   "source_name": "Protected areas (SAPAD, DFFE)",
+   "kind": "area",
+   "count": 1541,
+   "date": "SAPAD",
+   "note": null,
+   "credit": "DFFE South African Protected Areas Database",
+   "osm": false,
+   "source_url": "https://dffeportal.environment.gov.za/hosting/rest/services/PACA/SAPAD/MapServer",
+   "common": {
+    "Legal status": "Declared"
+   },
+   "color": "#008a17",
+   "weight": 1.5,
+   "dash": null,
+   "fill": "#008a17",
+   "fill_opacity": 0.15,
+   "parts": [
+    {
+     "id": "ec",
+     "name": "ec",
+     "count": 139,
+     "bytes": 338101,
+     "bbox": [
+      22.7285,
+      -34.2113,
+      30.29,
+      -30.2529
+     ]
+    },
+    {
+     "id": "fs",
+     "name": "fs",
+     "count": 240,
+     "bytes": 250634,
+     "bbox": [
+      24.3493,
+      -30.6857,
+      29.7839,
+      -26.7517
+     ]
+    },
+    {
+     "id": "gt",
+     "name": "gt",
+     "count": 57,
+     "bytes": 52922,
+     "bbox": [
+      27.4588,
+      -26.8146,
+      28.9813,
+      -25.1385
+     ]
+    },
+    {
+     "id": "lp",
+     "name": "lp",
+     "count": 408,
+     "bytes": 433810,
+     "bbox": [
+      24.5844,
+      -27.7013,
+      32.032,
+      -22.1356
+     ]
+    },
+    {
+     "id": "mp",
+     "name": "mp",
+     "count": 131,
+     "bytes": 184154,
+     "bbox": [
+      28.115,
+      -27.3674,
+      31.7366,
+      -24.0399
+     ]
+    },
+    {
+     "id": "nc",
+     "name": "nc",
+     "count": 63,
+     "bytes": 135413,
+     "bbox": [
+      16.4619,
+      -32.4779,
+      25.0534,
+      -24.7659
+     ]
+    },
+    {
+     "id": "nw",
+     "name": "nw",
+     "count": 106,
+     "bytes": 103386,
+     "bbox": [
+      22.7947,
+      -27.7164,
+      28.1883,
+      -24.6367
+     ]
+    },
+    {
+     "id": "wc",
+     "name": "wc",
+     "count": 397,
+     "bytes": 753525,
+     "bbox": [
+      17.4167,
+      -34.9558,
+      25.3072,
+      -31.0026
+     ]
+    }
+   ],
+   "bytes": 2251945,
+   "bbox": [
+    16.4619,
+    -34.9558,
+    32.032,
+    -22.1356
+   ]
+  },
+  {
+   "id": "mts-lines",
+   "theme": "energy",
+   "name": "Eskom transmission lines (220–765 kV)",
+   "source_name": "Eskom main transmission lines (220-765 kV)",
+   "kind": "line",
+   "count": 351,
+   "date": "Eskom",
+   "note": null,
+   "credit": "Eskom via University of Pretoria",
+   "osm": false,
+   "source_url": "https://services8.arcgis.com/ZhTpwEGNVUBxG9VW/arcgis/rest/services/Main_Transmission_System_Lines/FeatureServer/9",
+   "classed": "Voltage (kV)",
+   "classes": [
+    {
+     "code": "765",
+     "label": "765 kV",
+     "color": "#8b0a1f",
+     "weight": 3.6
+    },
+    {
+     "code": "533",
+     "label": "533 kV DC (Cahora Bassa)",
+     "color": "#8b0a1f",
+     "weight": 3.2,
+     "dash": "8 5"
+    },
+    {
+     "code": "400",
+     "label": "400 kV",
+     "color": "#c0172d",
+     "weight": 3
+    },
+    {
+     "code": "275",
+     "label": "275 kV",
+     "color": "#e0453f",
+     "weight": 2.6
+    },
+    {
+     "code": "220",
+     "label": "220 kV",
+     "color": "#f08a6c",
+     "weight": 2.2
+    }
+   ],
+   "bytes": 260235,
+   "bbox": [
+    16.6001,
+    -34.2755,
+    31.985,
+    -21.9588
+   ]
+  },
+  {
+   "id": "hv-lines",
+   "theme": "energy",
+   "name": "Eskom sub-transmission lines (44–132 kV)",
+   "source_name": "Eskom HV sub-transmission lines (44-132 kV)",
+   "kind": "line",
+   "count": 2992,
+   "date": "Eskom",
+   "note": null,
+   "credit": "Eskom via University of Pretoria",
+   "osm": false,
+   "source_url": "https://services8.arcgis.com/ZhTpwEGNVUBxG9VW/arcgis/rest/services/High_Voltage_Transmission_Lines/FeatureServer/10",
+   "classed": "Voltage (kV)",
+   "classes": [
+    {
+     "code": "132",
+     "label": "132 kV",
+     "color": "#08519c",
+     "weight": 2
+    },
+    {
+     "code": "110",
+     "label": "110 kV",
+     "color": "#2171b5",
+     "weight": 1.8
+    },
+    {
+     "code": "88",
+     "label": "88 kV",
+     "color": "#4292c6",
+     "weight": 1.6
+    },
+    {
+     "code": "66",
+     "label": "66 kV",
+     "color": "#5ba3d0",
+     "weight": 1.4
+    },
+    {
+     "code": "50",
+     "label": "50 kV",
+     "color": "#6baed6",
+     "weight": 1.3
+    },
+    {
+     "code": "44",
+     "label": "44 kV",
+     "color": "#8dbfdf",
+     "weight": 1.2
+    }
+   ],
+   "parts": [
+    {
+     "id": "ec",
+     "name": "ec",
+     "count": 213,
+     "bytes": 133217,
+     "bbox": [
+      23.5027,
+      -34.142,
+      30.0455,
+      -30.2519
+     ]
+    },
+    {
+     "id": "fs",
+     "name": "fs",
+     "count": 406,
+     "bytes": 182572,
+     "bbox": [
+      24.7037,
+      -30.7022,
+      29.3865,
+      -26.7252
+     ]
+    },
+    {
+     "id": "gt",
+     "name": "gt",
+     "count": 708,
+     "bytes": 345332,
+     "bbox": [
+      27.144,
+      -26.8882,
+      29.1073,
+      -25.3393
+     ]
+    },
+    {
+     "id": "lp",
+     "name": "lp",
+     "count": 247,
+     "bytes": 119137,
+     "bbox": [
+      27.1305,
+      -25.5149,
+      31.1534,
+      -22.2181
+     ]
+    },
+    {
+     "id": "mp",
+     "name": "mp",
+     "count": 387,
+     "bytes": 190310,
+     "bbox": [
+      28.2399,
+      -27.4808,
+      31.9846,
+      -24.028
+     ]
+    },
+    {
+     "id": "nc",
+     "name": "nc",
+     "count": 250,
+     "bytes": 106862,
+     "bbox": [
+      16.4831,
+      -32.9333,
+      25.5047,
+      -26.2906
+     ]
+    },
+    {
+     "id": "nw",
+     "name": "nw",
+     "count": 282,
+     "bytes": 143439,
+     "bbox": [
+      22.672,
+      -28.3324,
+      27.9651,
+      -24.6225
+     ]
+    },
+    {
+     "id": "wc",
+     "name": "wc",
+     "count": 499,
+     "bytes": 239023,
+     "bbox": [
+      17.9014,
+      -34.7865,
+      23.5059,
+      -30.8718
+     ]
+    }
+   ],
+   "bytes": 1459892,
+   "bbox": [
+    16.4831,
+    -34.7865,
+    31.9846,
+    -22.2181
+   ]
+  },
+  {
+   "id": "mts-substations",
+   "theme": "energy",
+   "name": "Eskom transmission substations",
+   "source_name": "Eskom main transmission substations",
+   "kind": "point",
+   "count": 151,
+   "date": "Eskom",
+   "note": null,
+   "credit": "Eskom via University of Pretoria",
+   "osm": false,
+   "source_url": "https://services8.arcgis.com/ZhTpwEGNVUBxG9VW/arcgis/rest/services/Main_Transmission_System_Stations/FeatureServer/2",
+   "glyph": "SS",
+   "color": "#f47230",
+   "glyph_color": "#ffffff",
+   "bytes": 41256,
+   "bbox": [
+    16.6004,
+    -34.2393,
+    31.9443,
+    -23.3772
+   ]
+  },
+  {
+   "id": "gcca",
+   "theme": "energy",
+   "name": "Grid connection capacity (GCCA 2022)",
+   "source_name": "Eskom GCCA 2022 substation capacity",
+   "kind": "point",
+   "count": 174,
+   "date": "GCCA 2022",
+   "note": "GCCA field names kept as published; check the Eskom GCCA 2022 report before relying on capacities",
+   "credit": "Eskom Generation Connection Capacity Assessment 2022",
+   "osm": false,
+   "source_url": "https://services.arcgis.com/YRCamkWhTj3BDxHv/arcgis/rest/services/MTS_Subs2022/FeatureServer/0",
+   "glyph": "GC",
+   "color": "#f47230",
+   "glyph_color": "#ffffff",
+   "bytes": 85944,
+   "bbox": [
+    16.6005,
+    -34.2396,
+    31.9439,
+    -23.3721
+   ]
+  },
+  {
+   "id": "power-stations",
+   "theme": "energy",
+   "name": "Power stations",
+   "source_name": "Power stations (WRI Global Power Plant Database)",
+   "kind": "point",
+   "count": 100,
+   "date": "WRI GPPD v1.3, 2021",
+   "note": "WRI GPPD v1.3 (2021); REIPPPP plants after 2021 are missing",
+   "credit": "World Resources Institute (CC BY 4.0)",
+   "osm": false,
+   "source_url": "https://github.com/wri/global-power-plant-database",
+   "glyph": "PS",
+   "color": "#f47230",
+   "glyph_color": "#ffffff",
+   "bytes": 28307,
+   "bbox": [
+    18.0061,
+    -34.227,
+    31.0406,
+    -22.993
+   ]
+  },
+  {
+   "id": "reea",
+   "theme": "energy",
+   "name": "Renewable energy EIA applications",
+   "source_name": "Renewable energy EIA applications (DFFE REEA)",
+   "kind": "area",
+   "count": 2529,
+   "date": "DFFE REEA",
+   "note": "Application sites, not built plants. Applicant names removed (POPIA)",
+   "credit": "DFFE Renewable Energy EIA Applications",
+   "osm": false,
+   "source_url": "https://dffeportal.environment.gov.za/hosting/rest/services/REEA/SA_REEA/MapServer",
+   "color": "#c2185b",
+   "weight": 1.2,
+   "dash": null,
+   "fill": "#e24d8b",
+   "fill_opacity": 0.12,
+   "parts": [
+    {
+     "id": "ec",
+     "name": "ec",
+     "count": 253,
+     "bytes": 458096,
+     "bbox": [
+      23.4936,
+      -34.1825,
+      29.0578,
+      -30.8089
+     ]
+    },
+    {
+     "id": "fs",
+     "name": "fs",
+     "count": 278,
+     "bytes": 266188,
+     "bbox": [
+      24.6477,
+      -30.5411,
+      28.5857,
+      -26.724
+     ]
+    },
+    {
+     "id": "gt",
+     "name": "gt",
+     "count": 48,
+     "bytes": 45939,
+     "bbox": [
+      27.1793,
+      -26.7266,
+      28.6546,
+      -25.5199
+     ]
+    },
+    {
+     "id": "lp",
+     "name": "lp",
+     "count": 148,
+     "bytes": 112891,
+     "bbox": [
+      26.622,
+      -25.3111,
+      31.0589,
+      -22.1407
+     ]
+    },
+    {
+     "id": "mp",
+     "name": "mp",
+     "count": 74,
+     "bytes": 84493,
+     "bbox": [
+      28.2382,
+      -27.1292,
+      31.9098,
+      -25.064
+     ]
+    },
+    {
+     "id": "nc",
+     "name": "nc",
+     "count": 1124,
+     "bytes": 1148279,
+     "bbox": [
+      16.4723,
+      -32.9816,
+      29.7296,
+      -22.7569
+     ]
+    },
+    {
+     "id": "nw",
+     "name": "nw",
+     "count": 253,
+     "bytes": 238024,
+     "bbox": [
+      24.0989,
+      -28.0349,
+      28.1767,
+      -24.9383
+     ]
+    },
+    {
+     "id": "wc",
+     "name": "wc",
+     "count": 351,
+     "bytes": 396607,
+     "bbox": [
+      17.8779,
+      -34.6604,
+      24.0906,
+      -30.9884
+     ]
+    }
+   ],
+   "bytes": 2750517,
+   "bbox": [
+    16.4723,
+    -34.6604,
+    31.9098,
+    -22.1407
+   ]
+  },
+  {
+   "id": "schools",
+   "theme": "education",
+   "name": "Public and independent schools",
+   "source_name": "Public and independent schools (DBE masterlist Q2 2025)",
+   "kind": "point",
+   "count": 19125,
+   "date": "Q2 2025",
+   "note": "Principal names and e-mail addresses removed (POPIA)",
+   "credit": "Department of Basic Education EMIS masterlist",
+   "osm": false,
+   "source_url": "https://www.education.gov.za/Programmes/EMIS/EMISDownloads.aspx",
+   "glyph": "S",
+   "color": "#f2a600",
+   "glyph_color": "#0b0b0b",
+   "parts": [
+    {
+     "id": "ec",
+     "name": "ec",
+     "count": 5280,
+     "bytes": 2901202,
+     "bbox": [
+      23.1598,
+      -34.1709,
+      30.1646,
+      -30.0847
+     ]
+    },
+    {
+     "id": "fs",
+     "name": "fs",
+     "count": 1018,
+     "bytes": 562808,
+     "bbox": [
+      24.6679,
+      -30.5929,
+      29.5627,
+      -26.7518
+     ]
+    },
+    {
+     "id": "gt",
+     "name": "gt",
+     "count": 3417,
+     "bytes": 2002863,
+     "bbox": [
+      27.2821,
+      -26.7717,
+      28.8943,
+      -25.3435
+     ]
+    },
+    {
+     "id": "lp",
+     "name": "lp",
+     "count": 3845,
+     "bytes": 2002524,
+     "bbox": [
+      26.8092,
+      -25.3756,
+      31.1465,
+      -21.8417
+     ]
+    },
+    {
+     "id": "mp",
+     "name": "mp",
+     "count": 1666,
+     "bytes": 914668,
+     "bbox": [
+      28.325,
+      -27.3725,
+      31.9558,
+      -24.3219
+     ]
+    },
+    {
+     "id": "nc",
+     "name": "nc",
+     "count": 525,
+     "bytes": 296166,
+     "bbox": [
+      16.4846,
+      -32.394,
+      25.455,
+      -26.2902
+     ]
+    },
+    {
+     "id": "nw",
+     "name": "nw",
+     "count": 1443,
+     "bytes": 793225,
+     "bbox": [
+      23.0253,
+      -28.0646,
+      28.2782,
+      -24.7865
+     ]
+    },
+    {
+     "id": "wc",
+     "name": "wc",
+     "count": 1931,
+     "bytes": 1134300,
+     "bbox": [
+      17.8867,
+      -34.8216,
+      23.7682,
+      -30.6007
+     ]
+    }
+   ],
+   "bytes": 10607756,
+   "bbox": [
+    16.4846,
+    -34.8216,
+    31.9558,
+    -21.8417
+   ]
+  },
+  {
+   "id": "health",
+   "theme": "health",
+   "name": "Public health facilities",
+   "source_name": "Public health facilities (Maina et al. 2019)",
+   "kind": "point",
+   "count": 3545,
+   "date": "2019",
+   "note": "Public-sector facilities compiled 2019 from DoH lists; check status before use",
+   "credit": "Maina et al. 2019 via Esri South Africa",
+   "osm": false,
+   "source_url": "https://services7.arcgis.com/jbdCPRrwkIrZb0KZ/arcgis/rest/services/Nature_HST_Health_Care_Facilities/FeatureServer/0",
+   "common": {
+    "Location source": "GPS"
+   },
+   "glyph": "H",
+   "color": "#ec4647",
+   "glyph_color": "#ffffff",
+   "parts": [
+    {
+     "id": "ec",
+     "name": "ec",
+     "count": 907,
+     "bytes": 205937,
+     "bbox": [
+      23.4676,
+      -34.1746,
+      30.1792,
+      -30.1677
+     ]
+    },
+    {
+     "id": "fs",
+     "name": "fs",
+     "count": 277,
+     "bytes": 63132,
+     "bbox": [
+      24.7448,
+      -30.593,
+      29.5642,
+      -26.773
+     ]
+    },
+    {
+     "id": "gt",
+     "name": "gt",
+     "count": 463,
+     "bytes": 113549,
+     "bbox": [
+      27.2827,
+      -26.726,
+      28.8973,
+      -25.3576
+     ]
+    },
+    {
+     "id": "lp",
+     "name": "lp",
+     "count": 534,
+     "bytes": 119468,
+     "bbox": [
+      26.8101,
+      -25.3195,
+      31.1363,
+      -22.3314
+     ]
+    },
+    {
+     "id": "mp",
+     "name": "mp",
+     "count": 346,
+     "bytes": 78944,
+     "bbox": [
+      28.4166,
+      -27.3681,
+      31.9568,
+      -24.4121
+     ]
+    },
+    {
+     "id": "nc",
+     "name": "nc",
+     "count": 229,
+     "bytes": 53133,
+     "bbox": [
+      16.4818,
+      -32.3987,
+      25.4549,
+      -26.3051
+     ]
+    },
+    {
+     "id": "nw",
+     "name": "nw",
+     "count": 351,
+     "bytes": 82012,
+     "bbox": [
+      23.3109,
+      -28.0649,
+      28.266,
+      -24.7882
+     ]
+    },
+    {
+     "id": "wc",
+     "name": "wc",
+     "count": 438,
+     "bytes": 106258,
+     "bbox": [
+      17.87,
+      -34.7828,
+      23.7692,
+      -30.8296
+     ]
+    }
+   ],
+   "bytes": 822433,
+   "bbox": [
+    16.4818,
+    -34.7828,
+    31.9568,
+    -22.3314
+   ]
+  },
+  {
+   "id": "police",
+   "theme": "health",
+   "name": "Police stations",
+   "source_name": "SAPS police stations",
+   "kind": "point",
+   "count": 972,
+   "date": "SAPS",
+   "note": null,
+   "credit": "SAPS via Esri South Africa",
+   "osm": false,
+   "source_url": "https://services7.arcgis.com/jbdCPRrwkIrZb0KZ/arcgis/rest/services/South_African_Police_Stations/FeatureServer/0",
+   "common": {
+    "Record date": "20211118"
+   },
+   "glyph": "P",
+   "color": "#ec4647",
+   "glyph_color": "#ffffff",
+   "bytes": 186874,
+   "bbox": [
+    16.4922,
+    -34.8006,
+    31.9577,
+    -22.3433
+   ]
+  },
+  {
+   "id": "post-offices",
+   "theme": "health",
+   "name": "Post offices",
+   "source_name": "Post offices (SAPO)",
+   "kind": "point",
+   "count": 1264,
+   "date": "SAPO",
+   "note": null,
+   "credit": "SAPO via Esri South Africa",
+   "osm": false,
+   "source_url": "https://services7.arcgis.com/jbdCPRrwkIrZb0KZ/arcgis/rest/services/Post_Offices/FeatureServer/0",
+   "glyph": "PO",
+   "color": "#ec4647",
+   "glyph_color": "#ffffff",
+   "bytes": 241790,
+   "bbox": [
+    16.4805,
+    -34.5834,
+    31.9615,
+    -22.3499
+   ]
+  },
+  {
+   "id": "sassa",
+   "theme": "health",
+   "name": "SASSA pay points",
+   "source_name": "SASSA pay points",
+   "kind": "point",
+   "count": 1385,
+   "date": "SASSA",
+   "note": null,
+   "credit": "SASSA via Esri South Africa",
+   "osm": false,
+   "source_url": "https://services7.arcgis.com/jbdCPRrwkIrZb0KZ/arcgis/rest/services/SASSA_Pay_Points/FeatureServer/0",
+   "glyph": "SP",
+   "color": "#ec4647",
+   "glyph_color": "#ffffff",
+   "bytes": 285350,
+   "bbox": [
+    16.6253,
+    -34.6626,
+    31.88,
+    -22.217
+   ]
+  },
+  {
+   "id": "mines",
+   "theme": "mining",
+   "name": "Mines and mineral processing",
+   "source_name": "Mines and mineral processing (USGS 2018-2020)",
+   "kind": "point",
+   "count": 421,
+   "date": "USGS 2018–2020",
+   "note": null,
+   "credit": "US Geological Survey (public domain)",
+   "osm": false,
+   "source_url": "https://services7.arcgis.com/BulmYp9h1D6bfbCl/arcgis/rest/services/Mineral_facilities_in_Africa_WFL1/FeatureServer",
+   "common": {
+    "Reference": "USGS 2018 Minerals Yearbook, Vol. III, South Africa Country Chapter, Table 2; various other USGS, industry, geologic research, and company reports; various mining databases"
+   },
+   "glyph": "M",
+   "color": "#8a5a00",
+   "glyph_color": "#ffffff",
+   "bytes": 178917,
+   "bbox": [
+    16.777,
+    -34.1676,
+    31.4526,
+    -22.4301
+   ]
+  }
+ ],
+ "parts": {
+  "ec": "Eastern Cape",
+  "fs": "Free State",
+  "gt": "Gauteng",
+  "lp": "Limpopo",
+  "mp": "Mpumalanga",
+  "nw": "North West",
+  "nc": "Northern Cape",
+  "wc": "Western Cape"
+ },
+ "source_features": 64481,
+ "features": 64361,
+ "dropped_outside": [],
+ "islands_dropped": 120,
+ "contacts_removed": 0,
+ "phones_removed": 7575,
+ "placeholders_removed": 5752
+}

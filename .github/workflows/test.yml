@@ -18,3 +18,4 @@ jobs:
       - run: npm test
       - run: python3 -m unittest discover -s tools/procurement
       - run: python3 -m unittest discover -s tools/kzn
+      - run: python3 -m unittest discover -s tools/sa

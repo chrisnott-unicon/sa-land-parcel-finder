@@ -1,0 +1,436 @@
+"""Build the national (eight provinces outside KZN) and SADC reference layers.
+
+Input: one folder per set.
+  sa    a folder holding the eight provinces' theme files ("<Province> GIS - Boundaries"
+        and so on, eight per province), in any sub-folders. Each file's KML document
+        name says which province and theme it holds.
+  sadc  a folder holding the nine SADC theme files.
+Placemarks carry their attributes as a two-column HTML table, and their folders name
+the layers, as in the KZN set (tools/kzn/build.py), whose parsing this reuses.
+
+Output, in data/<set>/:
+  index.json                 the catalogue: themes, layers, counts, styles, sources, parts
+  <layer id>.json            a layer small enough for one file
+  <layer id>/<part>.json     a larger layer, one file per province (sa) or country (sadc),
+                             so the map loads only the parts in view
+
+Cleaning, beyond the KZN rules (mobile numbers and e-mail addresses removed, coordinates
+rounded, lines and areas simplified):
+  - Telephone numbers lost their leading 0 in the source. Nine digits get it back; a
+    number that then reads as a mobile (06, 07, 08) is removed, and so is any number
+    that is not then a landline (area codes 010 to 058). "99" is the source's placeholder and goes.
+  - "99" in Urban/rural and No-fee is the same placeholder and goes.
+  - A value every feature of a layer shares (a note, a source citation, a status) moves
+    to the catalogue once instead of repeating on every feature.
+  - Islands in the 1:500 000 dam layer are left out, so they are not drawn as water.
+  - Dams in the 1:50 000 layer whose "name" is the DWS feature number get no name; the
+    number stays as "DWS no".
+  - Features further than OUTSIDE_KM outside their province (sa) or the SADC states
+    (sadc) are dropped and listed.
+The build stops if a layer is not in LAYERS, a feature has no geometry, or a mobile
+number or e-mail address is left.
+
+Run: python3 tools/sa/build.py sa|sadc <folder> [<out dir>]
+"""
+import collections, glob, html, importlib.util, json, os, re, sys
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+ROOT = os.path.normpath(os.path.join(HERE, '..', '..'))
+_spec = importlib.util.spec_from_file_location('kzn_build', os.path.join(ROOT, 'tools', 'kzn', 'build.py'))
+kzn = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(kzn)
+NS, ROW, MOBILE, EMAIL, text, scrub = kzn.NS, kzn.ROW, kzn.MOBILE, kzn.EMAIL, kzn.text, kzn.scrub
+
+PROVINCES = {
+    'Eastern Cape': 'ec', 'Free State': 'fs', 'Gauteng': 'gt', 'Limpopo': 'lp',
+    'Mpumalanga': 'mp', 'North West': 'nw', 'Northern Cape': 'nc', 'Western Cape': 'wc',
+}
+
+L = lambda **kw: kw
+
+# OpenStreetMap road classes as the source labels them.
+ROAD_CLASSES = [
+    ('Motorway', 'Motorway', '#d7263d', 4), ('Trunk (national)', 'Trunk (national)', '#f47230', 3.4),
+    ('Primary (main)', 'Primary (main)', '#f2a600', 2.6), ('Secondary', 'Secondary', '#8a8a8a', 1.8),
+]
+# Transmission in reds and sub-transmission in blues, darker and heavier with voltage.
+MTS_CLASSES = [
+    ('765', '765 kV', '#8b0a1f', 3.6), ('533', '533 kV DC (Cahora Bassa)', '#8b0a1f', 3.2, '8 5'),
+    ('400', '400 kV', '#c0172d', 3), ('275', '275 kV', '#e0453f', 2.6), ('220', '220 kV', '#f08a6c', 2.2),
+]
+HV_CLASSES = [
+    ('132', '132 kV', '#08519c', 2), ('110', '110 kV', '#2171b5', 1.8), ('88', '88 kV', '#4292c6', 1.6),
+    ('66', '66 kV', '#5ba3d0', 1.4), ('50', '50 kV', '#6baed6', 1.3), ('44', '44 kV', '#8dbfdf', 1.2),
+]
+
+OSM = '© OpenStreetMap contributors (ODbL)'
+OSM_DATE = 'OSM, 3 Dec 2026'
+
+SETS = {
+    'sa': {
+        'title': 'South Africa: the other eight provinces',
+        'source_note': 'National GIS set compiled 6 Dec 2026, one file set per province outside KwaZulu-Natal',
+        'files': 64,
+        'simplify': 0.00002, 'dp': 5,          # about 2 m and 1 m
+        'outside_km': 50,
+        'themes': [
+            ('boundaries', 'Boundaries'), ('roads', 'Roads'), ('transport', 'Rail, airports and ports'),
+            ('water', 'Water and environment'), ('energy', 'Electricity and energy'), ('education', 'Schools'),
+            ('health', 'Health, safety and services'), ('mining', 'Mining'),
+        ],
+        'layers': {
+            'Province': L(id='provinces', theme='boundaries', name='Provinces', date='MDB', credit='Municipal Demarcation Board via DFFE', line='#191919', weight=3),
+            'District and metro municipalities': L(id='districts', theme='boundaries', name='District and metro municipalities', date='MDB', credit='Municipal Demarcation Board via DFFE', line='#3d2a8c', weight=2.5),
+            'Local and metro municipalities': L(id='local-municipalities', theme='boundaries', name='Local and metro municipalities', date='MDB', credit='Municipal Demarcation Board via DFFE', line='#6a4ce2', weight=1.8),
+            'Wards 2026 (MDB final)': L(id='wards', theme='boundaries', name='Wards 2026', date='MDB final, 4 Nov 2026', credit='Municipal Demarcation Board', line='#56625c', weight=1, min_zoom=9),
+            'Education districts (DBE)': L(id='education-districts', theme='boundaries', name='Education districts', date='DBE', credit='Department of Basic Education via Esri South Africa', line='#b03a7a', weight=1.5, dash='6 4'),
+            'Main roads - OSM (motorway to secondary)': L(id='main-roads', theme='roads', name='Main roads (motorway to secondary)', date=OSM_DATE, credit=OSM, classed='Class', classes=ROAD_CLASSES),
+            'Tertiary roads - OSM': L(id='tertiary-roads', theme='roads', name='Tertiary roads', date=OSM_DATE, credit=OSM, line='#a08a6a', weight=1.2, min_zoom=9),
+            'Railway lines - OSM': L(id='railway', theme='transport', name='Railway lines', date=OSM_DATE, credit=OSM, line='#3a3a3a', weight=2, dash='7 4'),
+            'Railway stations - OSM': L(id='stations', theme='transport', name='Railway stations', date=OSM_DATE, credit=OSM, glyph='R'),
+            'Airports and airfields (OurAirports)': L(id='airfields', theme='transport', name='Airports and airfields', date='OurAirports', credit='OurAirports (public domain)', glyph='✈'),
+            'Ports and harbours - OSM': L(id='ports', theme='transport', name='Ports and harbours', date=OSM_DATE, credit=OSM, glyph='⚓'),
+            'Major dams (DWS 1:500 000)': L(id='dams', theme='water', name='Major dams (1:500 000)', date='DWS', credit='Department of Water and Sanitation', line='#1b64be', weight=1.2, fill='#6aabf1', fillOpacity=0.55),
+            'Named dams 2 ha and larger (DWS 1:50 000)': L(id='dams-50k', theme='water', name='Dams 2 ha and larger (1:50 000)', date='DWS', credit='Department of Water and Sanitation', line='#1b64be', weight=0.8, fill='#6aabf1', fillOpacity=0.45, min_zoom=9),
+            'Protected areas (SAPAD, DFFE)': L(id='protected', theme='water', name='Protected areas (SAPAD)', date='SAPAD', credit='DFFE South African Protected Areas Database', line='#008a17', weight=1.5, fill='#008a17'),
+            'Eskom main transmission lines (220-765 kV)': L(id='mts-lines', theme='energy', name='Eskom transmission lines (220–765 kV)', date='Eskom', credit='Eskom via University of Pretoria', classed='Voltage (kV)', classes=MTS_CLASSES),
+            'Eskom HV sub-transmission lines (44-132 kV)': L(id='hv-lines', theme='energy', name='Eskom sub-transmission lines (44–132 kV)', date='Eskom', credit='Eskom via University of Pretoria', classed='Voltage (kV)', classes=HV_CLASSES),
+            'Eskom main transmission substations': L(id='mts-substations', theme='energy', name='Eskom transmission substations', date='Eskom', credit='Eskom via University of Pretoria', glyph='SS'),
+            'Eskom GCCA 2022 substation capacity': L(id='gcca', theme='energy', name='Grid connection capacity (GCCA 2022)', date='GCCA 2022', credit='Eskom Generation Connection Capacity Assessment 2022', glyph='GC'),
+            'Power stations (WRI Global Power Plant Database)': L(id='power-stations', theme='energy', name='Power stations', date='WRI GPPD v1.3, 2021', credit='World Resources Institute (CC BY 4.0)', glyph='PS'),
+            'Renewable energy EIA applications (DFFE REEA)': L(id='reea', theme='energy', name='Renewable energy EIA applications', date='DFFE REEA', credit='DFFE Renewable Energy EIA Applications', line='#c2185b', weight=1.2, fill='#e24d8b', fillOpacity=0.12),
+            'Public and independent schools (DBE masterlist Q2 2025)': L(id='schools', theme='education', name='Public and independent schools', date='Q2 2025', credit='Department of Basic Education EMIS masterlist', glyph='S'),
+            'Public health facilities (Maina et al. 2019)': L(id='health', theme='health', name='Public health facilities', date='2019', credit='Maina et al. 2019 via Esri South Africa', glyph='H'),
+            'SAPS police stations': L(id='police', theme='health', name='Police stations', date='SAPS', credit='SAPS via Esri South Africa', glyph='P'),
+            'Post offices (SAPO)': L(id='post-offices', theme='health', name='Post offices', date='SAPO', credit='SAPO via Esri South Africa', glyph='PO'),
+            'SASSA pay points': L(id='sassa', theme='health', name='SASSA pay points', date='SASSA', credit='SASSA via Esri South Africa', glyph='SP'),
+            'Mines and mineral processing (USGS 2018-2020)': L(id='mines', theme='mining', name='Mines and mineral processing', date='USGS 2018–2020', credit='US Geological Survey (public domain)', glyph='M'),
+        },
+    },
+    'sadc': {
+        'title': 'SADC region',
+        'source_note': 'SADC regional GIS set compiled 6 Dec 2026 for the 16 member states',
+        'files': 9,
+        'simplify': 0.0001, 'dp': 4,           # about 10 m: a regional overview
+        'outside_km': 300,          # the Seychelles outer islands lie well off the Natural Earth outline
+        'themes': [
+            ('boundaries', 'Boundaries and towns'), ('roads', 'Roads'), ('transport', 'Rail, airports and ports'),
+            ('energy', 'Energy and dams'), ('mining', 'Mining'), ('health', 'Health'),
+        ],
+        'layers': {
+            'SADC member states (16)': L(id='states', theme='boundaries', name='Member states', date='Natural Earth', credit='Natural Earth (public domain)', line='#191919', weight=2.5),
+            'Provinces and regions (admin level 1)': L(id='regions', theme='boundaries', name='Provinces and regions', date='Natural Earth', credit='Natural Earth (public domain)', line='#6a4ce2', weight=1.2),
+            'Cities and towns': L(id='towns', theme='boundaries', name='Cities and towns', date='Natural Earth', credit='Natural Earth (public domain)', glyph='•'),
+            'Main roads - OSM (ZA: motorway and trunk only; others to secondary)': L(id='main-roads', theme='roads', name='Main roads', date=OSM_DATE, credit=OSM, classed='Class', classes=ROAD_CLASSES,
+                                                                                    note='South Africa: motorways and trunk roads only; the province layers have the rest'),
+            'Railway lines - OSM': L(id='railway', theme='transport', name='Railway lines', date=OSM_DATE, credit=OSM, line='#3a3a3a', weight=2, dash='7 4'),
+            'Railway stations - OSM (excl. South Africa)': L(id='stations', theme='transport', name='Railway stations (outside South Africa)', date=OSM_DATE, credit=OSM, glyph='R'),
+            'Airports and airfields (OurAirports)': L(id='airfields', theme='transport', name='Airports and airfields', date='OurAirports', credit='OurAirports (public domain)', glyph='✈'),
+            'Sea and river ports (World Port Index)': L(id='ports', theme='transport', name='Sea and river ports', date='World Port Index', credit='NGA World Port Index (public domain)', glyph='⚓'),
+            'Power stations (WRI Global Power Plant Database)': L(id='power-stations', theme='energy', name='Power stations', date='WRI GPPD v1.3, 2021', credit='World Resources Institute (CC BY 4.0)', glyph='PS'),
+            'Large dams (World Bank / ESMAP dams database)': L(id='dams', theme='energy', name='Large dams', date='World Bank ESMAP', credit='World Bank / ESMAP global dams database (energydata.info)', glyph='D'),
+            'Eskom main transmission lines (South Africa, for cross-border context)': L(id='mts-lines', theme='energy', name='Eskom transmission lines (all of South Africa)', date='Eskom', credit='Eskom via University of Pretoria', classed='Voltage (kV)', classes=MTS_CLASSES),
+            'Mines and mineral processing (USGS 2018-2020)': L(id='mines', theme='mining', name='Mines and mineral processing', date='USGS 2018–2020', credit='US Geological Survey (public domain)', glyph='M'),
+            'Public health facilities (Maina et al. 2019)': L(id='health', theme='health', name='Public health facilities', date='2019', credit='Maina et al. 2019 via Esri South Africa', glyph='H',
+                                                              note='Mozambique is not in this dataset; see the Mozambique layer'),
+            'Health facilities - Mozambique (OSM; not in Maina dataset)': L(id='health-moz', theme='health', name='Health facilities, Mozambique', date=OSM_DATE, credit=OSM, glyph='H'),
+        },
+    },
+}
+# The health set arrives in four files for size; they are one dataset.
+SADC_FOLDER_ALIAS = {
+    'Public health facilities - DR Congo (A to K provinces)': 'Public health facilities (Maina et al. 2019)',
+    'Public health facilities - DR Congo (remaining provinces)': 'Public health facilities (Maina et al. 2019)',
+    'Public health facilities (Maina et al. 2019) - Tanzania incl. Zanzibar, and Madagascar': 'Public health facilities (Maina et al. 2019)',
+    'Public health facilities (Maina et al. 2019) - Angola, Botswana, Comoros, Eswatini, Lesotho, Malawi, Mauritius, Namibia, Seychelles, Zambia, Zimbabwe': 'Public health facilities (Maina et al. 2019)',
+}
+
+THEME_COLOUR = {
+    'boundaries': '#3d2a8c', 'transport': '#257de0', 'water': '#00b894', 'energy': '#f47230',
+    'education': '#f2a600', 'health': '#ec4647', 'mining': '#8a5a00',
+}
+DARK_GLYPH = {'#f2a600'}  # white text fails on yellow
+
+DROP = {'Source'}
+PLACEHOLDER = {'Telephone': {'99'}, 'Urban/rural': {'99'}, 'No-fee': {'99'}}
+SPLIT_BYTES = 300_000       # a layer bigger than this as one file is split into parts
+COMMON_MIN = 5              # a value shared by at least this many features moves to the catalogue
+KM_PER_DEG = 100            # rough; only used against outside_km
+
+
+class BuildError(Exception):
+    pass
+
+
+def phone(v):
+    """A school telephone number with its lost leading 0 restored; ('', 1) when it is a mobile or not a landline."""
+    d = re.sub(r'\D', '', v)
+    if len(d) == 9:
+        d = '0' + d
+    # South African landline area codes run from 010 to 058.
+    if len(d) == 10 and d[0] == '0' and d[1] in '12345':
+        return f'{d[:3]} {d[3:6]} {d[6:]}', 0
+    return '', 1
+
+
+def simplify(g, tol, dp):
+    from shapely.geometry import shape, mapping
+    s = shape(g)
+    if tol:
+        s = s.simplify(tol, preserve_topology=True)
+    rnd = lambda c: [round(c[0], dp), round(c[1], dp)]
+    def walk(c):
+        return rnd(c) if isinstance(c[0], (int, float)) else [walk(x) for x in c]
+    out = mapping(s)
+    return {'type': out['type'], 'coordinates': walk(json.loads(json.dumps(out['coordinates'])))}
+
+
+def bbox_of(geoms):
+    b = [180, 90, -180, -90]
+    def walk(c):
+        if isinstance(c[0], (int, float)):
+            b[0], b[1], b[2], b[3] = min(b[0], c[0]), min(b[1], c[1]), max(b[2], c[0]), max(b[3], c[1])
+        else:
+            for x in c:
+                walk(x)
+    for g in geoms:
+        walk(g['coordinates'])
+    return [round(x, 4) for x in b]
+
+
+def doc_name(root):
+    d = root.find(NS + 'Document')
+    nm = d.find(NS + 'name') if d is not None else None
+    return text(nm.text) if nm is not None else ''
+
+
+def slug(s):
+    return re.sub(r'[^a-z0-9]+', '-', s.lower()).strip('-')
+
+
+def build(set_id, src, out):
+    S = SETS[set_id]
+    files = sorted(glob.glob(os.path.join(src, '**', '*.kmz'), recursive=True))
+    if len(files) != S['files']:
+        raise BuildError(f'expected {S["files"]} theme files in {src}, found {len(files)}')
+    layers = collections.OrderedDict()
+    stats = collections.Counter()
+    provinces = {}
+    for fn in files:
+        root = kzn.read_kml(fn)
+        doc = doc_name(root)
+        prov = None
+        if set_id == 'sa':
+            prov = next((code for name, code in PROVINCES.items() if doc.startswith(name + ' GIS')), None)
+            if prov is None:
+                raise BuildError(f'{fn}: no province in the document name {doc!r}')
+        for path, pm in kzn.placemarks(root, []):
+            if len(path) < 2 or path[1].startswith('00 About'):
+                continue
+            folder = path[1]
+            if folder.startswith('Live map layers') or 'internet needed' in folder:
+                continue
+            if set_id == 'sa' and folder.startswith('Province - '):
+                folder = 'Province'
+            folder = SADC_FOLDER_ALIAS.get(folder, folder) if set_id == 'sadc' else folder
+            cfg = S['layers'].get(folder)
+            if cfg is None:
+                raise BuildError(f'layer not in LAYERS: {folder!r}')
+            g = kzn.geometry(pm)
+            if g is None:
+                raise BuildError(f'{folder}: a feature has no geometry')
+            nm = pm.find(NS + 'name')
+            props = {'name': text(nm.text) if nm is not None else ''}
+            d = pm.find(NS + 'description')
+            desc = d.text if d is not None else ''
+            for k, v in ROW.findall(desc or ''):
+                k, v = text(k), text(v)
+                if not v:
+                    continue
+                if k == 'Source':
+                    # The layer name repeats on every feature; anything else is a citation.
+                    if v == folder or v == path[1] or COUNT_RE.sub('', v) == COUNT_RE.sub('', path[1]):
+                        continue
+                    k = 'Reference'
+                if v in PLACEHOLDER.get(k, ()):
+                    stats['placeholders_removed'] += 1
+                    continue
+                if k == 'Telephone':
+                    v, n = phone(v)
+                    stats['phones_removed'] += n
+                    if not v:
+                        continue
+                v, n = scrub(v)
+                stats['contacts_removed'] += n
+                if v:
+                    props[k] = v
+            if cfg['id'] == 'dams' and props.get('Type') == 'ISLAND':
+                stats['islands_dropped'] += 1
+                continue
+            # Unnamed features carry the layer's name in the source.
+            if props['name'] in (path[1], folder, 'Major dams'):
+                props['name'] = ''
+            if cfg['id'] == 'dams-50k' and re.fullmatch(r'#?[\d:]+', props['name']):
+                props['DWS no'] = props['name'].lstrip('#')
+                props['name'] = ''
+            if g['type'] == 'Point':
+                g = {'type': 'Point', 'coordinates': [round(g['coordinates'][0], 6), round(g['coordinates'][1], 6)]}
+            else:
+                g = simplify(g, S['simplify'], S['dp'])
+            part = prov
+            if set_id == 'sadc':
+                part = props.get('Country') or props.get('name') if cfg['id'] == 'states' else props.get('Country')
+            entry = layers.setdefault(cfg['id'], {'cfg': cfg, 'folders': collections.Counter(), 'features': [], 'links': collections.Counter()})
+            entry['folders'][path[1]] += 1
+            entry['features'].append({'type': 'Feature', 'geometry': g, 'properties': props, '_part': part or 'Other'})
+            for u in re.findall(r'href="([^"]+)"', desc or ''):
+                entry['links'][html.unescape(u)] += 1
+            if set_id == 'sa' and cfg['id'] == 'provinces':
+                provinces[prov] = g
+
+    missing = [c['id'] for c in S['layers'].values() if c['id'] not in layers]
+    if missing:
+        raise BuildError(f'layers with no features: {missing}')
+    source_features = sum(len(e['features']) for e in layers.values()) + stats['islands_dropped']
+
+    # Misplaced features: further than outside_km from their province, or from every SADC state.
+    import shapely
+    from shapely.geometry import shape
+    if set_id == 'sa':
+        if set(provinces) != set(PROVINCES.values()):
+            raise BuildError(f'province outlines missing: {set(PROVINCES.values()) - set(provinces)}')
+        area_of = {p: shape(g) for p, g in provinces.items()}
+    else:
+        region = shapely.union_all([shape(f['geometry']) for f in layers['states']['features']])
+        iso = {f['properties']['name']: f['properties'].get('ISO code') for f in layers['states']['features']}
+    dropped = []
+    for lid, e in layers.items():
+        keep = []
+        geoms = [shape(f['geometry']) for f in e['features']]
+        if set_id == 'sa':
+            dist = [g.distance(area_of[f['_part']]) for g, f in zip(geoms, e['features'])]
+        else:
+            dist = list(shapely.distance(geoms, region))
+        for f, dd in zip(e['features'], dist):
+            km = dd * KM_PER_DEG
+            if km > S['outside_km']:
+                dropped.append({'layer': lid, 'part': f['_part'], 'name': f['properties'].get('name'), 'km_outside': round(km)})
+            else:
+                keep.append(f)
+        e['features'] = keep
+
+    os.makedirs(out, exist_ok=True)
+    catalogue = {'set': set_id, 'title': S['title'], 'built': '2026-12-06', 'source_note': S['source_note'], 'themes': [], 'layers': []}
+    order = list(S['layers'].values())
+    for lid, e in layers.items():
+        cfg, feats = e['cfg'], e['features']
+        # A value every feature shares belongs to the layer.
+        common = {}
+        if len(feats) >= COMMON_MIN:
+            keys = set().union(*(f['properties'].keys() for f in feats)) - {'name'}
+            for k in sorted(keys):
+                vals = {f['properties'].get(k) for f in feats}
+                if len(vals) == 1 and None not in vals and not (cfg.get('classed') == k):
+                    common[k] = vals.pop()
+                    for f in feats:
+                        f['properties'].pop(k)
+        note = '. '.join(n.rstrip('.') for n in (common.pop('Note', None), cfg.get('note')) if n) or None
+        for f in feats:
+            for k, v in f['properties'].items():
+                if MOBILE.search(v) or EMAIL.search(v):
+                    raise BuildError(f'{lid}: {k} still holds a mobile number or e-mail address: {v!r}')
+        for k, v in common.items():
+            if MOBILE.search(v) or EMAIL.search(v):
+                raise BuildError(f'{lid}: shared {k} holds a mobile number or e-mail address')
+        geom = collections.Counter(f['geometry']['type'].replace('Multi', '') for f in feats)
+        kind = {'Point': 'point', 'LineString': 'line', 'Polygon': 'area'}[geom.most_common(1)[0][0]]
+        meta = {
+            'id': lid, 'theme': cfg['theme'], 'name': cfg['name'], 'source_name': ' + '.join(COUNT_RE.sub('', f) for f in e['folders']),
+            'kind': kind, 'count': len(feats), 'date': cfg.get('date'), 'note': note, 'credit': cfg['credit'],
+            'osm': cfg['credit'] == OSM,
+            'source_url': e['links'].most_common(1)[0][0] if e['links'] else None,
+        }
+        if common:
+            meta['common'] = common
+        if cfg.get('min_zoom'):
+            meta['min_zoom'] = cfg['min_zoom']
+        if kind == 'point':
+            meta['glyph'] = cfg['glyph']
+            meta['color'] = THEME_COLOUR[cfg['theme']]
+            meta['glyph_color'] = '#0b0b0b' if meta['color'] in DARK_GLYPH else '#ffffff'
+        elif cfg.get('classed'):
+            k = cfg['classed']
+            meta['classed'] = k
+            meta['classes'] = [{'code': c[0], 'label': c[1], 'color': c[2], 'weight': c[3], **({'dash': c[4]} if len(c) > 4 else {})} for c in cfg['classes']]
+            codes = {c[0] for c in cfg['classes']}
+            unknown = {f['properties'].get(k) for f in feats} - codes
+            if unknown:
+                raise BuildError(f'{lid}: classes without a style: {unknown}')
+        else:
+            meta.update({'color': cfg['line'], 'weight': cfg['weight'], 'dash': cfg.get('dash'),
+                         'fill': cfg.get('fill'), 'fill_opacity': cfg.get('fillOpacity', 0.15 if cfg.get('fill') else 0)})
+
+        # One file, or one per province or country when that is too big for every view.
+        def dump(path, fs):
+            os.makedirs(os.path.dirname(path), exist_ok=True)
+            with open(path, 'w', encoding='utf-8') as fh:
+                json.dump({'type': 'FeatureCollection', 'features': [{k: v for k, v in f.items() if k != '_part'} for f in fs]},
+                          fh, ensure_ascii=False, separators=(',', ':'))
+                fh.write('\n')
+            return os.path.getsize(path)
+        single = os.path.join(out, f'{lid}.json')
+        size = dump(single, feats)
+        by_part = collections.OrderedDict()
+        for f in feats:
+            by_part.setdefault(f['_part'], []).append(f)
+        if size > SPLIT_BYTES and len(by_part) > 1:
+            os.remove(single)
+            meta['parts'] = []
+            total = 0
+            for p, fs in sorted(by_part.items(), key=lambda kv: kv[0]):
+                pid = p if set_id == 'sa' else (iso.get(p) or slug(p) or 'other').lower()
+                b = dump(os.path.join(out, lid, f'{pid}.json'), fs)
+                total += b
+                meta['parts'].append({'id': pid, 'name': p, 'count': len(fs), 'bytes': b, 'bbox': bbox_of([f['geometry'] for f in fs])})
+            meta['bytes'] = total
+        else:
+            meta['bytes'] = size
+        meta['bbox'] = bbox_of([f['geometry'] for f in feats])
+        catalogue['layers'].append(meta)
+        stats['features'] += len(feats)
+
+    theme_order = {tid: i for i, (tid, _) in enumerate(S['themes'])}
+    pos = {c['id']: i for i, c in enumerate(order)}
+    catalogue['layers'].sort(key=lambda m: (theme_order[m['theme']], pos[m['id']]))
+    catalogue['themes'] = [{'id': tid, 'name': name, 'layers': [m['id'] for m in catalogue['layers'] if m['theme'] == tid]} for tid, name in S['themes']]
+    if set_id == 'sa':
+        catalogue['parts'] = {code: name for name, code in PROVINCES.items()}
+    catalogue['source_features'] = source_features
+    catalogue['features'] = stats['features']
+    catalogue['dropped_outside'] = dropped
+    catalogue['islands_dropped'] = stats['islands_dropped']
+    catalogue['contacts_removed'] = stats['contacts_removed']
+    catalogue['phones_removed'] = stats['phones_removed']
+    catalogue['placeholders_removed'] = stats['placeholders_removed']
+    with open(os.path.join(out, 'index.json'), 'w', encoding='utf-8') as fh:
+        json.dump(catalogue, fh, ensure_ascii=False, indent=1)
+        fh.write('\n')
+    return catalogue
+
+
+COUNT_RE = re.compile(r'\s*\((?:\d[\d ]*)\)\s*$')
+
+if __name__ == '__main__':
+    if len(sys.argv) < 3 or sys.argv[1] not in SETS:
+        sys.exit(__doc__)
+    set_id = sys.argv[1]
+    try:
+        cat = build(set_id, sys.argv[2], sys.argv[3] if len(sys.argv) > 3 else os.path.join(ROOT, 'data', set_id))
+    except BuildError as e:
+        sys.exit(f'build stopped: {e}')
+    for m in cat['layers']:
+        parts = len(m.get('parts', [])) or 1
+        print(f"{m['theme']:11} {m['id']:22} {m['kind']:5} {m['count']:6} {m['bytes']/1024:9.0f} KB  {parts} file(s)")
+    print('features', cat['features'], 'of', cat['source_features'], '| dropped outside', len(cat['dropped_outside']),
+          '| islands', cat['islands_dropped'], '| contacts removed', cat['contacts_removed'],
+          '| phones removed', cat['phones_removed'], '| placeholders', cat['placeholders_removed'])

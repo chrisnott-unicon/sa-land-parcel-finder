@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import {
   KZN_DATA, LINE_REACH_M, forTheme, pathStyle, roadClass, featureRows, bbox, prepareLayer, distanceToLine, featuresAt, attributionFor,
-} from '../js/kzn-data.js';
+} from '../js/refs-data.js';
 
 const text = (f) => readFileSync(new URL(`../${f}`, import.meta.url), 'utf8');
 const CAT = JSON.parse(text(KZN_DATA.index));

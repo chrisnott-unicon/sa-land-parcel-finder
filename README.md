@@ -89,6 +89,17 @@ It is a static site with no server, no database, no sign-in and no tracking. It 
 - Lines and areas take no clicks, so a click still finds the parcel. The property card then lists the areas at that spot and, per line layer, the nearest line within 250 m; each row opens the feature's attributes.
 - Lines thin out when zoomed out; dark outlines lighten in the dark theme.
 
+**Reference layers for the other eight provinces and the SADC region (Layers tab)**
+- **Eight provinces** (Eastern Cape, Free State, Gauteng, Limpopo, Mpumalanga, North West, Northern Cape, Western Cape): 64 361 features in 26 layers under 8 themes, from the national GIS set compiled on 6 Dec 2026:
+  - boundaries: provinces, districts, local municipalities, 2026 wards, education districts
+  - OpenStreetMap main roads by class and tertiary roads; railways, stations, airfields, ports
+  - major dams (1:500 000), dams of 2 ha and more (1:50 000), protected areas (SAPAD)
+  - Eskom transmission (220–765 kV) and sub-transmission (44–132 kV) lines by voltage, transmission substations, GCCA 2022 grid capacity, power stations, renewable energy EIA applications
+  - schools (DBE masterlist Q2 2025); public health facilities, police stations, post offices, SASSA pay points; mines
+- **SADC region** (16 member states): 40 734 features in 14 layers: member states, provinces and towns; main roads; railways, stations, airports and ports; power stations, large dams and Eskom transmission lines for all of South Africa; mines; public health facilities.
+- Large layers are split by province or country (`data/sa/<layer>/<province>.json`, `data/sadc/<layer>/<iso3>.json`) and load only for the area in view, and more as the map moves. Wards, tertiary roads and the 1:50 000 dams wait for zoom 9.
+- They work as the KZN layers do: lettered points with popups, lines and areas that take no clicks, and the property card listing what is at the spot, in its own section per set. Values every feature of a layer shares (a note, a data date, a citation) are kept once in the catalogue and shown in each popup.
+
 **My map (professional tools)**
 - **Draw:** placemarks, paths, polygons and circles, with a name, notes and a colour each. Click to add points; Enter or a double-click finishes, Backspace undoes, Esc cancels. "Point at centre" places a placemark without a mouse.
 - **Edit:** drag a vertex to move it, drag a midpoint to add one, right-click a vertex to remove it, drag a circle's edge handle to change its radius. Shapes over 500 vertices are not editable.
@@ -153,6 +164,7 @@ The browser calls the CSG ArcGIS REST service directly. The service allows cross
 | Elevations (on request only) | Open-Meteo Elevation API, `https://api.open-meteo.com/v1/elevation`, serving Copernicus DEM GLO-90; up to 100 points a request |
 | Basemaps | OpenStreetMap, Esri World Imagery, OpenTopoMap |
 | Project sites (Tenders tab) | `data/tender_sites/`, built by `tools/tender_sites/build.py` from a bundle of coordinates read from the tender documents. Not refreshed automatically. |
+| Other provinces and SADC layers (Layers tab) | `data/sa/` and `data/sadc/`, built by `tools/sa/build.py` from the 64 province theme KMZ files and the 9 SADC files of the national GIS set compiled on 6 Dec 2026 (sources listed under risks, item 9). Not refreshed automatically. |
 | KwaZulu-Natal layers (Layers tab) | `data/kzn/`, built by `tools/kzn/build.py` from the 10 theme KMZ files of the KZN GIS set (sources: KZN provincial GIS `https://gis.kznpidh.gov.za/hosting/rest/services`, Municipal Demarcation Board, OpenStreetMap railways, OurAirports). Not refreshed automatically. |
 | Procurement (Tenders tab) | `data/procurement/`, built from eTenders, the National Treasury Restricted Suppliers report and Municipal Money. Boundaries come from MDB via geoBoundaries (CC BY 3.0 IGO); towns from GeoNames (CC BY 4.0) and Nominatim (ODbL). See `tools/procurement/README.md`. |
 
@@ -208,27 +220,41 @@ The browser calls the CSG ArcGIS REST service directly. The service allows cross
    - **Currency:** dates differ by layer: roads 2022, bridges 2020, schools Q3 2023, ECD 2021/22, land reform to Oct 2022, MIG register c. 2017–2023 (status and costs as captured then). Road class G is a DoT code whose meaning is not published; streets without a class are not in the road layer.
    - **Cleaning:** 3 of the 39 802 source features lie more than 50 km outside the province and are dropped (a "Tom Tom Head Office" bridge record near Centurion, a "Vaal River Stone Bridge" 58 km out, and an Msunduzi sanitation project plotted in Johannesburg). Records at Matatiele and Cedarville, outside KZN since 2006, are 15–34 km out and stay. 1 397 MIG descriptions are cut at 700 characters.
    - **Size:** 29,0 MB in `data/kzn/` (about 5,5 MB compressed). The largest files are roads (7,1 MB) and wards (4,9 MB); each loads only when its layer is switched on.
-9. **Elevation service.**
+9. **Other provinces and SADC layers.**
+   - **Decision:** kept in full on the same basis as the KZN layers (item 8): public information, corrected or removed if the holder asks.
+   - **Sources and licences:**
+     - stated licences: OpenStreetMap roads, railways, stations, ports and Mozambique health facilities (ODbL: attribution and share-alike on the derived files); WRI Global Power Plant Database v1.3 (CC BY 4.0); OurAirports, Natural Earth and USGS mines (public domain); the World Port Index is a US NGA publication;
+     - no licence stated: the MDB via DFFE, DWS, DFFE SAPAD and REEA, Eskom via the University of Pretoria, Eskom GCCA 2022, the DBE EMIS masterlist, and the police, post office, SASSA and education district layers via Esri South Africa;
+     - to check: the World Bank / ESMAP dams database on energydata.info (the World Bank catalogue lists a similar dataset as CC BY 4.0, not confirmed for this one), and the Maina et al. 2019 facility list (the article in *Scientific Data* is CC BY 4.0; the dataset's own licence not confirmed).
+   - **Coverage gap:** KwaZulu-Natal is not in the national structure. Over KZN the SADC set supplies Eskom transmission lines, power stations, large dams and mines; Eskom sub-transmission lines, substations, GCCA capacity, REEA applications, post offices, SASSA pay points and the 1:50 000 dams have no KZN layer. The Layers tab says so.
+   - **Personal information:**
+     - School telephone numbers lost their leading 0 in the source. The build restores it on landlines (area codes 010–058) and removes 7 575 numbers that read as mobiles or are not landlines, and 5 752 "99" placeholders. School and office landlines stay.
+     - Principal names and e-mail addresses and REEA applicant names were removed before the set was compiled; the build finds no further mobile numbers or e-mail addresses and stops if one is left.
+     - SASSA pay points (1 385) mark where grants are paid, with beneficiary counts; they are public sites, not homes, but the counts show where cash is paid out.
+   - **Currency:** health facilities 2019 (check status), power stations 2021 (later REIPPPP plants missing), GCCA 2022 (field names as published), schools Q2 2025, OSM 3 Dec 2026. REEA polygons are application sites, not built plants.
+   - **Cleaning:** 120 islands in the 1:500 000 dam layer are dropped so they are not drawn as water. Dams in the 1:50 000 layer whose "name" is a DWS feature number get no name; the number stays as "DWS no". One SADC health facility plotted 1 565 km from any member state is dropped. Province features are checked against 50 km outside their province, SADC features against 300 km outside the member states (the Seychelles outer islands lie beyond the Natural Earth outline). Lines and areas are simplified to about 2 m (provinces) and 10 m (SADC).
+   - **Size:** 66,3 MB in `data/sa/` and 24,2 MB in `data/sadc/` (about 14,5 MB and 4,3 MB compressed), in 247 files. The largest are the Eastern Cape wards (5,2 MB) and the DR Congo health facilities (4,1 MB). A visitor downloads only the layers switched on, for the provinces or countries in view. The whole site stays well under GitHub Pages' 1 GB limit.
+10. **Elevation service.**
    - Open-Meteo's free API is for non-commercial use, with attribution, and has daily limits ([terms](https://open-meteo.com/en/terms)). Bheka is free and carries no advertising, so it qualifies today. Advertising, paid features or heavy traffic would need Open-Meteo's paid plan or a self-hosted DEM.
    - GLO-90 is a 90 m surface model: it smooths cuttings, embankments and small valleys and includes tree and building heights in places. The Data page says it is for planning only.
-10. **Search visibility.**
+11. **Search visibility.**
     - Nothing is indexed while the repository is private.
     - On a GitHub project site (`<account>.github.io/sa-land-parcel-finder/`), `robots.txt` sits below the host root, where crawlers do not read it. The sitemap still works once submitted in Google Search Console. A custom domain (for example `bheka.co.za`, availability not checked) puts `robots.txt` at the root and builds the brand.
     - Google no longer shows the sitelinks search box (Nov 2024) and limits FAQ rich results to government and health sites, so neither is used.
     - Verifying the site in Google Search Console and Bing Webmaster Tools, and submitting `sitemap.xml`, are owner steps.
     - Municipality and ward pages are built from the same data as the map and change when it is refreshed; facts on them are only as current as the data date shown.
-11. **Name.** "Bheka" was checked against SA map and property services by web search on 6 Dec 2026 and no conflict was found. The CIPC trade mark register was not searched.
-12. **Contours from SRTM.**
+12. **Name.** "Bheka" was checked against SA map and property services by web search on 6 Dec 2026 and no conflict was found. The CIPC trade mark register was not searched.
+13. **Contours from SRTM.**
     - SRTM was flown in February 2000 on a grid of about 30 m. Its heights have errors of several metres, more on steep slopes, follow tree and roof tops in places, and miss everything built since 2000. 1 m and 2 m contours from it look precise and are not: they show the shape of the ground, not its levels. The pane, the Data page and the guide say so, and the DXF's INFO lines say "indicative only, not survey".
     - Heights are on the EGM96 geoid, close to but not tied to the SA Land Levelling Datum.
     - Terrain Tiles are open data on AWS with no stated request limit, paid for by AWS's open data programme. A popular site should still not lean on it without limits; the 40-tile cap keeps one project under about 4 MB.
-13. **Bulk parcel export.** A project can export up to 2 000 parcel boundaries at once. That is heavier use of the CSG service, and of data without an open licence (risk 1), than looking up one property. Lower `MAX_PARCELS` in `js/project-data.js`, or drop the parcel export, if DLRRD objects.
-14. **App stores.** Installing from the browser needs no store. Listing in the stores is optional and is an owner decision:
+14. **Bulk parcel export.** A project can export up to 2 000 parcel boundaries at once. That is heavier use of the CSG service, and of data without an open licence (risk 1), than looking up one property. Lower `MAX_PARCELS` in `js/project-data.js`, or drop the parcel export, if DLRRD objects.
+15. **App stores.** Installing from the browser needs no store. Listing in the stores is optional and is an owner decision:
     - **Microsoft Store:** package with PWABuilder (pwabuilder.com). Individual developer registration has been free since September 2025.
     - **Google Play:** a Trusted Web Activity built with PWABuilder or Bubblewrap. Needs a Play developer account (US$25 once) and `/.well-known/assetlinks.json` at the root of the domain, which a GitHub project site (`<account>.github.io/sa-land-parcel-finder/`) cannot serve. A custom domain is needed first.
     - **Apple App Store:** a wrapped web app needs an Apple Developer account (US$99 a year) and may be rejected under App Review Guideline 4.2 (minimum functionality) if it adds nothing to the website. Add to Home Screen gives iPhone and iPad users the app without the store.
     - **Mac:** Safari's *Add to Dock* (macOS Sonoma 14+) makes a real app in the user's own Applications folder; no Mac App Store listing is needed.
-15. **No warranty.** The Disclaimer page says so. Do not let users rely on it for transfers, building plans or boundary disputes. They should use a land surveyor and the SG diagram for those.
+16. **No warranty.** The Disclaimer page says so. Do not let users rely on it for transfers, building plans or boundary disputes. They should use a land surveyor and the SG diagram for those.
 
 ## Go live on GitHub Pages
 
@@ -245,7 +271,7 @@ The site will then be at `https://<account>.github.io/sa-land-parcel-finder/`.
 - After the first deploy, add the site to Google Search Console and Bing Webmaster Tools and submit `<site>/sitemap.xml`.
 
 **Custom domain**
-- Add it under Settings → Pages. Recommended for search: see risk 10.
+- Add it under Settings → Pages. Recommended for search: see risk 11.
 - No code change is needed, because all paths are relative.
 
 **Content Security Policy**
@@ -264,7 +290,7 @@ Then open http://127.0.0.1:8080/.
 npm test
 ```
 
-Unit tests cover the items below. They also check the published procurement files (totals to the cent, municipal codes, no ID numbers) and the project-site files (counts reconcile, every point in a South African municipality, no links, e-mail addresses, names or phone numbers), and the KwaZulu-Natal layers (counts reconcile with the source, no mobile numbers or e-mail addresses, every feature in the province, styles, and what the property card finds at a Durban point).
+Unit tests cover the items below. They also check the published procurement files (totals to the cent, municipal codes, no ID numbers) and the project-site files (counts reconcile, every point in a South African municipality, no links, e-mail addresses, names or phone numbers), the KwaZulu-Natal layers (counts reconcile with the source, no mobile numbers or e-mail addresses, every feature in the province, styles, and what the property card finds at a Durban point), and the other provinces and SADC layers (counts reconcile with the source files and across parts, no mobile numbers or e-mail addresses, school landlines well formed, every feature inside its part and province, only the parts in view load, and what the card finds in Johannesburg).
 - projection against trig beacons, areas, directions and formatting
 - the search parser and SQL escaping
 - parcel descriptions and exports
@@ -300,6 +326,14 @@ python3 tools/kzn/build.py "<folder with the 10 KZN GIS .kmz files>"
 python3 -m unittest discover -s tools/kzn
 ```
 
+To rebuild the other provinces and SADC layers (needs shapely):
+
+```bash
+python3 tools/sa/build.py sa "<folder with the 64 province .kmz files>"
+python3 tools/sa/build.py sadc "<folder with the 9 SADC .kmz files>"
+python3 -m unittest discover -s tools/sa
+```
+
 ## Procurement data refresh
 
 `.github/workflows/refresh-procurement.yml` keeps `data/procurement/` current. Details are in `tools/procurement/README.md`.
@@ -323,6 +357,7 @@ python3 -m unittest discover -s tools/kzn
 - **Procurement and municipal data:** National Treasury. The eTenders site states no licence; its OCDS feed is published under the PDDL 1.0. Boundaries CC BY 3.0 IGO, GeoNames CC BY 4.0, OpenStreetMap ODbL.
 - **Project sites:** coordinates as published in public-sector tender documents; the documents state no licence.
 - **KwaZulu-Natal layers:** KZN provincial GIS and Municipal Demarcation Board (no licence stated); railways © OpenStreetMap contributors (ODbL); airfields OurAirports (public domain).
+- **Other provinces and SADC layers:** as listed under risks, item 9; OpenStreetMap-derived files © OpenStreetMap contributors (ODbL); WRI power stations CC BY 4.0.
 - **Build tools (not part of the site):** shapely (BSD-3-Clause), and poppler's `pdftotext` (GPL), which the workflow installs and runs as a separate program.
 - **Cadastral data:** © Chief Surveyor-General, DLRRD. It is not covered by this licence.
 - **Map tiles:** © their respective providers.

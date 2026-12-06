@@ -483,6 +483,14 @@ const en = {
   kznDistance: '{d} m away',
   kznAsAt: 'Data: {date}',
   kznSource: 'Source service',
+  saTitle: 'Reference layers for the other eight provinces',
+  saIntro: '{n} features in {layers} layers for the Eastern Cape, Free State, Gauteng, Limpopo, Mpumalanga, North West, Northern Cape and Western Cape. Layers load by province for the area in view.',
+  saGap: 'KwaZulu-Natal has its own set above, and these layers stop at its border. For KwaZulu-Natal, Eskom transmission lines, power stations, large dams and mines are in the SADC set; Eskom sub-transmission lines, substations, grid capacity, renewable energy applications, post offices, SASSA pay points and the 1:50 000 dams have no KwaZulu-Natal source here.',
+  saHere: 'Provincial layers here',
+  sadcTitle: 'SADC region reference layers',
+  sadcIntro: '{n} features in {layers} layers for the 16 SADC member states. Large layers load by country for the area in view.',
+  sadcHere: 'SADC layers here',
+  refZoomIn: 'Zoom in to load',
 };
 
 const af = {
@@ -896,6 +904,28 @@ const af = {
   kznTheme_health: 'Gesondheid, veiligheid en justisie',
   kznTheme_property: 'Staatseiendom en MIG-projekte',
   kznTheme_agriculture: 'Landbou en grondhervorming',
+  saTitle: 'Verwysingslae vir die ander agt provinsies',
+  saIntro: '{n} kenmerke in {layers} lae vir die Oos-Kaap, Vrystaat, Gauteng, Limpopo, Mpumalanga, Noordwes, Noord-Kaap en Wes-Kaap. Lae laai per provinsie vir die gebied in sig.',
+  saGap: 'KwaZulu-Natal het sy eie stel hierbo, en hierdie lae hou by sy grens op. Vir KwaZulu-Natal is Eskom-transmissielyne, kragstasies, groot damme en myne in die SAOG-stel; Eskom se subtransmissielyne, substasies, netwerkkapasiteit, aansoeke vir hernubare energie, poskantore, SASSA-betaalpunte en die 1:50 000-damme het hier geen KwaZulu-Natalse bron nie.',
+  saHere: 'Provinsiale lae hier',
+  sadcTitle: 'SAOG-streek: verwysingslae',
+  sadcIntro: '{n} kenmerke in {layers} lae vir die 16 SAOG-lidstate. Groot lae laai per land vir die gebied in sig.',
+  sadcHere: 'SAOG-lae hier',
+  refZoomIn: 'Zoem in om te laai',
+  saTheme_boundaries: 'Grense',
+  saTheme_roads: 'Paaie',
+  saTheme_transport: 'Spoor, lughawens en hawens',
+  saTheme_water: 'Water en omgewing',
+  saTheme_energy: 'Elektrisiteit en energie',
+  saTheme_education: 'Skole',
+  saTheme_health: 'Gesondheid, veiligheid en dienste',
+  saTheme_mining: 'Mynbou',
+  sadcTheme_boundaries: 'Grense en dorpe',
+  sadcTheme_roads: 'Paaie',
+  sadcTheme_transport: 'Spoor, lughawens en hawens',
+  sadcTheme_energy: 'Energie en damme',
+  sadcTheme_mining: 'Mynbou',
+  sadcTheme_health: 'Gesondheid',
 };
 
 const zu = {

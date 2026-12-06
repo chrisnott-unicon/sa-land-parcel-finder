@@ -1,0 +1,177 @@
+// Reference layer sets (KwaZulu-Natal, the other eight provinces, the SADC region):
+// where their files are, styles, popup rows, which parts of a layer the view needs,
+// and the geometry tests that tell the property card which areas and lines are at a point.
+// Pure functions only, so they can be tested without a browser.
+
+import { pointInGeometry } from './procurement-data.js';
+
+/**
+ * The sets, in the order the Layers tab shows them. A layer is one file, or, when
+ * its catalogue entry lists parts (one per province or country), one file per part.
+ */
+export const REF_SETS = [
+  { id: 'kzn', dir: 'data/kzn', settingsKey: 'kzn.on' },
+  { id: 'sa', dir: 'data/sa', settingsKey: 'sa.on' },
+  { id: 'sadc', dir: 'data/sadc', settingsKey: 'sadc.on' },
+];
+export const refSet = (id) => REF_SETS.find((s) => s.id === id);
+export const indexUrl = (set) => `${set.dir}/index.json`;
+export const partUrl = (set, layer, part = null) => (part ? `${set.dir}/${layer.id}/${part.id}.json` : `${set.dir}/${layer.id}.json`);
+
+// Kept for the SEO page builder and the KZN tests.
+export const KZN_DATA = {
+  index: indexUrl(REF_SETS[0]),
+  layer: (id) => partUrl(REF_SETS[0], { id }),
+};
+
+/** Do two [west, south, east, north] boxes overlap? */
+export const boxesMeet = (a, b) => a[0] <= b[2] && b[0] <= a[2] && a[1] <= b[3] && b[1] <= a[3];
+
+/**
+ * The parts of a layer to load for a view: none below the layer's minimum zoom,
+ * the single file of an unsplit layer, or the parts whose bounds meet the view.
+ */
+export function partsFor(layer, view, zoom) {
+  if (layer.min_zoom && zoom < layer.min_zoom) return [];
+  if (!layer.parts) return [null];
+  return layer.parts.filter((p) => boxesMeet(p.bbox, view));
+}
+
+/** The view's [west, south, east, north], widened by `pad` of its size on each side. */
+export function padView([w, s, e, n], pad = 0.25) {
+  const dx = (e - w) * pad; const dy = (n - s) * pad;
+  return [w - dx, s - dy, e + dx, n + dy];
+}
+
+// Lines nearer than this to the point are listed in the property card.
+export const LINE_REACH_M = 250;
+
+// Dark outlines would vanish on the dark map, so they lighten there.
+const ON_DARK = { '#191919': '#ececec', '#3d2a8c': '#b9a8ff', '#56625c': '#b5beb9', '#3a3a3a': '#d0d0d0', '#8b0a1f': '#ff7a8f', '#08519c': '#6fb1f2' };
+export const forTheme = (colour, dark) => (dark && ON_DARK[colour]) || colour;
+
+export const roadClass = (layer, code) => layer.classes.find((c) => c.code === code) || layer.classes.at(-1);
+// KZN road class G is a DoT code whose meaning is not published; it is drawn dashed.
+const classDash = (c) => c.dash || (c.code === 'G' ? '4 3' : null);
+export const classDashed = (c) => !!classDash(c);
+
+/** "N – National" for a coded class; the label alone when it already holds the code ("400 kV", "Motorway"). */
+export function classLabel(c) {
+  const code = c.code.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  return new RegExp(`(^|\\W)${code}(\\W|$)`).test(c.label) ? c.label : `${c.code} – ${c.label}`;
+}
+
+/** Leaflet path style for a line or area feature. */
+export function pathStyle(layer, props, dark = false) {
+  if (layer.classed) {
+    const c = roadClass(layer, props[layer.classed]);
+    return { color: forTheme(c.color, dark), weight: c.weight, opacity: 0.95, dashArray: classDash(c) };
+  }
+  return {
+    color: forTheme(layer.color, dark), weight: layer.weight, opacity: 0.95, dashArray: layer.dash || null,
+    fill: !!layer.fill, fillColor: layer.fill || null, fillOpacity: layer.fill ? layer.fill_opacity : 0,
+  };
+}
+
+/**
+ * Popup rows: every attribute but the name, with classes spelt out, then the
+ * values every feature of the layer shares (kept once in the catalogue).
+ */
+export function featureRows(layer, props) {
+  const own = Object.entries(props).filter(([k]) => k !== 'name').map(([k, v]) => {
+    if (layer.classed && k === layer.classed) return [k, classLabel(roadClass(layer, v))];
+    return [k, String(v)];
+  });
+  return [...own, ...Object.entries(layer.common || {}).filter(([k]) => !(k in props))];
+}
+
+const eachCoord = (c, fn) => (typeof c[0] === 'number' ? fn(c) : c.forEach((x) => eachCoord(x, fn)));
+
+/** [west, south, east, north] of a GeoJSON geometry. */
+export function bbox(g) {
+  const b = [Infinity, Infinity, -Infinity, -Infinity];
+  eachCoord(g.coordinates, ([x, y]) => {
+    if (x < b[0]) b[0] = x;
+    if (y < b[1]) b[1] = y;
+    if (x > b[2]) b[2] = x;
+    if (y > b[3]) b[3] = y;
+  });
+  return b;
+}
+
+/** Features with their bounding boxes, ready for featuresAt. */
+export const prepareLayer = (fc) => fc.features.map((f) => ({ ...f, bbox: bbox(f.geometry) }));
+
+const M_PER_DEG = 111320;
+
+/**
+ * Metres from a point to a LineString or MultiLineString, on a flat local
+ * approximation: well under 1 % out at the few hundred metres it is used for.
+ */
+export function distanceToLine(lon, lat, g) {
+  const kx = M_PER_DEG * Math.cos((lat * Math.PI) / 180);
+  const ky = M_PER_DEG;
+  const parts = g.type === 'LineString' ? [g.coordinates] : g.coordinates;
+  let best = Infinity;
+  for (const line of parts) {
+    for (let i = 1; i < line.length; i++) {
+      const ax = (line[i - 1][0] - lon) * kx; const ay = (line[i - 1][1] - lat) * ky;
+      const bx = (line[i][0] - lon) * kx; const by = (line[i][1] - lat) * ky;
+      const dx = bx - ax; const dy = by - ay;
+      const len2 = dx * dx + dy * dy;
+      const tt = len2 ? Math.max(0, Math.min(1, -(ax * dx + ay * dy) / len2)) : 0;
+      const px = ax + tt * dx; const py = ay + tt * dy;
+      const d = Math.sqrt(px * px + py * py);
+      if (d < best) best = d;
+    }
+  }
+  return best;
+}
+
+/**
+ * What the loaded line and area layers say about a point: every area that holds
+ * it, and per line layer the nearest line within LINE_REACH_M.
+ * `layers` is [{ meta, features }] in catalogue order; returns [{ layer, feature, distance? }].
+ */
+export function featuresAt(lon, lat, layers) {
+  const out = [];
+  const padLat = LINE_REACH_M / M_PER_DEG;
+  const padLon = padLat / Math.cos((lat * Math.PI) / 180);
+  for (const { meta, features } of layers) {
+    if (meta.kind === 'area') {
+      for (const f of features) {
+        const [w, s, e, n] = f.bbox;
+        if (lon >= w && lon <= e && lat >= s && lat <= n && pointInGeometry(lon, lat, f.geometry)) out.push({ layer: meta, feature: f });
+      }
+    } else if (meta.kind === 'line') {
+      let best = null;
+      for (const f of features) {
+        const [w, s, e, n] = f.bbox;
+        if (lon < w - padLon || lon > e + padLon || lat < s - padLat || lat > n + padLat) continue;
+        const d = distanceToLine(lon, lat, f.geometry);
+        if (d <= LINE_REACH_M && (!best || d < best.distance)) best = { layer: meta, feature: f, distance: d };
+      }
+      if (best) out.push(best);
+    }
+  }
+  return out;
+}
+
+const OSM_LINK = '© <a href="https://www.openstreetmap.org/copyright" rel="noopener">OpenStreetMap</a> contributors (ODbL)';
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+/**
+ * Attribution for a layer. KZN layers name the provincial service, plus OpenStreetMap or
+ * OurAirports where the data came from there; the national and SADC layers carry their
+ * source's credit, with OpenStreetMap linked.
+ */
+export function attributionFor(layer, set = REF_SETS[0]) {
+  if (set.id === 'kzn') {
+    const base = 'KZN layers: <a href="https://gis.kznpidh.gov.za/hosting/rest/services" rel="noopener">KZN provincial GIS</a>, Municipal Demarcation Board';
+    if (layer.id === 'railway') return `${base}; railways ${OSM_LINK}`;
+    if (layer.id === 'airfields') return `${base}; airfields from OurAirports`;
+    return base;
+  }
+  // The credit alone, so layers from one source share one entry in the attribution line.
+  return layer.osm ? OSM_LINK : esc(layer.credit || '');
+}

@@ -1,0 +1,1758 @@
+{
+ "set": "sadc",
+ "title": "SADC region",
+ "built": "2026-12-06",
+ "source_note": "SADC regional GIS set compiled 6 Dec 2026 for the 16 member states",
+ "themes": [
+  {
+   "id": "boundaries",
+   "name": "Boundaries and towns",
+   "layers": [
+    "states",
+    "regions",
+    "towns"
+   ]
+  },
+  {
+   "id": "roads",
+   "name": "Roads",
+   "layers": [
+    "main-roads"
+   ]
+  },
+  {
+   "id": "transport",
+   "name": "Rail, airports and ports",
+   "layers": [
+    "railway",
+    "stations",
+    "airfields",
+    "ports"
+   ]
+  },
+  {
+   "id": "energy",
+   "name": "Energy and dams",
+   "layers": [
+    "power-stations",
+    "dams",
+    "mts-lines"
+   ]
+  },
+  {
+   "id": "mining",
+   "name": "Mining",
+   "layers": [
+    "mines"
+   ]
+  },
+  {
+   "id": "health",
+   "name": "Health",
+   "layers": [
+    "health",
+    "health-moz"
+   ]
+  }
+ ],
+ "layers": [
+  {
+   "id": "states",
+   "theme": "boundaries",
+   "name": "Member states",
+   "source_name": "SADC member states",
+   "kind": "area",
+   "count": 16,
+   "date": "Natural Earth",
+   "note": null,
+   "credit": "Natural Earth (public domain)",
+   "osm": false,
+   "source_url": "https://www.naturalearthdata.com/downloads/10m-cultural-vectors/",
+   "common": {
+    "Population year": "2019"
+   },
+   "color": "#191919",
+   "weight": 2.5,
+   "dash": null,
+   "fill": null,
+   "fill_opacity": 0,
+   "bytes": 247627,
+   "bbox": [
+    11.6694,
+    -46.9657,
+    63.4939,
+    5.3753
+   ]
+  },
+  {
+   "id": "regions",
+   "theme": "boundaries",
+   "name": "Provinces and regions",
+   "source_name": "Provinces and regions (admin level 1)",
+   "kind": "area",
+   "count": 236,
+   "date": "Natural Earth",
+   "note": "Natural Earth 10m; check against national gazettes for current names",
+   "credit": "Natural Earth (public domain)",
+   "osm": false,
+   "source_url": "https://www.naturalearthdata.com/downloads/10m-cultural-vectors/",
+   "color": "#6a4ce2",
+   "weight": 1.2,
+   "dash": null,
+   "fill": null,
+   "fill_opacity": 0,
+   "parts": [
+    {
+     "id": "ago",
+     "name": "Angola",
+     "count": 18,
+     "bytes": 88173,
+     "bbox": [
+      11.6694,
+      -18.0314,
+      24.0617,
+      -4.3912
+     ]
+    },
+    {
+     "id": "bwa",
+     "name": "Botswana",
+     "count": 15,
+     "bytes": 23087,
+     "bbox": [
+      19.9783,
+      -26.8918,
+      29.3501,
+      -17.7818
+     ]
+    },
+    {
+     "id": "com",
+     "name": "Comoros",
+     "count": 3,
+     "bytes": 1979,
+     "bbox": [
+      43.2132,
+      -12.3803,
+      44.5291,
+      -11.3613
+     ]
+    },
+    {
+     "id": "cod",
+     "name": "DR Congo",
+     "count": 11,
+     "bytes": 99034,
+     "bbox": [
+      12.2105,
+      -13.4583,
+      31.2804,
+      5.3753
+     ]
+    },
+    {
+     "id": "swz",
+     "name": "Eswatini",
+     "count": 4,
+     "bytes": 6431,
+     "bbox": [
+      30.7829,
+      -27.3163,
+      32.1174,
+      -25.736
+     ]
+    },
+    {
+     "id": "lso",
+     "name": "Lesotho",
+     "count": 10,
+     "bytes": 21973,
+     "bbox": [
+      27.0022,
+      -30.6588,
+      29.4359,
+      -28.5708
+     ]
+    },
+    {
+     "id": "mdg",
+     "name": "Madagascar",
+     "count": 22,
+     "bytes": 77080,
+     "bbox": [
+      43.2229,
+      -25.5986,
+      50.5039,
+      -11.9436
+     ]
+    },
+    {
+     "id": "mwi",
+     "name": "Malawi",
+     "count": 28,
+     "bytes": 40871,
+     "bbox": [
+      32.6633,
+      -17.1353,
+      35.9043,
+      -9.3812
+     ]
+    },
+    {
+     "id": "mus",
+     "name": "Mauritius",
+     "count": 16,
+     "bytes": 8167,
+     "bbox": [
+      56.5242,
+      -20.5174,
+      63.4939,
+      -10.3239
+     ]
+    },
+    {
+     "id": "moz",
+     "name": "Mozambique",
+     "count": 11,
+     "bytes": 69352,
+     "bbox": [
+      30.2145,
+      -26.8603,
+      40.848,
+      -10.469
+     ]
+    },
+    {
+     "id": "nam",
+     "name": "Namibia",
+     "count": 13,
+     "bytes": 48081,
+     "bbox": [
+      11.7176,
+      -28.9594,
+      25.2598,
+      -16.9511
+     ]
+    },
+    {
+     "id": "syc",
+     "name": "Seychelles",
+     "count": 26,
+     "bytes": 10963,
+     "bbox": [
+      46.2074,
+      -9.7555,
+      56.2874,
+      -3.7911
+     ]
+    },
+    {
+     "id": "zaf",
+     "name": "South Africa",
+     "count": 9,
+     "bytes": 84739,
+     "bbox": [
+      16.47,
+      -46.9657,
+      37.9778,
+      -22.1264
+     ]
+    },
+    {
+     "id": "tza",
+     "name": "Tanzania",
+     "count": 30,
+     "bytes": 85017,
+     "bbox": [
+      29.321,
+      -11.7313,
+      40.4494,
+      -0.9858
+     ]
+    },
+    {
+     "id": "zmb",
+     "name": "Zambia",
+     "count": 10,
+     "bytes": 65460,
+     "bbox": [
+      21.9799,
+      -18.0692,
+      33.6742,
+      -8.1941
+     ]
+    },
+    {
+     "id": "zwe",
+     "name": "Zimbabwe",
+     "count": 10,
+     "bytes": 54272,
+     "bbox": [
+      25.2194,
+      -22.3973,
+      33.0428,
+      -15.6148
+     ]
+    }
+   ],
+   "bytes": 784679,
+   "bbox": [
+    11.6694,
+    -46.9657,
+    63.4939,
+    5.3753
+   ]
+  },
+  {
+   "id": "towns",
+   "theme": "boundaries",
+   "name": "Cities and towns",
+   "source_name": "Cities and towns",
+   "kind": "point",
+   "count": 470,
+   "date": "Natural Earth",
+   "note": null,
+   "credit": "Natural Earth (public domain)",
+   "osm": false,
+   "source_url": "https://www.naturalearthdata.com/downloads/10m-cultural-vectors/",
+   "glyph": "•",
+   "color": "#3d2a8c",
+   "glyph_color": "#ffffff",
+   "bytes": 114081,
+   "bbox": [
+    11.86,
+    -34.5295,
+    57.5166,
+    4.3303
+   ]
+  },
+  {
+   "id": "main-roads",
+   "theme": "roads",
+   "name": "Main roads",
+   "source_name": "Main roads - OSM (ZA: motorway and trunk only; others to secondary)",
+   "kind": "line",
+   "count": 3296,
+   "date": "OSM, 3 Dec 2026",
+   "note": "(c) OpenStreetMap contributors, ODbL. HOT export of 3 Dec 2026. South Africa: motorways and trunk roads only; the province layers have the rest",
+   "credit": "© OpenStreetMap contributors (ODbL)",
+   "osm": true,
+   "source_url": "https://data.humdata.org/organization/hot",
+   "classed": "Class",
+   "classes": [
+    {
+     "code": "Motorway",
+     "label": "Motorway",
+     "color": "#d7263d",
+     "weight": 4
+    },
+    {
+     "code": "Trunk (national)",
+     "label": "Trunk (national)",
+     "color": "#f47230",
+     "weight": 3.4
+    },
+    {
+     "code": "Primary (main)",
+     "label": "Primary (main)",
+     "color": "#f2a600",
+     "weight": 2.6
+    },
+    {
+     "code": "Secondary",
+     "label": "Secondary",
+     "color": "#8a8a8a",
+     "weight": 1.8
+    }
+   ],
+   "parts": [
+    {
+     "id": "ago",
+     "name": "Angola",
+     "count": 553,
+     "bytes": 859911,
+     "bbox": [
+      11.7918,
+      -18.0949,
+      24.0962,
+      -4.452
+     ]
+    },
+    {
+     "id": "bwa",
+     "name": "Botswana",
+     "count": 81,
+     "bytes": 270641,
+     "bbox": [
+      18.9955,
+      -26.9381,
+      29.1789,
+      -17.7849
+     ]
+    },
+    {
+     "id": "com",
+     "name": "Comoros",
+     "count": 34,
+     "bytes": 27952,
+     "bbox": [
+      43.2399,
+      -12.1685,
+      44.4304,
+      -11.3719
+     ]
+    },
+    {
+     "id": "cod",
+     "name": "DR Congo",
+     "count": 415,
+     "bytes": 1924732,
+     "bbox": [
+      12.2511,
+      -13.5547,
+      31.2834,
+      5.4091
+     ]
+    },
+    {
+     "id": "swz",
+     "name": "Eswatini",
+     "count": 31,
+     "bytes": 114850,
+     "bbox": [
+      30.7713,
+      -27.3453,
+      32.1434,
+      -25.7263
+     ]
+    },
+    {
+     "id": "lso",
+     "name": "Lesotho",
+     "count": 70,
+     "bytes": 221280,
+     "bbox": [
+      27.0615,
+      -30.6802,
+      29.3273,
+      -28.5762
+     ]
+    },
+    {
+     "id": "mdg",
+     "name": "Madagascar",
+     "count": 185,
+     "bytes": 473665,
+     "bbox": [
+      43.6666,
+      -25.3202,
+      50.279,
+      -12.2761
+     ]
+    },
+    {
+     "id": "mwi",
+     "name": "Malawi",
+     "count": 79,
+     "bytes": 302357,
+     "bbox": [
+      32.7622,
+      -17.1338,
+      35.8712,
+      -9.4497
+     ]
+    },
+    {
+     "id": "mus",
+     "name": "Mauritius",
+     "count": 446,
+     "bytes": 250627,
+     "bbox": [
+      57.3091,
+      -20.5205,
+      63.4955,
+      -19.6794
+     ]
+    },
+    {
+     "id": "moz",
+     "name": "Mozambique",
+     "count": 199,
+     "bytes": 595719,
+     "bbox": [
+      30.1926,
+      -27.0726,
+      40.7435,
+      -10.4637
+     ]
+    },
+    {
+     "id": "nam",
+     "name": "Namibia",
+     "count": 204,
+     "bytes": 742812,
+     "bbox": [
+      11.7918,
+      -29.1253,
+      25.2684,
+      -16.7454
+     ]
+    },
+    {
+     "id": "syc",
+     "name": "Seychelles",
+     "count": 39,
+     "bytes": 26805,
+     "bbox": [
+      55.4007,
+      -4.7814,
+      55.7651,
+      -4.2983
+     ]
+    },
+    {
+     "id": "zaf",
+     "name": "South Africa",
+     "count": 189,
+     "bytes": 799975,
+     "bbox": [
+      17.6166,
+      -34.236,
+      32.8332,
+      -22.2134
+     ]
+    },
+    {
+     "id": "tza",
+     "name": "Tanzania",
+     "count": 366,
+     "bytes": 1108616,
+     "bbox": [
+      29.6294,
+      -11.7744,
+      40.5088,
+      -0.8086
+     ]
+    },
+    {
+     "id": "zmb",
+     "name": "Zambia",
+     "count": 181,
+     "bytes": 313455,
+     "bbox": [
+      22.651,
+      -17.9294,
+      33.7102,
+      -8.5145
+     ]
+    },
+    {
+     "id": "zwe",
+     "name": "Zimbabwe",
+     "count": 224,
+     "bytes": 535719,
+     "bbox": [
+      25.2125,
+      -22.4015,
+      33.0115,
+      -15.5838
+     ]
+    }
+   ],
+   "bytes": 8569116,
+   "bbox": [
+    11.7918,
+    -34.236,
+    63.4955,
+    5.4091
+   ]
+  },
+  {
+   "id": "railway",
+   "theme": "transport",
+   "name": "Railway lines",
+   "source_name": "Railway lines - OSM",
+   "kind": "line",
+   "count": 192,
+   "date": "OSM, 3 Dec 2026",
+   "note": "(c) OpenStreetMap contributors, ODbL. HOT export of 3 Dec 2026",
+   "credit": "© OpenStreetMap contributors (ODbL)",
+   "osm": true,
+   "source_url": "https://data.humdata.org/organization/hot",
+   "color": "#3a3a3a",
+   "weight": 2,
+   "dash": "7 4",
+   "fill": null,
+   "fill_opacity": 0,
+   "parts": [
+    {
+     "id": "ago",
+     "name": "Angola",
+     "count": 9,
+     "bytes": 169523,
+     "bbox": [
+      12.1392,
+      -17.6799,
+      22.3359,
+      -5.8287
+     ]
+    },
+    {
+     "id": "bwa",
+     "name": "Botswana",
+     "count": 2,
+     "bytes": 58659,
+     "bbox": [
+      25.262,
+      -25.8656,
+      28.2607,
+      -17.785
+     ]
+    },
+    {
+     "id": "cod",
+     "name": "DR Congo",
+     "count": 7,
+     "bytes": 294321,
+     "bbox": [
+      13.4321,
+      -12.957,
+      29.2029,
+      2.7768
+     ]
+    },
+    {
+     "id": "swz",
+     "name": "Eswatini",
+     "count": 1,
+     "bytes": 31696,
+     "bbox": [
+      31.0749,
+      -27.3325,
+      32.1603,
+      -25.9005
+     ]
+    },
+    {
+     "id": "lso",
+     "name": "Lesotho",
+     "count": 2,
+     "bytes": 3502,
+     "bbox": [
+      27.423,
+      -29.3072,
+      27.4833,
+      -29.2814
+     ]
+    },
+    {
+     "id": "mdg",
+     "name": "Madagascar",
+     "count": 17,
+     "bytes": 86862,
+     "bbox": [
+      47.0357,
+      -22.1438,
+      49.4282,
+      -17.7609
+     ]
+    },
+    {
+     "id": "mwi",
+     "name": "Malawi",
+     "count": 3,
+     "bytes": 67062,
+     "bbox": [
+      32.6372,
+      -17.1763,
+      35.9138,
+      -13.6684
+     ]
+    },
+    {
+     "id": "moz",
+     "name": "Mozambique",
+     "count": 13,
+     "bytes": 155275,
+     "bbox": [
+      31.6099,
+      -26.4408,
+      40.6732,
+      -13.3038
+     ]
+    },
+    {
+     "id": "nam",
+     "name": "Namibia",
+     "count": 5,
+     "bytes": 123807,
+     "bbox": [
+      14.4818,
+      -28.1475,
+      25.2699,
+      -17.3921
+     ]
+    },
+    {
+     "id": "zaf",
+     "name": "South Africa",
+     "count": 77,
+     "bytes": 2935773,
+     "bbox": [
+      17.941,
+      -34.5275,
+      32.3122,
+      -22.1958
+     ]
+    },
+    {
+     "id": "tza",
+     "name": "Tanzania",
+     "count": 50,
+     "bytes": 217354,
+     "bbox": [
+      29.6224,
+      -9.3241,
+      39.2969,
+      -2.522
+     ]
+    },
+    {
+     "id": "zmb",
+     "name": "Zambia",
+     "count": 4,
+     "bytes": 147218,
+     "bbox": [
+      25.1702,
+      -17.9297,
+      32.8904,
+      -9.2064
+     ]
+    },
+    {
+     "id": "zwe",
+     "name": "Zimbabwe",
+     "count": 2,
+     "bytes": 382202,
+     "bbox": [
+      25.262,
+      -22.3103,
+      32.7572,
+      -17.266
+     ]
+    }
+   ],
+   "bytes": 4673254,
+   "bbox": [
+    12.1392,
+    -34.5275,
+    49.4282,
+    2.7768
+   ]
+  },
+  {
+   "id": "stations",
+   "theme": "transport",
+   "name": "Railway stations (outside South Africa)",
+   "source_name": "Railway stations - OSM (excl. South Africa)",
+   "kind": "point",
+   "count": 1093,
+   "date": "OSM, 3 Dec 2026",
+   "note": "(c) OpenStreetMap contributors, ODbL. HOT export of 3 Dec 2026",
+   "credit": "© OpenStreetMap contributors (ODbL)",
+   "osm": true,
+   "source_url": "https://data.humdata.org/organization/hot",
+   "glyph": "R",
+   "color": "#257de0",
+   "glyph_color": "#ffffff",
+   "bytes": 185896,
+   "bbox": [
+    12.1437,
+    -29.2978,
+    57.5256,
+    3.8087
+   ]
+  },
+  {
+   "id": "airfields",
+   "theme": "transport",
+   "name": "Airports and airfields",
+   "source_name": "Airports and airfields (OurAirports)",
+   "kind": "point",
+   "count": 1811,
+   "date": "OurAirports",
+   "note": null,
+   "credit": "OurAirports (public domain)",
+   "osm": false,
+   "source_url": "https://ourairports.com/data/",
+   "glyph": "✈",
+   "color": "#257de0",
+   "glyph_color": "#ffffff",
+   "parts": [
+    {
+     "id": "ago",
+     "name": "Angola",
+     "count": 111,
+     "bytes": 32957,
+     "bbox": [
+      11.7222,
+      -17.9819,
+      23.5537,
+      -5.5984
+     ]
+    },
+    {
+     "id": "bwa",
+     "name": "Botswana",
+     "count": 126,
+     "bytes": 36686,
+     "bbox": [
+      19.9997,
+      -26.8881,
+      29.1312,
+      -17.8317
+     ]
+    },
+    {
+     "id": "com",
+     "name": "Comoros",
+     "count": 3,
+     "bytes": 1151,
+     "bbox": [
+      43.2719,
+      -12.2981,
+      44.43,
+      -11.5337
+     ]
+    },
+    {
+     "id": "cod",
+     "name": "DR Congo",
+     "count": 268,
+     "bytes": 80307,
+     "bbox": [
+      12.251,
+      -11.5915,
+      31.0262,
+      4.7172
+     ]
+    },
+    {
+     "id": "swz",
+     "name": "Eswatini",
+     "count": 15,
+     "bytes": 4609,
+     "bbox": [
+      31.2,
+      -27.1195,
+      31.9426,
+      -25.7981
+     ]
+    },
+    {
+     "id": "lso",
+     "name": "Lesotho",
+     "count": 34,
+     "bytes": 10310,
+     "bbox": [
+      27.2436,
+      -30.4075,
+      29.1919,
+      -28.8556
+     ]
+    },
+    {
+     "id": "mdg",
+     "name": "Madagascar",
+     "count": 94,
+     "bytes": 30034,
+     "bbox": [
+      43.2596,
+      -25.3384,
+      50.3202,
+      -12.2561
+     ]
+    },
+    {
+     "id": "mwi",
+     "name": "Malawi",
+     "count": 27,
+     "bytes": 8475,
+     "bbox": [
+      32.8948,
+      -16.9211,
+      35.3836,
+      -9.7
+     ]
+    },
+    {
+     "id": "mus",
+     "name": "Mauritius",
+     "count": 6,
+     "bytes": 2076,
+     "bbox": [
+      56.6035,
+      -20.4302,
+      63.361,
+      -10.3725
+     ]
+    },
+    {
+     "id": "moz",
+     "name": "Mozambique",
+     "count": 97,
+     "bytes": 28190,
+     "bbox": [
+      30.4026,
+      -26.8269,
+      40.7122,
+      -10.7506
+     ]
+    },
+    {
+     "id": "nam",
+     "name": "Namibia",
+     "count": 3,
+     "bytes": 832,
+     "bbox": [
+      17.4049,
+      -28.3897,
+      21.4371,
+      -17.8789
+     ]
+    },
+    {
+     "id": "other",
+     "name": "Other",
+     "count": 3,
+     "bytes": 848,
+     "bbox": [
+      51.0327,
+      -10.1096,
+      53.1454,
+      -6.1774
+     ]
+    },
+    {
+     "id": "syc",
+     "name": "Seychelles",
+     "count": 14,
+     "bytes": 4695,
+     "bbox": [
+      46.5068,
+      -10.0614,
+      56.2782,
+      -3.7237
+     ]
+    },
+    {
+     "id": "zaf",
+     "name": "South Africa",
+     "count": 535,
+     "bytes": 169391,
+     "bbox": [
+      16.5333,
+      -34.7633,
+      32.7522,
+      -22.3557
+     ]
+    },
+    {
+     "id": "tza",
+     "name": "Tanzania",
+     "count": 206,
+     "bytes": 58758,
+     "bbox": [
+      29.6709,
+      -11.6123,
+      40.182,
+      -1.075
+     ]
+    },
+    {
+     "id": "zmb",
+     "name": "Zambia",
+     "count": 124,
+     "bytes": 35847,
+     "bbox": [
+      22.417,
+      -18.0164,
+      33.186,
+      -8.4318
+     ]
+    },
+    {
+     "id": "zwe",
+     "name": "Zimbabwe",
+     "count": 145,
+     "bytes": 42535,
+     "bbox": [
+      25.6516,
+      -22.1976,
+      32.9696,
+      -15.6474
+     ]
+    }
+   ],
+   "bytes": 547701,
+   "bbox": [
+    11.7222,
+    -34.7633,
+    63.361,
+    4.7172
+   ]
+  },
+  {
+   "id": "ports",
+   "theme": "transport",
+   "name": "Sea and river ports",
+   "source_name": "Sea and river ports (World Port Index)",
+   "kind": "point",
+   "count": 67,
+   "date": "World Port Index",
+   "note": "WPI edition 2017 via HDX; check NGA Pub 150 for current data",
+   "credit": "NGA World Port Index (public domain)",
+   "osm": false,
+   "source_url": "https://data.humdata.org/dataset/world-port-index",
+   "glyph": "⚓",
+   "color": "#257de0",
+   "glyph_color": "#ffffff",
+   "bytes": 23196,
+   "bbox": [
+    11.5,
+    -34.1833,
+    63.4167,
+    -4.6167
+   ]
+  },
+  {
+   "id": "power-stations",
+   "theme": "energy",
+   "name": "Power stations",
+   "source_name": "Power stations (WRI Global Power Plant Database)",
+   "kind": "point",
+   "count": 226,
+   "date": "WRI GPPD v1.3, 2021",
+   "note": "WRI GPPD v1.3 (2021)",
+   "credit": "World Resources Institute (CC BY 4.0)",
+   "osm": false,
+   "source_url": "https://github.com/wri/global-power-plant-database",
+   "glyph": "PS",
+   "color": "#f47230",
+   "glyph_color": "#ffffff",
+   "bytes": 55047,
+   "bbox": [
+    11.8461,
+    -34.227,
+    57.771,
+    -1.2258
+   ]
+  },
+  {
+   "id": "dams",
+   "theme": "energy",
+   "name": "Large dams",
+   "source_name": "Large dams (World Bank / ESMAP dams database)",
+   "kind": "point",
+   "count": 859,
+   "date": "World Bank ESMAP",
+   "note": null,
+   "credit": "World Bank / ESMAP global dams database (energydata.info)",
+   "osm": false,
+   "source_url": "https://services.arcgis.com/iQ1dY19aHwbSDYIF/arcgis/rest/services/global_dams_database/FeatureServer/0",
+   "glyph": "D",
+   "color": "#f47230",
+   "glyph_color": "#ffffff",
+   "parts": [
+    {
+     "id": "ago",
+     "name": "Angola",
+     "count": 19,
+     "bytes": 7412,
+     "bbox": [
+      13.6917,
+      -17.3865,
+      20.5833,
+      -8.5341
+     ]
+    },
+    {
+     "id": "bwa",
+     "name": "Botswana",
+     "count": 14,
+     "bytes": 5403,
+     "bbox": [
+      24.5553,
+      -25.8167,
+      27.981,
+      -21.2151
+     ]
+    },
+    {
+     "id": "cod",
+     "name": "DR Congo",
+     "count": 30,
+     "bytes": 10909,
+     "bbox": [
+      13.5554,
+      -11.7531,
+      30.24,
+      4.4167
+     ]
+    },
+    {
+     "id": "swz",
+     "name": "Eswatini",
+     "count": 10,
+     "bytes": 4114,
+     "bbox": [
+      31.0913,
+      -27.2744,
+      31.9812,
+      -25.9825
+     ]
+    },
+    {
+     "id": "lso",
+     "name": "Lesotho",
+     "count": 8,
+     "bytes": 3078,
+     "bbox": [
+      27.5109,
+      -29.4581,
+      28.6178,
+      -28.7348
+     ]
+    },
+    {
+     "id": "mdg",
+     "name": "Madagascar",
+     "count": 11,
+     "bytes": 4454,
+     "bbox": [
+      46.6719,
+      -19.2582,
+      49.25,
+      -16.1311
+     ]
+    },
+    {
+     "id": "mwi",
+     "name": "Malawi",
+     "count": 11,
+     "bytes": 3834,
+     "bbox": [
+      33.6419,
+      -15.8953,
+      35.3144,
+      -10.69
+     ]
+    },
+    {
+     "id": "mus",
+     "name": "Mauritius",
+     "count": 9,
+     "bytes": 3676,
+     "bbox": [
+      57.4147,
+      -20.3761,
+      57.6158,
+      -20.1514
+     ]
+    },
+    {
+     "id": "moz",
+     "name": "Mozambique",
+     "count": 16,
+     "bytes": 6453,
+     "bbox": [
+      31.95,
+      -26.0979,
+      40.5298,
+      -12.6064
+     ]
+    },
+    {
+     "id": "nam",
+     "name": "Namibia",
+     "count": 23,
+     "bytes": 8978,
+     "bbox": [
+      12.6667,
+      -28.0965,
+      21.5833,
+      -17.2
+     ]
+    },
+    {
+     "id": "zaf",
+     "name": "South Africa",
+     "count": 527,
+     "bytes": 210379,
+     "bbox": [
+      18.3831,
+      -34.4,
+      32.1771,
+      -22.2245
+     ]
+    },
+    {
+     "id": "tza",
+     "name": "Tanzania",
+     "count": 17,
+     "bytes": 5945,
+     "bbox": [
+      30.7853,
+      -9.8444,
+      38.65,
+      -1.1936
+     ]
+    },
+    {
+     "id": "zmb",
+     "name": "Zambia",
+     "count": 11,
+     "bytes": 4053,
+     "bbox": [
+      26.0145,
+      -16.7833,
+      30.8656,
+      -9.0167
+     ]
+    },
+    {
+     "id": "zwe",
+     "name": "Zimbabwe",
+     "count": 153,
+     "bytes": 59986,
+     "bbox": [
+      26.25,
+      -21.9312,
+      32.8324,
+      -15.6333
+     ]
+    }
+   ],
+   "bytes": 338674,
+   "bbox": [
+    12.6667,
+    -34.4,
+    57.6158,
+    4.4167
+   ]
+  },
+  {
+   "id": "mts-lines",
+   "theme": "energy",
+   "name": "Eskom transmission lines (all of South Africa)",
+   "source_name": "Eskom main transmission lines (South Africa, for cross-border context)",
+   "kind": "line",
+   "count": 405,
+   "date": "Eskom",
+   "note": null,
+   "credit": "Eskom via University of Pretoria",
+   "osm": false,
+   "source_url": "https://services8.arcgis.com/ZhTpwEGNVUBxG9VW/arcgis/rest/services/Main_Transmission_System_Lines/FeatureServer/9",
+   "classed": "Voltage (kV)",
+   "classes": [
+    {
+     "code": "765",
+     "label": "765 kV",
+     "color": "#8b0a1f",
+     "weight": 3.6
+    },
+    {
+     "code": "533",
+     "label": "533 kV DC (Cahora Bassa)",
+     "color": "#8b0a1f",
+     "weight": 3.2,
+     "dash": "8 5"
+    },
+    {
+     "code": "400",
+     "label": "400 kV",
+     "color": "#c0172d",
+     "weight": 3
+    },
+    {
+     "code": "275",
+     "label": "275 kV",
+     "color": "#e0453f",
+     "weight": 2.6
+    },
+    {
+     "code": "220",
+     "label": "220 kV",
+     "color": "#f08a6c",
+     "weight": 2.2
+    }
+   ],
+   "bytes": 270366,
+   "bbox": [
+    16.6001,
+    -34.2755,
+    32.1353,
+    -21.5811
+   ]
+  },
+  {
+   "id": "mines",
+   "theme": "mining",
+   "name": "Mines and mineral processing",
+   "source_name": "Mines and mineral processing (USGS 2018-2020)",
+   "kind": "point",
+   "count": 1172,
+   "date": "USGS 2018–2020",
+   "note": null,
+   "credit": "US Geological Survey (public domain)",
+   "osm": false,
+   "source_url": "https://services7.arcgis.com/BulmYp9h1D6bfbCl/arcgis/rest/services/Mineral_facilities_in_Africa_WFL1/FeatureServer",
+   "glyph": "M",
+   "color": "#8a5a00",
+   "glyph_color": "#ffffff",
+   "parts": [
+    {
+     "id": "ago",
+     "name": "Angola",
+     "count": 56,
+     "bytes": 36550,
+     "bbox": [
+      11.5631,
+      -13.0056,
+      21.3908,
+      -4.1646
+     ]
+    },
+    {
+     "id": "bwa",
+     "name": "Botswana",
+     "count": 35,
+     "bytes": 20794,
+     "bbox": [
+      22.9563,
+      -25.1966,
+      28.5924,
+      -20.5173
+     ]
+    },
+    {
+     "id": "cod",
+     "name": "DR Congo",
+     "count": 169,
+     "bytes": 102899,
+     "bbox": [
+      12.0765,
+      -12.2941,
+      30.1821,
+      4.4737
+     ]
+    },
+    {
+     "id": "swz",
+     "name": "Eswatini",
+     "count": 6,
+     "bytes": 3541,
+     "bbox": [
+      31.0961,
+      -27.0277,
+      31.811,
+      -25.8188
+     ]
+    },
+    {
+     "id": "lso",
+     "name": "Lesotho",
+     "count": 14,
+     "bytes": 8362,
+     "bbox": [
+      27.2756,
+      -29.689,
+      28.8648,
+      -28.9361
+     ]
+    },
+    {
+     "id": "mdg",
+     "name": "Madagascar",
+     "count": 53,
+     "bytes": 31707,
+     "bbox": [
+      43.7325,
+      -25.091,
+      49.3555,
+      -12.3213
+     ]
+    },
+    {
+     "id": "mwi",
+     "name": "Malawi",
+     "count": 24,
+     "bytes": 13940,
+     "bbox": [
+      33.0341,
+      -16.0451,
+      35.8055,
+      -9.713
+     ]
+    },
+    {
+     "id": "mus",
+     "name": "Mauritius",
+     "count": 7,
+     "bytes": 4247,
+     "bbox": [
+      57.4618,
+      -20.4168,
+      57.6109,
+      -20.0372
+     ]
+    },
+    {
+     "id": "moz",
+     "name": "Mozambique",
+     "count": 39,
+     "bytes": 23455,
+     "bbox": [
+      32.2385,
+      -26.0403,
+      40.6767,
+      -12.5796
+     ]
+    },
+    {
+     "id": "nam",
+     "name": "Namibia",
+     "count": 44,
+     "bytes": 28343,
+     "bbox": [
+      14.065,
+      -28.5568,
+      17.8811,
+      -19.2274
+     ]
+    },
+    {
+     "id": "syc",
+     "name": "Seychelles",
+     "count": 3,
+     "bytes": 1762,
+     "bbox": [
+      55.485,
+      -4.6734,
+      55.5152,
+      -4.6559
+     ]
+    },
+    {
+     "id": "zaf",
+     "name": "South Africa",
+     "count": 445,
+     "bytes": 267794,
+     "bbox": [
+      16.777,
+      -34.1676,
+      32.1367,
+      -22.4301
+     ]
+    },
+    {
+     "id": "tza",
+     "name": "Tanzania",
+     "count": 69,
+     "bytes": 39951,
+     "bbox": [
+      29.9048,
+      -11.3601,
+      40.3862,
+      -1.3653
+     ]
+    },
+    {
+     "id": "zmb",
+     "name": "Zambia",
+     "count": 83,
+     "bytes": 54815,
+     "bbox": [
+      25.3002,
+      -17.7003,
+      29.4402,
+      -10.8159
+     ]
+    },
+    {
+     "id": "zwe",
+     "name": "Zimbabwe",
+     "count": 125,
+     "bytes": 77052,
+     "bbox": [
+      26.4265,
+      -22.1707,
+      32.9667,
+      -16.5973
+     ]
+    }
+   ],
+   "bytes": 715212,
+   "bbox": [
+    11.5631,
+    -34.1676,
+    57.6109,
+    4.4737
+   ]
+  },
+  {
+   "id": "health",
+   "theme": "health",
+   "name": "Public health facilities",
+   "source_name": "Public health facilities - DR Congo (A to K provinces) + Public health facilities - DR Congo (remaining provinces) + Public health facilities (Maina et al. 2019) - Tanzania incl. Zanzibar, and Madagascar + Public health facilities (Maina et al. 2019) - Angola, Botswana, Comoros, Eswatini, Lesotho, Malawi, Mauritius, Namibia, Seychelles, Zambia, Zimbabwe",
+   "kind": "point",
+   "count": 29679,
+   "date": "2019",
+   "note": "Public-sector facilities compiled 2019 (Maina et al., Scientific Data); check status before use. Mozambique is not in this dataset; see the Mozambique layer",
+   "credit": "Maina et al. 2019 via Esri South Africa",
+   "osm": false,
+   "source_url": "https://services7.arcgis.com/jbdCPRrwkIrZb0KZ/arcgis/rest/services/Nature_HST_Health_Care_Facilities/FeatureServer/0",
+   "glyph": "H",
+   "color": "#ec4647",
+   "glyph_color": "#ffffff",
+   "parts": [
+    {
+     "id": "ago",
+     "name": "Angola",
+     "count": 1440,
+     "bytes": 402502,
+     "bbox": [
+      11.8473,
+      -17.3076,
+      21.3561,
+      -4.6411
+     ]
+    },
+    {
+     "id": "bwa",
+     "name": "Botswana",
+     "count": 586,
+     "bytes": 163028,
+     "bbox": [
+      19.991,
+      -26.8689,
+      29.0365,
+      -17.8013
+     ]
+    },
+    {
+     "id": "com",
+     "name": "Comoros",
+     "count": 64,
+     "bytes": 19132,
+     "bbox": [
+      43.244,
+      -12.3701,
+      44.5312,
+      -11.3726
+     ]
+    },
+    {
+     "id": "cod",
+     "name": "DR Congo",
+     "count": 14575,
+     "bytes": 4272626,
+     "bbox": [
+      12.2401,
+      -13.0151,
+      31.2326,
+      5.1452
+     ]
+    },
+    {
+     "id": "swz",
+     "name": "Eswatini",
+     "count": 129,
+     "bytes": 36679,
+     "bbox": [
+      30.805,
+      -27.2604,
+      32.0498,
+      -25.7583
+     ]
+    },
+    {
+     "id": "lso",
+     "name": "Lesotho",
+     "count": 105,
+     "bytes": 29876,
+     "bbox": [
+      27.1597,
+      -30.4057,
+      29.0741,
+      -28.7166
+     ]
+    },
+    {
+     "id": "mdg",
+     "name": "Madagascar",
+     "count": 2664,
+     "bytes": 772691,
+     "bbox": [
+      43.2333,
+      -25.5667,
+      50.45,
+      -12.05
+     ]
+    },
+    {
+     "id": "mwi",
+     "name": "Malawi",
+     "count": 652,
+     "bytes": 180134,
+     "bbox": [
+      32.7711,
+      -17.1148,
+      35.8192,
+      -9.429
+     ]
+    },
+    {
+     "id": "mus",
+     "name": "Mauritius",
+     "count": 166,
+     "bytes": 54314,
+     "bbox": [
+      57.358,
+      -20.5225,
+      63.4801,
+      -19.6721
+     ]
+    },
+    {
+     "id": "moz",
+     "name": "Mozambique",
+     "count": 11,
+     "bytes": 3208,
+     "bbox": [
+      30.3808,
+      -25.9887,
+      35.8671,
+      -14.4132
+     ]
+    },
+    {
+     "id": "nam",
+     "name": "Namibia",
+     "count": 358,
+     "bytes": 95739,
+     "bbox": [
+      13.026,
+      -28.714,
+      25.177,
+      -17.001
+     ]
+    },
+    {
+     "id": "syc",
+     "name": "Seychelles",
+     "count": 18,
+     "bytes": 5414,
+     "bbox": [
+      55.2475,
+      -4.78,
+      55.8324,
+      -4.3217
+     ]
+    },
+    {
+     "id": "zaf",
+     "name": "South Africa",
+     "count": 15,
+     "bytes": 4372,
+     "bbox": [
+      21.7708,
+      -30.1171,
+      31.8894,
+      -24.579
+     ]
+    },
+    {
+     "id": "tza",
+     "name": "Tanzania",
+     "count": 6442,
+     "bytes": 1806832,
+     "bbox": [
+      29.6051,
+      -11.6479,
+      40.4245,
+      -1.0013
+     ]
+    },
+    {
+     "id": "zmb",
+     "name": "Zambia",
+     "count": 1253,
+     "bytes": 346650,
+     "bbox": [
+      22.0598,
+      -17.9733,
+      33.4831,
+      -8.2453
+     ]
+    },
+    {
+     "id": "zwe",
+     "name": "Zimbabwe",
+     "count": 1201,
+     "bytes": 354551,
+     "bbox": [
+      25.2244,
+      -22.3173,
+      33.0029,
+      -16.008
+     ]
+    }
+   ],
+   "bytes": 8547748,
+   "bbox": [
+    11.8473,
+    -30.4057,
+    63.4801,
+    5.1452
+   ]
+  },
+  {
+   "id": "health-moz",
+   "theme": "health",
+   "name": "Health facilities, Mozambique",
+   "source_name": "Health facilities - Mozambique (OSM; not in Maina dataset)",
+   "kind": "point",
+   "count": 1212,
+   "date": "OSM, 3 Dec 2026",
+   "note": "(c) OpenStreetMap contributors, ODbL. HOT export of 3 Dec 2026",
+   "credit": "© OpenStreetMap contributors (ODbL)",
+   "osm": true,
+   "source_url": "https://data.humdata.org/dataset/hotosm_moz_health_facilities",
+   "glyph": "H",
+   "color": "#ec4647",
+   "glyph_color": "#ffffff",
+   "bytes": 258842,
+   "bbox": [
+    31.6788,
+    -26.8423,
+    40.7359,
+    -10.5929
+   ]
+  }
+ ],
+ "source_features": 40735,
+ "features": 40734,
+ "dropped_outside": [
+  {
+   "layer": "health",
+   "part": "Other",
+   "name": "Nkangani Postes de Santé",
+   "km_outside": 1565
+  }
+ ],
+ "islands_dropped": 0,
+ "contacts_removed": 0,
+ "phones_removed": 0,
+ "placeholders_removed": 0
+}

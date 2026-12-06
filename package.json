@@ -6,7 +6,7 @@
   "type": "module",
   "license": "MIT",
   "scripts": {
-    "test": "node --test tests/unit.test.mjs tests/procurement.test.mjs tests/tender-sites.test.mjs tests/kzn.test.mjs tests/session.test.mjs tests/project.test.mjs tests/app.test.mjs tests/seo.test.mjs",
+    "test": "node --test tests/unit.test.mjs tests/procurement.test.mjs tests/tender-sites.test.mjs tests/kzn.test.mjs tests/refs.test.mjs tests/session.test.mjs tests/project.test.mjs tests/app.test.mjs tests/seo.test.mjs",
     "e2e": "node tests/e2e.cjs",
     "pages": "node tools/seo/build.mjs",
     "serve": "python3 -m http.server 8080"

@@ -12,7 +12,7 @@ import { fileURLToPath } from 'node:url';
 import { fmtNum, polygonArea } from '../../js/geo.js';
 import { PROVINCES, provinceName } from '../../js/parcel.js';
 import { fmtRand, fmtRandShort, fmtIsoDate, pointInGeometry } from '../../js/procurement-data.js';
-import { bbox } from '../../js/kzn-data.js';
+import { bbox } from '../../js/refs-data.js';
 import { GUIDES, GUIDES_UPDATED } from './guides.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
@@ -95,6 +95,7 @@ function loadData(root) {
   const awardsFC = readJSON(root, 'data/procurement/awards.json');
   const meta = readJSON(root, 'data/procurement/meta.json');
   const kzn = readJSON(root, 'data/kzn/index.json');
+  const sa = readJSON(root, 'data/sa/index.json');
   const layer = (id) => readJSON(root, `data/kzn/${id}.json`).features;
 
   const munis = munisFC.features.map((f) => {
@@ -148,7 +149,21 @@ function loadData(root) {
       c.set(l.id, (c.get(l.id) || 0) + 1);
     }
   }
-  return { munis, byCode, wards, meta, kzn, pointLayers };
+  return { munis, byCode, wards, meta, kzn, sa, pointLayers };
+}
+
+// Province counts for the national reference layers, from the parts of the split layers.
+const SA_COUNTED = [
+  ['wards', 'wards (2026)'], ['schools', 'schools'], ['health', 'public health facilities'], ['dams-50k', 'dams of 2 ha and more'],
+  ['protected', 'protected areas'], ['hv-lines', 'Eskom sub-transmission lines'], ['reea', 'renewable energy applications'],
+];
+function saCounts(sa, prov) {
+  const code = Object.keys(sa.parts).find((c) => sa.parts[c] === prov);
+  if (!code) return null;
+  return SA_COUNTED.map(([id, label]) => {
+    const part = sa.layers.find((l) => l.id === id)?.parts?.find((p) => p.id === code);
+    return part ? `${fmtNum(part.count, 0)} ${label}` : null;
+  }).filter(Boolean);
 }
 
 // ---------------------------------------------------------------- page bodies
@@ -277,6 +292,10 @@ function provinceBody(prov, munis, rel, d) {
   parts.push(table(['Municipality', 'Code', 'Audit outcome', 'Own awards', 'Awards placed here'],
     munis.map((m) => [`<a href="${m.slug}/">${esc(m.name)}</a>`, esc(m.code), esc(m.audit_outcome ? `${m.audit_outcome} (${m.audit_year})` : '–'), fmtNum(m.own_awards_count || 0, 0), fmtNum(m.awards.length, 0)]), [3, 4]));
   if (outcomes.size) parts.push(`<h2>Audit outcomes</h2><ul>${[...outcomes.entries()].sort((a, b) => b[1] - a[1]).map(([o, c]) => `<li>${esc(o)}: ${fmtNum(c, 0)}</li>`).join('')}</ul>`);
+  const counts = saCounts(d.sa, prov);
+  if (counts?.length) {
+    parts.push(`<h2>${esc(prov)} reference layers</h2><p>The map's Layers tab also carries ${esc(prov)} layers from a national GIS set (sources and dates per layer on the Data page), among them ${counts.slice(0, -1).join(', ')} and ${counts.at(-1)}, with municipal and education district boundaries, main and tertiary roads, railways, airfields, Eskom transmission lines and substations, grid connection capacity, power stations, police stations, post offices, SASSA pay points and mines.</p>`);
+  }
   if (prov === 'KwaZulu-Natal') {
     parts.push(`<h2>KwaZulu-Natal reference layers</h2><p>For KwaZulu-Natal the map also carries ${fmtNum(d.kzn.features, 0)} features from the provincial GIS in ${fmtNum(d.kzn.layers.length, 0)} layers: 2026 wards, provincial roads, schools, clinics, police and fire stations, courts, bridges, dams, protected areas, government property, MIG projects and agricultural facilities. Each municipality's page lists its wards, and each ward's page the facilities inside it.</p>`);
   }
