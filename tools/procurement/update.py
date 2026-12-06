@@ -20,8 +20,8 @@ When the published layers change it writes:
   tools/procurement/src/  the refreshed inputs (st2.json, nom.json, restricted.json, ...)
 Every run, changed or not, writes its summary to GITHUB_STEP_SUMMARY and changed=true|false to GITHUB_OUTPUT.
 """
-import csv, datetime as dt, filecmp, html, json, os, re, shutil, subprocess, sys, tempfile, time
-import urllib.error, urllib.parse, urllib.request
+import csv, datetime as dt, filecmp, html, http.client, json, os, re, shutil, subprocess, sys, tempfile, time
+import urllib.parse, urllib.request
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.normpath(os.path.join(HERE, '..', '..'))
@@ -85,24 +85,85 @@ def note(msg):
 
 # ------------------------------------------------------------------ http
 
-def get(url, params=None, timeout=180, tries=4, accept='application/json'):
+CONNECT_TIMEOUT = 30
+RETRY_WAIT = [5, 10, 20, 40, 60, 60]
+
+
+class HTTPStatus(Exception):
+    def __init__(self, code, url):
+        super().__init__(f'HTTP {code}')
+        self.code = code
+
+
+class Client:
+    """Keeps one HTTPS connection open per host. From GitHub's runners most new connections to
+    eTenders time out (6 Dec 2026), so each page on a fresh connection cost minutes of retries.
+    eTenders keeps connections alive, so after one connection succeeds the pages follow quickly."""
+
+    def __init__(self):
+        self.conns = {}
+
+    def _connect(self, host, timeout):
+        proxy = urllib.request.getproxies().get('https')
+        if proxy and not urllib.request.proxy_bypass(host):
+            p = urllib.parse.urlsplit(proxy)
+            conn = http.client.HTTPSConnection(p.hostname, p.port or 80, timeout=CONNECT_TIMEOUT)
+            conn.set_tunnel(host)
+        else:
+            conn = http.client.HTTPSConnection(host, timeout=CONNECT_TIMEOUT)
+        conn.connect()
+        conn.sock.settimeout(timeout)               # reads may be slow; connecting should not be
+        return conn
+
+    def drop(self, host):
+        conn = self.conns.pop(host, None)
+        if conn:
+            conn.close()
+
+    def get(self, url, timeout, accept):
+        for _ in range(5):                           # redirects
+            u = urllib.parse.urlsplit(url)
+            conn = self.conns.get(u.netloc) or self._connect(u.netloc, timeout)
+            self.conns[u.netloc] = conn
+            try:
+                conn.request('GET', u.path + ('?' + u.query if u.query else ''),
+                             headers={'User-Agent': UA, 'Accept': accept})
+                r = conn.getresponse()
+                body = r.read()
+            except Exception:
+                self.drop(u.netloc)
+                raise
+            if (r.getheader('Connection') or '').lower() == 'close':
+                self.drop(u.netloc)
+            if r.status in (301, 302, 303, 307, 308) and r.getheader('Location'):
+                url = urllib.parse.urljoin(url, r.getheader('Location'))
+                continue
+            if r.status >= 400:
+                raise HTTPStatus(r.status, url)
+            return body
+        raise HTTPStatus(310, url)
+
+
+CLIENT = Client()
+
+
+def get(url, params=None, timeout=180, tries=len(RETRY_WAIT) + 1, accept='application/json'):
     if params:
         url += '?' + urllib.parse.urlencode(params)
-    req = urllib.request.Request(url, headers={'User-Agent': UA, 'Accept': accept})
     last = None
     for i in range(tries):
         try:
-            with urllib.request.urlopen(req, timeout=timeout) as r:
-                return r.read()
-        except urllib.error.HTTPError as e:
+            return CLIENT.get(url, timeout, accept)
+        except HTTPStatus as e:
             last = e
             if e.code in (400, 401, 403, 404, 410):
                 break
-        except (urllib.error.URLError, TimeoutError, ConnectionError, OSError) as e:
+        except (http.client.HTTPException, OSError) as e:
             last = e
         if i < tries - 1:
-            print(f'retry {i + 1} in {10 * 3 ** i} s: {url[:100]}: {last}', flush=True)
-            time.sleep(10 * 3 ** i)
+            wait = RETRY_WAIT[min(i, len(RETRY_WAIT) - 1)]
+            print(f'retry {i + 1} in {wait} s: {url[:100]}: {last!r}', flush=True)
+            time.sleep(wait)
     raise SourceError(f'{url[:160]}: {last}')
 
 
@@ -132,7 +193,7 @@ def amt(s):
 def construction_categories():
     """eTenders category ids whose names match the build's construction rule."""
     try:
-        page = get(ETENDERS_PAGE, timeout=90, tries=2, accept='text/html').decode('utf-8', 'replace')
+        page = get(ETENDERS_PAGE, timeout=90, accept='text/html').decode('utf-8', 'replace')
         sel = re.search(r'<select[^>]*id="categorieslist".*?</select>', page, re.S)
         opts = re.findall(r'<option value="(\d+)"[^>]*>([^<]*)</option>', sel.group(0)) if sel else []
     except SourceError as e:
@@ -154,14 +215,14 @@ def fetch_awarded(full):
     cutoff = (TODAY - dt.timedelta(days=LOOKBACK_DAYS)).isoformat()
     rows, start, total = {}, 0, None
     while True:
+        t0 = time.time()
         d = get_json(ETENDERS_API, {**base, 'draw': start // PAGE + 1, 'start': start})
         page = d.get('data') or []
+        print(f'eTenders page {start // PAGE + 1}: {len(page)} tenders in {time.time() - t0:.0f} s', flush=True)
         total = d.get('recordsFiltered') if total is None else total
         for x in page:
             rows[x['id']] = x
         start += len(page)
-        if start % (10 * PAGE) == 0:
-            print(f'eTenders: {start} of {total}', flush=True)
         if not page or start >= (d.get('recordsFiltered') or 0):
             break
         if not full and max((x.get('date_Published') or '')[:10] for x in page) < cutoff:
