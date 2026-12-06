@@ -5,6 +5,7 @@
 // Pure functions only, so they can be tested without a browser.
 
 import { pointInGeometry } from './procurement-data.js';
+import { OSM_CREDIT } from './config.js';
 
 /**
  * The sets, in the order the Layers tab shows them. A point layer is one file, or, when
@@ -257,21 +258,24 @@ export function featuresAt(lon, lat, layers) {
   return out;
 }
 
-const OSM_LINK = '© <a href="https://www.openstreetmap.org/copyright" rel="noopener">OpenStreetMap</a> contributors (ODbL)';
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
-/**
- * Attribution for a layer. KZN layers name the provincial service, plus OpenStreetMap or
- * OurAirports where the data came from there; the national and SADC layers carry their
- * source's credit, with OpenStreetMap linked.
- */
+const fromOsm = (layer, set) => (set.id === 'kzn' ? layer.id === 'railway' : !!layer.osm);
+
+/** The map-corner credit: OpenStreetMap's, for layers derived from it (ODbL), else none. */
 export function attributionFor(layer, set = REF_SETS[0]) {
+  return fromOsm(layer, set) ? OSM_CREDIT : undefined;
+}
+
+/**
+ * The footer credits for a layer, one entry per source so that sources shared by several
+ * layers or sets are named once. OpenStreetMap is credited on the map instead.
+ */
+export function creditFor(layer, set = REF_SETS[0]) {
+  if (fromOsm(layer, set)) return [];
   if (set.id === 'kzn') {
-    const base = 'KZN layers: <a href="https://gis.kznpidh.gov.za/hosting/rest/services" rel="noopener">KZN provincial GIS</a>, Municipal Demarcation Board';
-    if (layer.id === 'railway') return `${base}; railways ${OSM_LINK}`;
-    if (layer.id === 'airfields') return `${base}; airfields from OurAirports`;
-    return base;
+    if (layer.id === 'airfields') return ['OurAirports'];
+    return ['<a href="https://gis.kznpidh.gov.za/hosting/rest/services" rel="noopener">KZN provincial GIS</a>', 'Municipal Demarcation Board'];
   }
-  // The credit alone, so layers from one source share one entry in the attribution line.
-  return layer.osm ? OSM_LINK : esc(layer.credit || '');
+  return layer.credit ? [esc(layer.credit)] : [];
 }

@@ -1,4 +1,4 @@
-import { CSG, LYR, PARCEL_LAYERS, LAYER_GROUPS, BASEMAPS, CSG_ATTRIBUTION, SA_BOUNDS, NOMINATIM } from './config.js';
+import { CSG, LYR, PARCEL_LAYERS, LAYER_GROUPS, BASEMAPS, CSG_CREDIT, OSM_CREDIT, SA_BOUNDS, NOMINATIM } from './config.js';
 import { queryAtPoint, queryWhere, queryByPolygon, extentOf, suggest, findCandidate, serviceHealth, nationalMetadata } from './arcgis.js';
 import { parseQuery, buildQueries, describeIntent } from './search.js';
 import { describeParcel, legalStatusKey, fmtDate, areaMismatch, titleCase } from './parcel.js';
@@ -111,8 +111,32 @@ const map = LF.map('map', {
   keyboardPanDelta: 120,
   preferCanvas: false,
 });
-map.attributionControl.setPrefix('<a href="https://leafletjs.com" rel="noopener">Leaflet</a>');
-map.attributionControl.addAttribution(CSG_ATTRIBUTION);
+// The map corner keeps the basemap and OpenStreetMap credits, which their licences ask
+// for on the map; the sources of everything else are named in the footer, counted here
+// from the `credit` option of the layers on the map.
+map.attributionControl.setPrefix(false);
+const credits = new Map();
+let creditsQueued = false;
+function renderCredits() {
+  creditsQueued = false;
+  const layers = [...credits].filter(([, n]) => n > 0).map(([c]) => c);
+  const html = `${t('creditCadastre')}: ${CSG_CREDIT}${layers.length ? ` · ${t('tabLayers')}: ${layers.join(', ')}` : ''}`;
+  document.querySelectorAll('.credits').forEach((el) => { el.innerHTML = html; });
+}
+function queueCredits() {
+  if (!creditsQueued) { creditsQueued = true; requestAnimationFrame(renderCredits); }
+}
+map.on('layeradd', (e) => {
+  const list = [].concat(e.layer.options?.credit || []);
+  if (!list.length) return;
+  for (const c of list) credits.set(c, (credits.get(c) || 0) + 1);
+  e.layer.once('remove', () => {
+    for (const c of list) credits.set(c, credits.get(c) - 1);
+    queueCredits();
+  });
+  queueCredits();
+});
+const osmCredit = LF.layerGroup([], { attribution: OSM_CREDIT });
 map.createPane('csg').style.zIndex = 350;
 map.createPane('highlight').style.zIndex = 450;
 LF.control.scale({ metric: true, imperial: false, position: 'bottomleft', maxWidth: 140 }).addTo(map);
@@ -122,6 +146,8 @@ function setBasemap(id) {
   const def = BASEMAPS.find((b) => b.id === id) || BASEMAPS[0];
   if (baseLayer) map.removeLayer(baseLayer);
   baseLayer = null;
+  if (def.osm) osmCredit.addTo(map);
+  else map.removeLayer(osmCredit);
   if (def.url) {
     baseLayer = LF.tileLayer(def.url, {
       maxZoom: 21,
@@ -1199,10 +1225,12 @@ function renderHelpPane() {
           h('button', { type: 'button', class: 'link', 'data-page': 'install' }, t('installHow'))),
       h('div', { class: 'mobile-footer' },
         h('h3', null, 'About this site'),
+        h('p', { class: 'credits' }),
         h('p', null, ['about', 'data', 'privacy', 'accessibility', 'disclaimer'].map((pg, i) => [i ? ' · ' : '', h('button', { type: 'button', class: 'link', 'data-page': pg }, t({ about: 'footerAbout', data: 'footerData', privacy: 'footerPrivacy', accessibility: 'footerAccess', disclaimer: 'footerDisclaimer' }[pg]))])),
       ),
     ),
   );
+  renderCredits();
 }
 
 // ---------------------------------------------------------------- map tools

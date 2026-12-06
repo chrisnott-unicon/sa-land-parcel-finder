@@ -190,7 +190,8 @@ The browser calls the CSG ArcGIS REST service directly. The service allows cross
 1. **Data licence.**
    - The CSG publishes this service with a disclaimer but no open-data licence.
    - Get written permission from DLRRD / the Chief Surveyor-General before promoting the site.
-   - The site credits the CSG on every map and in the Data page.
+   - The site credits the CSG in the footer below the map (at the end of the Help tab on a phone) and in the Data page.
+   - **Credits:** the map corner carries only the basemap credit (OpenStreetMap, OpenTopoMap or Esri) and OpenStreetMap's when a layer derived from it is on, since those licences expect it on the map. The sources of every other layer on the map are listed in the footer, each named once, and in full on the Data page. CC BY 4.0 allows attribution "in any reasonable manner based on the medium", including a link to a page that lists it (s 3(a)(2)).
 2. **Third-party usage policies.**
    - The OpenStreetMap tile and Nominatim servers, OpenTopoMap and Esri World Imagery each have fair-use terms.
    - At high traffic, move to a paid or self-hosted tile and geocoding provider. Change `BASEMAPS` and `NOMINATIM` in `js/config.js`.

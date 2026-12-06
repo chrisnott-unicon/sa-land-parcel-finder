@@ -12,7 +12,7 @@ import { settings } from './store.js';
 import { fmtNum } from './geo.js';
 import {
   indexUrl, partUrl, levelsUrl, fileUrl, levelFor, levelFiles, decodeFile, outlineOf, partsFor, padView, pathStyle,
-  featureRows, prepareLayer, featuresAt, attributionFor, forTheme, classLabel, classDashed, LINE_REACH_M,
+  featureRows, prepareLayer, featuresAt, attributionFor, creditFor, forTheme, classLabel, classDashed, LINE_REACH_M,
 } from './refs-data.js';
 
 const LF = window.L;
@@ -91,6 +91,7 @@ export function createRefSet({ map, isMobile, set }) {
   function pointLayer(m) {
     return LF.markerClusterGroup({
       attribution: attributionFor(m, set),
+      credit: creditFor(m, set),
       chunkedLoading: true,
       showCoverageOnHover: false,
       spiderfyOnMaxZoom: true,
@@ -145,7 +146,7 @@ export function createRefSet({ map, isMobile, set }) {
     let L = st.layers.get(m.id);
     if (!L) {
       L = tiled(m)
-        ? { status: 'loading', levels: null, levelsLoad: null, level: null, want: new Set(), files: new Map(), group: LF.layerGroup([], { attribution: attributionFor(m, set) }), used: 0 }
+        ? { status: 'loading', levels: null, levelsLoad: null, level: null, want: new Set(), files: new Map(), group: LF.layerGroup([], { attribution: attributionFor(m, set), credit: creditFor(m, set) }), used: 0 }
         : { status: 'loading', parts: new Map(), leaflet: pointLayer(m) };
       st.layers.set(m.id, L);
     }

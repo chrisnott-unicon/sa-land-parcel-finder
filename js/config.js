@@ -92,13 +92,17 @@ export const LAYER_GROUPS = [
   },
 ];
 
+// The map corner carries only the credits the basemap and OpenStreetMap licences ask for
+// on the map itself; every other source is credited in the footer (`credit` option).
+export const OSM_CREDIT = '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors';
+
 export const BASEMAPS = [
   {
     id: 'streets',
     key: 'bmStreets',
     url: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
     maxNativeZoom: 19,
-    attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
+    osm: true,
   },
   {
     id: 'imagery',
@@ -113,14 +117,13 @@ export const BASEMAPS = [
     url: 'https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png',
     subdomains: 'abc',
     maxNativeZoom: 17,
-    attribution:
-      'Map data &copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors, SRTM | Style &copy; <a href="https://opentopomap.org">OpenTopoMap</a> (CC-BY-SA)',
+    osm: true,
+    attribution: 'SRTM | Style &copy; <a href="https://opentopomap.org">OpenTopoMap</a> (CC-BY-SA)',
   },
   { id: 'none', key: 'bmNone', url: null },
 ];
 
-export const CSG_ATTRIBUTION =
-  'Cadastre: <a href="https://csggis.dlrrd.gov.za/portal/" rel="noopener">Chief Surveyor-General, DLRRD</a>';
+export const CSG_CREDIT = '<a href="https://csggis.dlrrd.gov.za/portal/" rel="noopener">Chief Surveyor-General, DLRRD</a>';
 
 // Republic of South Africa, used for the initial view and to sanity-check
 // coordinates typed into the search box.

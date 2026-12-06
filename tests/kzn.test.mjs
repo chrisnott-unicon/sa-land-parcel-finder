@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import {
-  KZN_DATA, REF_SETS, LINE_REACH_M, forTheme, pathStyle, roadClass, featureRows, bbox, prepareLayer, distanceToLine, featuresAt, attributionFor,
+  KZN_DATA, REF_SETS, LINE_REACH_M, forTheme, pathStyle, roadClass, featureRows, bbox, prepareLayer, distanceToLine, featuresAt, attributionFor, creditFor,
   readLayer,
 } from '../js/refs-data.js';
 
@@ -113,8 +113,13 @@ test('the property card finds the Durban municipality, ward and the nearest road
   assert.equal(featuresAt(lon, north, [{ meta: roads.meta, features: [roads.features[0]] }]).length, 0);
 });
 
-test('railways credit OpenStreetMap and airfields OurAirports', () => {
-  assert.match(attributionFor(meta('railway')), /OpenStreetMap.*ODbL/);
-  assert.match(attributionFor(meta('airfields')), /OurAirports/);
-  assert.doesNotMatch(attributionFor(meta('schools')), /OpenStreetMap|OurAirports/);
+test('railways credit OpenStreetMap on the map; other layers name their sources for the footer', () => {
+  assert.match(attributionFor(meta('railway')), /openstreetmap\.org\/copyright/);
+  assert.deepEqual(creditFor(meta('railway')), []);
+  assert.equal(attributionFor(meta('schools')), undefined);
+  assert.deepEqual(creditFor(meta('airfields')), ['OurAirports']);
+  const schools = creditFor(meta('schools'));
+  assert.equal(schools.length, 2);
+  assert.match(schools[0], /KZN provincial GIS/);
+  assert.equal(schools[1], 'Municipal Demarcation Board');
 });

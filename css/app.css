@@ -271,11 +271,15 @@ table.data th { color: var(--muted); font-weight: 600; }
 @keyframes pulse { from { box-shadow: 0 0 0 0 rgba(26, 115, 232, .6); } to { box-shadow: 0 0 0 18px rgba(26, 115, 232, 0); } }
 
 /* ---------- footer */
-.statusbar { display: flex; align-items: center; gap: 16px; padding: 6px 16px; padding-bottom: max(6px, env(safe-area-inset-bottom)); border-top: 1px solid var(--border); background: var(--surface); font-size: .8rem; color: var(--muted); }
+.statusbar { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 16px; padding: 6px 16px; padding-bottom: max(6px, env(safe-area-inset-bottom)); border-top: 1px solid var(--border); background: var(--surface); font-size: .8rem; color: var(--muted); }
 .service-status { display: inline-flex; align-items: center; gap: 6px; }
 .service-status .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--muted); }
 .service-status.ok .dot { background: #22a06b; }
 .service-status.down .dot { background: var(--danger); }
+.credits a { color: inherit; }
+/* One line beside the links; the whole list shows on hover or focus. */
+.statusbar .credits { flex: 1 1 0; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.statusbar .credits:hover, .statusbar .credits:focus-within { white-space: normal; }
 .footer-links { margin-left: auto; display: flex; flex-wrap: wrap; gap: 4px 12px; }
 
 /* ---------- dialogs */

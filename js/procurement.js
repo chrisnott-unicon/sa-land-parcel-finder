@@ -21,9 +21,13 @@ const VALUE_STEPS = [0, 1e5, 5e5, 1e6, 5e6, 1e7, 5e7, 1e8, 5e8, 1e9];
 const ETYPE_COLOR = Object.fromEntries(ETYPES.map((e) => [e.id, e.color]));
 const PROC_LAYERS = ['awards', 'munis', 'restricted'];
 
-export const PROC_ATTRIBUTION = 'Procurement: <a href="https://www.etenders.gov.za" rel="noopener">eTenders</a>, '
-  + '<a href="https://ocpo.treasury.gov.za" rel="noopener">OCPO</a>, <a href="https://municipalmoney.gov.za" rel="noopener">Municipal Money</a> (National Treasury); '
-  + 'municipal boundaries MDB via geoBoundaries (CC BY 3.0 IGO); GeoNames (CC BY 4.0)';
+export const PROC_CREDIT = [
+  '<a href="https://www.etenders.gov.za" rel="noopener">eTenders</a>',
+  '<a href="https://ocpo.treasury.gov.za" rel="noopener">OCPO</a>',
+  '<a href="https://municipalmoney.gov.za" rel="noopener">Municipal Money</a> (National Treasury)',
+  'MDB via geoBoundaries (CC BY 3.0 IGO)',
+  'GeoNames (CC BY 4.0)',
+];
 
 export function createProcurement({ map, pane, showTab, focusMap, isMobile }) {
   const st = {
@@ -50,7 +54,7 @@ export function createProcurement({ map, pane, showTab, focusMap, isMobile }) {
   // ------------------------------------------------------------ map layers
 
   const cluster = LF.markerClusterGroup({
-    attribution: PROC_ATTRIBUTION,
+    credit: PROC_CREDIT,
     chunkedLoading: true,
     showCoverageOnHover: false,
     // Many awards share one town point, so clusters stay on at every zoom and
@@ -69,7 +73,7 @@ export function createProcurement({ map, pane, showTab, focusMap, isMobile }) {
   const markers = [];
   const muniLayers = new Map();
   let muniLayer = null;
-  const rsLayer = LF.layerGroup([], { attribution: PROC_ATTRIBUTION });
+  const rsLayer = LF.layerGroup([], { credit: PROC_CREDIT });
   const layerOf = (name) => ({ awards: cluster, munis: muniLayer, restricted: rsLayer }[name]);
   const procOn = () => PROC_LAYERS.some((k) => st.on?.[k]);
 
@@ -118,7 +122,7 @@ export function createProcurement({ map, pane, showTab, focusMap, isMobile }) {
 
   function buildMuniLayer() {
     muniLayer = LF.geoJSON(st.muniFC, {
-      attribution: PROC_ATTRIBUTION,
+      credit: PROC_CREDIT,
       pane: 'procMuni',
       style: (f) => muniStyle(f.properties),
       onEachFeature: (f, layer) => {

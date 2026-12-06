@@ -513,6 +513,16 @@ async function waitCsgImage(page) {
     assert.ok(wards.want.length >= 1 && wards.want.length <= 6, wards.want.join());
     for (const [x, y] of corners(wards)) assert.ok(x >= 27 && x <= 29 && y >= -27 && y <= -25.5, `${x} ${y}`);
     assert.equal((await refState('sa', 'local-municipalities')).level, 'c');
+    // The map corner keeps the basemap and OpenStreetMap credits; the layers' sources are in the footer, each once.
+    await d.page.waitForFunction(() => /Wards|Demarcation/.test(document.querySelector('.statusbar .credits').textContent));
+    const credit = await d.page.evaluate(() => ({
+      map: document.querySelector('.leaflet-control-attribution').textContent,
+      foot: document.querySelector('.statusbar .credits').textContent,
+    }));
+    assert.doesNotMatch(credit.map, /Surveyor|Demarcation|Leaflet/, credit.map);
+    assert.match(credit.map, /OpenStreetMap/, credit.map);
+    assert.match(credit.foot, /^Cadastre: Chief Surveyor-General, DLRRD · Layers: /, credit.foot);
+    assert.equal(credit.foot.match(/Municipal Demarcation Board(?! via)/g)?.length, 1, credit.foot);
     await d.page.evaluate(() => { window.__slpf.identifyAt(window.L.latLng(-26.2041, 28.0473)); });
     await d.page.waitForSelector('#sa-here li', { timeout: 60000 });
     const here = await d.page.textContent('#sa-here');

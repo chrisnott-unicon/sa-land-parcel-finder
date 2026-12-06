@@ -12,7 +12,7 @@ import {
 const LF = window.L;
 const LIST_MAX = 40;
 
-export const TS_ATTRIBUTION = 'Project sites: coordinates as published in tender documents';
+export const TS_CREDIT = 'tender documents (project sites)';
 
 export function createTenderSites({ map, focusMap, isMobile, requestOn, onLoad }) {
   const st = {
@@ -25,7 +25,7 @@ export function createTenderSites({ map, focusMap, isMobile, requestOn, onLoad }
   // anchors are made twice. Clusters take the shape of what they hold: diamonds for
   // projects, squares for points.
   const group = (shape) => LF.markerClusterGroup({
-    attribution: TS_ATTRIBUTION,
+    credit: TS_CREDIT,
     chunkedLoading: true,
     showCoverageOnHover: false,
     spiderfyOnMaxZoom: true,

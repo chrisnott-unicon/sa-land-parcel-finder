@@ -4,7 +4,7 @@ import { readFileSync, existsSync } from 'node:fs';
 import {
   REF_SETS, refSet, indexUrl, partUrl, levelsUrl, fileUrl, levelFor, levelFiles, decodeFile, decodeGeometry, outlineOf,
   wholeFeatures, readLayer, partsFor, padView, boxesMeet, roadClass, classLabel, pathStyle, featureRows,
-  bbox, prepareLayer, featuresAt, attributionFor,
+  bbox, prepareLayer, featuresAt, attributionFor, creditFor,
 } from '../js/refs-data.js';
 
 const text = (f) => readFileSync(new URL(`../${f}`, import.meta.url), 'utf8');
@@ -238,11 +238,16 @@ test('values every feature shares show in the popup once, from the catalogue', (
   assert.deepEqual(featureRows(wards, f.properties).at(-1), ['MDB date', '4 Nov 2026']);
 });
 
-test('each national and SADC layer credits its source, and OpenStreetMap layers link the ODbL', () => {
-  assert.match(attributionFor(meta(SA, 'main-roads'), SA), /openstreetmap\.org\/copyright.*ODbL/);
-  assert.match(attributionFor(meta(SA, 'schools'), SA), /Department of Basic Education/);
-  assert.match(attributionFor(meta(SADC, 'towns'), SADC), /Natural Earth/);
-  assert.match(attributionFor(meta(SADC, 'power-stations'), SADC), /CC BY 4\.0/);
+test('each national and SADC layer credits its source in the footer, and OpenStreetMap layers on the map', () => {
+  assert.match(attributionFor(meta(SA, 'main-roads'), SA), /openstreetmap\.org\/copyright/);
+  assert.deepEqual(creditFor(meta(SA, 'main-roads'), SA), []);
+  assert.equal(attributionFor(meta(SA, 'schools'), SA), undefined);
+  assert.match(creditFor(meta(SA, 'schools'), SA)[0], /Department of Basic Education/);
+  assert.match(creditFor(meta(SADC, 'towns'), SADC)[0], /Natural Earth/);
+  assert.match(creditFor(meta(SADC, 'power-stations'), SADC)[0], /CC BY 4\.0/);
+  // Layers from one source give the same entry, so the footer names it once.
+  const mdb = cat.sa.layers.filter((l) => /^Municipal Demarcation Board$/.test(l.credit)).map((l) => creditFor(l, SA)[0]);
+  assert.ok(mdb.length >= 1 && mdb.every((c) => c === 'Municipal Demarcation Board'), mdb.join());
   for (const set of [SA, SADC]) {
     for (const l of cat[set.id].layers) assert.equal(l.osm, /OpenStreetMap/.test(l.credit), l.id);
   }
