@@ -12,6 +12,7 @@ const BASE = process.argv[2] || 'http://127.0.0.1:8080/';
 // The procurement data is refreshed on a schedule, so expected figures come from its meta.json.
 const META = JSON.parse(fs.readFileSync(require('path').join(__dirname, '..', 'data', 'procurement', 'meta.json'), 'utf8'));
 const SITES = JSON.parse(fs.readFileSync(require('path').join(__dirname, '..', 'data', 'tender_sites', 'sites.json'), 'utf8'));
+const KZN = JSON.parse(fs.readFileSync(require('path').join(__dirname, '..', 'data', 'kzn', 'index.json'), 'utf8'));
 const group = (n, sep = ' ') => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, sep);
 const dateText = (iso) => { const [y, m, d] = iso.split('-').map(Number); return `${d} ${'Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec'.split(' ')[m - 1]} ${y}`; };
 const rand = (v) => { const [i, c] = v.toFixed(2).split('.'); return `R ${group(i)},${c}`; };
@@ -279,6 +280,51 @@ async function waitCsgImage(page) {
     const box = await d.page.locator('#map').boundingBox();
     await d.page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
     await d.page.waitForFunction(() => document.querySelector('#prop-title')?.textContent.includes('Erf 648 Hilton'), null, { timeout: 60000 });
+  });
+
+  await step('KZN layers: switch on, the card lists the ward, clicks still reach the parcel', async () => {
+    await d.page.click('#tab-layers');
+    await d.page.waitForSelector('#kzn-layers details.kzn-theme');
+    assert.equal(await d.page.locator('#kzn-layers details.kzn-theme').count(), KZN.themes.length);
+    assert.match((await d.page.textContent('#kzn-layers')).replace(/ /g, ' '), new RegExp(`${group(KZN.features)} features in ${KZN.layers.length} layers`));
+    await d.page.click('#kzn-layers details[data-theme-id="boundaries"] summary');
+    await d.page.check('#kzn-wards');
+    await d.page.check('#kzn-local-municipalities');
+    await d.page.click('#kzn-layers details[data-theme-id="roads"] summary');
+    await d.page.check('#kzn-roads');
+    await d.page.waitForSelector('#kzn-layers .kzn-classes');
+    await d.page.click('#kzn-layers details[data-theme-id="education"] summary');
+    await d.page.check('#kzn-schools');
+    await d.page.waitForFunction(() => ['wards', 'local-municipalities', 'roads', 'schools'].every((id) => window.__slpf.kzn.state.layers.get(id)?.status === 'ready'), null, { timeout: 60000 });
+
+    const box = await d.page.locator('#map').boundingBox();
+    await d.page.evaluate(() => window.__slpf.map.setView([-29.55495, 30.30495], 18, { animate: false }));
+    await d.page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+    await d.page.waitForFunction(() => document.querySelector('#prop-title')?.textContent.includes('Erf 648 Hilton'), null, { timeout: 60000 });
+    await d.page.waitForSelector('#kzn-here li');
+    const here = await d.page.textContent('#kzn-here');
+    assert.match(here, /Wards 2026: uMngeni Ward 6/);
+    assert.match(here, /Local municipalities and metro: uMngeni \(KZN222\)/);
+    // The nearest classified road, the N3, is about 500 m away: beyond reach.
+    assert.doesNotMatch(here, /Provincial road network/);
+    await d.page.locator('#kzn-here button', { hasText: 'uMngeni Ward 6' }).click();
+    await d.page.waitForFunction(() => document.querySelector('.proc-pop .pop-kicker')?.textContent === 'Wards 2026');
+    assert.match(await d.page.textContent('.proc-pop'), /Ward ID/);
+    await d.page.evaluate(() => window.__slpf.map.closePopup());
+
+    await d.page.evaluate(() => window.__slpf.map.setView([-29.5503, 30.3010], 16, { animate: false }));
+    await d.page.waitForSelector('.kzn-pt');
+    await d.page.waitForTimeout(400);
+    await d.page.locator('.kzn-pt').first().click();
+    await d.page.waitForFunction(() => document.querySelector('.proc-pop .pop-kicker')?.textContent === 'Public and independent schools');
+    await d.page.waitForTimeout(400);
+    await shot(d.page, 'desktop-kzn');
+    await d.page.evaluate(() => window.__slpf.map.closePopup());
+
+    await d.page.click('#tab-layers');
+    await d.page.click('#kzn-layers .actions button');
+    assert.equal(await d.page.isChecked('#kzn-wards'), false);
+    assert.equal(await d.page.evaluate(() => window.__slpf.kzn.state.on.size), 0);
   });
 
   await step('desktop: no script errors', async () => {

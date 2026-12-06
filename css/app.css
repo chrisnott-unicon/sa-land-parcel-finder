@@ -392,6 +392,24 @@ fieldset.etypes legend { margin-bottom: 4px; }
 .proc-pop .pop-list li { padding: 6px 0; border-bottom: 1px solid var(--border); }
 .leaflet-tooltip.proc-tip { font-size: 12px; }
 
+/* ---------- KwaZulu-Natal reference layers */
+.kzn-theme > summary .kzn-on { font-weight: 400; color: var(--muted); }
+.kzn-theme > .inner { padding-top: 2px; padding-bottom: 6px; }
+.kzn-meta { color: var(--muted); font-size: .8rem; }
+.layer-row .scale-note.bad { color: var(--danger); }
+.kzn-sw { flex: none; width: 22px; box-sizing: border-box; display: inline-flex; justify-content: center; }
+.kzn-sw.line { height: 0; margin-top: 2px; }
+.kzn-sw.area { height: 12px; border-radius: 3px; }
+.kzn-glyph { display: grid; place-items: center; box-sizing: border-box; width: 20px; height: 20px; border-radius: 50%;
+  border: 1.5px solid #fff; box-shadow: 0 0 0 1px rgba(0, 0, 0, .35); font: normal 700 9px/1 var(--font); letter-spacing: -.03em; }
+.kzn-sw.pt .kzn-glyph { width: 18px; height: 18px; font-size: 8px; }
+.kzn-pt { background: none; border: 0; }
+.kzn-cluster { display: grid !important; place-items: center; }
+.kzn-cluster span { display: grid; place-items: center; box-sizing: border-box; width: 30px; height: 30px; border-radius: 50%;
+  border: 3px solid; background: var(--surface); color: var(--text); font: 700 11px var(--font); box-shadow: 0 1px 3px rgba(0, 0, 0, .3); }
+.kzn-classes { margin: 0 0 6px 30px; }
+.kzn-here li { padding: 3px 0; }
+
 /* ---------- phones and small tablets: bottom sheet */
 @media (max-width: 899px) {
   :root { --topbar-h: 112px; }

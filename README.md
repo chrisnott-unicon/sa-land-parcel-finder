@@ -76,6 +76,19 @@ It is a static site with no server, no database, no sign-in and no tracking. It 
   - Popups give the coordinate as published, the coordinate system, a confidence grade and the source document and page. They warn when the Lo zone was inferred, the reading is low-confidence or from a scanned page, or the points fall outside the tender's province.
   - The project list can be searched and filtered by type of work. Points (CSV, GeoJSON) and all 309 projects with their status (CSV) can be downloaded.
 
+**KwaZulu-Natal reference layers (Layers tab)**
+- 39 799 features in 35 layers under 10 themes, from the KZN GIS set compiled on 6 Dec 2026:
+  - boundaries: province, districts, local municipalities, 2026 wards, magisterial districts
+  - provincial roads by class (N, P, D, L, G), railways, ports, airfields, aerodromes, taxi ranks, DoT facilities, bridges
+  - dams, estuaries, formal and informal protected areas
+  - schools, special schools, universities, TVET campuses, ECD centres
+  - hospitals, clinics, police, fire stations, courts
+  - provincial offices, the DPWI property register, MIG projects, packhouses, dairies, agri-hubs, FPSUs, land reform parcels
+- Each layer loads when switched on and stays on next visit. Its count and data date show beside it.
+- Points are lettered symbols on the theme colour, clustered when zoomed out, with a popup of their attributes.
+- Lines and areas take no clicks, so a click still finds the parcel. The property card then lists the areas at that spot and, per line layer, the nearest line within 250 m; each row opens the feature's attributes.
+- Lines thin out when zoomed out; dark outlines lighten in the dark theme.
+
 **For everyone**
 - The layout adapts to phone, tablet, desktop and print. On phones the panel becomes a bottom sheet.
 - Light and dark themes, following the device by default.
@@ -102,6 +115,7 @@ The browser calls the CSG ArcGIS REST service directly. The service allows cross
 | Place search (on request only) | OpenStreetMap Nominatim |
 | Basemaps | OpenStreetMap, Esri World Imagery, OpenTopoMap |
 | Project sites (Tenders tab) | `data/tender_sites/`, built by `tools/tender_sites/build.py` from a bundle of coordinates read from the tender documents. Not refreshed automatically. |
+| KwaZulu-Natal layers (Layers tab) | `data/kzn/`, built by `tools/kzn/build.py` from the 10 theme KMZ files of the KZN GIS set (sources: KZN provincial GIS `https://gis.kznpidh.gov.za/hosting/rest/services`, Municipal Demarcation Board, OpenStreetMap railways, OurAirports). Not refreshed automatically. |
 | Procurement (Tenders tab) | `data/procurement/`, built from eTenders, the National Treasury Restricted Suppliers report and Municipal Money. Boundaries come from MDB via geoBoundaries (CC BY 3.0 IGO); towns from GeoNames (CC BY 4.0) and Nominatim (ODbL). See `tools/procurement/README.md`. |
 
 **Calculations**
@@ -146,7 +160,16 @@ The browser calls the CSG ArcGIS REST service directly. The service allows cross
    - **Removed before publishing:** the bundle linked every project to a folder on a private shared drive and named the source files there. The folder links and folder ids are dropped; projects get a hashed id instead. Two point labels held a contact's name, one with a cell number, and are cut back to the point type. The build stops if a link, e-mail address or phone number is left, and the unit tests check the published files again.
    - **Accuracy:** points are as published. 213 points were Lo coordinates whose zone the documents did not state; the zone was inferred from the province, and a wrong zone moves a point about 200 km. 41 points are graded low confidence. Setting-out tables printed in columns can pair a Y with the wrong X. For display and planning only, not for setting out.
    - **Bundle check:** the bundle's notes say 14 projects carry a province flag; its data carries 13 (12 with every point outside the stated province, 1 with some).
-8. **No warranty.** The Disclaimer page says so. Do not let users rely on it for transfers, building plans or boundary disputes. They should use a land surveyor and the SG diagram for those.
+8. **KwaZulu-Natal layers.**
+   - **Licence:** the KZN provincial GIS services and the MDB state no licence. Confirm with the province (DPWI GIS) that republishing is acceptable before the repository goes public. The railway file is derived from OpenStreetMap, so ODbL attribution and share-alike apply to it. OurAirports is public domain.
+   - **Personal information:** the set had already dropped ECD contact people and land reform beneficiary names. The build removes a further 3 449 mobile numbers and e-mail addresses and stops if one is left; the unit tests check the published files again. Still published:
+     - **ECD centres (7 969):** many run from a home, so a point can mark a private house. Consider leaving this layer out.
+     - **Land reform parcels (2 456):** each carries its SG key, so a deeds search names the owner, often the beneficiary.
+     - School and office landlines.
+   - **Currency:** dates differ by layer: roads 2022, bridges 2020, schools Q3 2023, ECD 2021/22, land reform to Oct 2022, MIG register c. 2017–2023 (status and costs as captured then). Road class G is a DoT code whose meaning is not published; streets without a class are not in the road layer.
+   - **Cleaning:** 3 of the 39 802 source features lie more than 50 km outside the province and are dropped (a "Tom Tom Head Office" bridge record near Centurion, a "Vaal River Stone Bridge" 58 km out, and an Msunduzi sanitation project plotted in Johannesburg). Records at Matatiele and Cedarville, outside KZN since 2006, are 15–34 km out and stay. 1 397 MIG descriptions are cut at 700 characters.
+   - **Size:** 29,0 MB in `data/kzn/` (about 5,5 MB compressed). The largest files are roads (7,1 MB) and wards (4,9 MB); each loads only when its layer is switched on.
+9. **No warranty.** The Disclaimer page says so. Do not let users rely on it for transfers, building plans or boundary disputes. They should use a land surveyor and the SG diagram for those.
 
 ## Go live on GitHub Pages
 
@@ -178,7 +201,7 @@ Then open http://127.0.0.1:8080/.
 npm test
 ```
 
-Unit tests cover the items below. They also check the published procurement files (totals to the cent, municipal codes, no ID numbers) and the project-site files (counts reconcile, every point in a South African municipality, no links, e-mail addresses, names or phone numbers).
+Unit tests cover the items below. They also check the published procurement files (totals to the cent, municipal codes, no ID numbers) and the project-site files (counts reconcile, every point in a South African municipality, no links, e-mail addresses, names or phone numbers), and the KwaZulu-Natal layers (counts reconcile with the source, no mobile numbers or e-mail addresses, every feature in the province, styles, and what the property card finds at a Durban point).
 - projection against trig beacons, areas, directions and formatting
 - the search parser and SQL escaping
 - parcel descriptions and exports
@@ -192,6 +215,13 @@ The browser tests need Playwright and Chromium.
 - Basemap tiles are stubbed.
 
 GitHub Actions runs the unit tests on every push.
+
+To rebuild the KwaZulu-Natal layers from the theme files (needs shapely):
+
+```bash
+python3 tools/kzn/build.py "<folder with the 10 KZN GIS .kmz files>"
+python3 -m unittest discover -s tools/kzn
+```
 
 ## Procurement data refresh
 
@@ -215,6 +245,7 @@ GitHub Actions runs the unit tests on every push.
 - **Leaflet.markercluster:** MIT. See `vendor/leaflet.markercluster/LICENSE`.
 - **Procurement and municipal data:** National Treasury. The eTenders site states no licence; its OCDS feed is published under the PDDL 1.0. Boundaries CC BY 3.0 IGO, GeoNames CC BY 4.0, OpenStreetMap ODbL.
 - **Project sites:** coordinates as published in public-sector tender documents; the documents state no licence.
+- **KwaZulu-Natal layers:** KZN provincial GIS and Municipal Demarcation Board (no licence stated); railways © OpenStreetMap contributors (ODbL); airfields OurAirports (public domain).
 - **Build tools (not part of the site):** shapely (BSD-3-Clause), and poppler's `pdftotext` (GPL), which the workflow installs and runs as a separate program.
 - **Cadastral data:** © Chief Surveyor-General, DLRRD. It is not covered by this licence.
 - **Map tiles:** © their respective providers.

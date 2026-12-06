@@ -10,6 +10,7 @@ import { settings, saved, recent } from './store.js';
 import { t, setLang, getLang, LANGS, translateDom } from './i18n.js';
 import { h, fill, icon, download, debounce } from './dom.js';
 import { createProcurement } from './procurement.js';
+import { createKzn } from './kzn.js';
 
 const LF = window.L;
 const $ = (sel, root = document) => root.querySelector(sel);
@@ -291,6 +292,8 @@ const proc = createProcurement({
   isMobile,
 });
 
+const kzn = createKzn({ map, isMobile });
+
 function showPanel(tab, sheet = 'half') {
   setTab(tab);
   if (isMobile() && SHEET.indexOf(panel.dataset.state) < SHEET.indexOf(sheet)) setSheet(sheet);
@@ -452,6 +455,7 @@ function renderProperty(p) {
     facts,
     h('h3', { class: 'section-title' }, t('location')),
     location,
+    h('div', { id: 'kzn-here' }),
     h('h3', { class: 'section-title' }, t('servitudes')),
     h('div', { id: 'servitudes' }, h('p', { class: 'skeleton' }, t('loading'))),
     h('div', { id: 'also-here' }),
@@ -479,6 +483,7 @@ function renderProperty(p) {
     h('p', { class: 'disclaimer' }, t('disclaimerShort'), ' ', h('button', { type: 'button', class: 'link', 'data-page': 'disclaimer' }, t('footerDisclaimer'))),
   );
   if (p.context) fillContext(p);
+  kzn.fillCard(p.lat, p.lon);
 }
 
 function fillContext(p) {
@@ -680,7 +685,8 @@ async function renderPointInfo(lat, lon, signal) {
     factRow(t('localMunic'), h('span', { id: 'f-local', class: 'skeleton' }, t('loading'))),
     factRow(t('province'), h('span', { id: 'f-province' }, '–')),
   );
-  fill(pane, h('h2', { tabindex: '-1', id: 'prop-title' }, t('pointInfo')), h('p', { class: 'note' }, t('noParcelHere')), loc);
+  fill(pane, h('h2', { tabindex: '-1', id: 'prop-title' }, t('pointInfo')), h('p', { class: 'note' }, t('noParcelHere')), loc, h('div', { id: 'kzn-here' }));
+  kzn.fillCard(lat, lon);
   try {
     const r = await queryAtPoint(LYR.LOCAL_MUNIC, lat, lon, { geometry: false, opts: { signal } });
     const m = r.features?.[0]?.attributes;
@@ -1007,6 +1013,7 @@ function renderLayersPane() {
         l.minScale && scale > l.minScale ? h('span', { class: 'scale-note' }, t('zoomInToSee')) : null,
       )),
     )),
+    kzn.section(),
   );
 }
 map.on('zoomend', () => { if (!$('#pane-layers').hidden) renderLayersPane(); });
@@ -1182,6 +1189,7 @@ function start() {
   setSheet('peek');
   checkService();
   proc.restore();
+  kzn.restore();
 
   if (hash.code) {
     runSgSearch(hash.code).then((hits) => {
@@ -1199,4 +1207,4 @@ function start() {
 start();
 
 // Exposed for automated browser tests only.
-window.__slpf = { map, state, runSearch, identifyAt, proc };
+window.__slpf = { map, state, runSearch, identifyAt, proc, kzn };

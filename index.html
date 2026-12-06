@@ -140,6 +140,7 @@
       <li>See the corner coordinates in the Lo system and the side lengths and directions, and download the boundary as KML (Google Earth), GeoJSON (GIS), DXF (CAD, in Lo coordinates) or CSV.</li>
       <li>Measure distances and areas, change the base map, switch layers on and off, save properties on your device, share a link and print.</li>
       <li>In the Tenders tab, see construction contracts awarded by organs of state since 1 Dec 2023, the National Treasury register of restricted suppliers, each municipality's audit outcome and irregular expenditure, and where tendered projects are to be built, read from their tender documents.</li>
+      <li>In the Layers tab, switch on KwaZulu-Natal reference layers: boundaries and 2026 wards, provincial roads by class, railways, bridges, dams, protected areas, schools, clinics, police and fire stations, courts, government property, MIG projects and agricultural facilities.</li>
     </ul>
     <h3>How it works</h3>
     <p>Your browser fetches the boundaries and search results directly from the CSG's public map services at csggis.dlrrd.gov.za. This site has no server and keeps no copy of the data, so what you see is as current as the CSG's own service.</p>
@@ -172,6 +173,13 @@
       <li>Only about a quarter of the 213 municipalities publish construction awards on eTenders; most use their own portals. A municipality with none shown has not published on eTenders; it does not mean it spent nothing.</li>
       <li><strong>Project sites:</strong> where 309 public-sector construction tenders are to be built, read from the tenders' own drawings, specifications, site notices and reports and compiled on 6 Dec 2026. 145 projects are located from coordinates in their documents (1 243 points); 148 are placed approximately at a place name in the project title or the tender's town; 16 could not be placed. Coordinates are shown as published. Lo coordinates were converted from Hartebeesthoek94, and where a document did not state the Lo zone it was inferred. Contact names and phone numbers in the documents are left out. This layer is not refreshed automatically. For display and planning only, not for setting out.</li>
     </ul>
+    <h3>KwaZulu-Natal reference layers (Layers tab)</h3>
+    <p>39&nbsp;799 features in 35 layers, from a KwaZulu-Natal GIS set compiled on 6 Dec 2026. Reference only: check anything that matters with the department that holds the data.</p>
+    <ul>
+      <li><strong>Sources:</strong> the KwaZulu-Natal provincial GIS services at gis.kznpidh.gov.za, which carry data from several provincial and national departments, and the Municipal Demarcation Board; neither states a licence; railways from OpenStreetMap (© OpenStreetMap contributors, ODbL); airfields from OurAirports (public domain).</li>
+      <li><strong>Dates differ by layer</strong> and are shown beside each one: for example roads 2022, bridges 2020, schools Q3 2023, ECD centres 2021/22, land reform parcels to Oct 2022, and the MIG project register c. 2017–2023, whose status and costs are as captured then. Road class G is a Department of Transport code whose meaning is not published. Streets without a class are not included.</li>
+      <li><strong>Cleaning:</strong> contact people, mobile numbers and e-mail addresses are left out; office and school landlines stay. Three records plotted more than 50 km outside the province are left out. Long MIG project descriptions are shortened. Lines and areas are simplified to within about 2 m.</li>
+    </ul>
     <h3>How figures are calculated</h3>
     <ul>
       <li>Lo coordinates use the Gauss Conform projection on the Hartebeesthoek94 datum (WGS84 ellipsoid), with Y positive west and X positive south, in the zone of the nearest odd meridian. They agree with the CSG's published trig beacon coordinates to the millimetre.</li>
@@ -188,7 +196,8 @@
       <li>Saved properties, recent searches and your settings are kept in your browser's local storage on this device. They are never sent anywhere. Clear them from the Saved tab or your browser settings.</li>
       <li>Your location is used only in your browser, and only when you press "My location".</li>
       <li>To show the map, your browser contacts the CSG (csggis.dlrrd.gov.za), OpenStreetMap, Esri and OpenTopoMap. Searching for a place or address sends the search text to OpenStreetMap's Nominatim service. These services see your IP address and what you request, under their own privacy policies.</li>
-      <li>The procurement data and project sites in the Tenders tab are served from this site itself; opening the tab does not contact any other service.</li>
+      <li>The procurement data and project sites in the Tenders tab, and the KwaZulu-Natal layers in the Layers tab, are served from this site itself; opening them does not contact any other service.</li>
+      <li>The KwaZulu-Natal layers list public facilities and land reform parcels. Contact people, mobile numbers and e-mail addresses were removed before publishing.</li>
       <li>The site is hosted on GitHub Pages, which records IP addresses in its server logs for security.</li>
     </ul>
     <p>This notice is written to meet the openness requirements of the Protection of Personal Information Act, 2013 (POPIA).</p>
