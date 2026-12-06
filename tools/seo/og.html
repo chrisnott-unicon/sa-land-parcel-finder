@@ -2,14 +2,12 @@
 *{box-sizing:border-box}html,body{margin:0;width:1200px;height:630px;overflow:hidden}
 body{font-family:"DejaVu Sans","Liberation Sans",Arial,sans-serif;background:#0b5d45;color:#fff;position:relative}
 .map{position:absolute;right:0;top:0;width:620px;height:630px}
-.txt{position:absolute;left:64px;top:70px;width:560px}
+.txt{position:absolute;left:64px;top:0;bottom:0;width:560px;display:flex;flex-direction:column;justify-content:center}
 .brand{display:flex;align-items:center;gap:22px;font-size:92px;font-weight:700;letter-spacing:-1px}
 .brand svg{width:104px;height:104px}
-.zu{font-size:26px;opacity:.85;margin:6px 0 0 4px}
 h1{font-size:42px;line-height:1.16;margin:30px 0 16px;font-weight:700}
 ul{list-style:none;padding:0;margin:0;font-size:24px;line-height:1.6;opacity:.95}
 li::before{content:"";display:inline-block;width:12px;height:12px;border-radius:50%;background:#f5c542;margin-right:14px;vertical-align:middle}
-.free{position:absolute;left:64px;bottom:30px;font-size:22px;opacity:.85}
 </style></head><body>
 <svg class="map" viewBox="0 0 620 630" xmlns="http://www.w3.org/2000/svg">
 <defs><linearGradient id="fade" x1="0" x2="1"><stop offset="0" stop-color="#0b5d45"/><stop offset=".28" stop-color="#0b5d45" stop-opacity="0"/></linearGradient></defs>
@@ -28,9 +26,7 @@ li::before{content:"";display:inline-block;width:12px;height:12px;border-radius:
 </svg>
 <div class="txt">
 <div class="brand"><svg viewBox="0 0 32 32"><rect width="32" height="32" rx="7" fill="#fff"/><path d="M7 23.5 13 8l10.5 3.8L25.5 24z" fill="none" stroke="#0b5d45" stroke-width="2" stroke-linejoin="round"/><path d="M13 8 15.8 24.5M7.6 22.3l16.4-4.4" stroke="#0b5d45" stroke-width="1.3" opacity=".75"/><circle cx="16" cy="16.8" r="2.6" fill="#f5c542"/></svg>Bheka</div>
-<div class="zu">isiZulu for “look”</div>
 <h1>South African property boundaries, free</h1>
-<ul><li>Erf, farm and SG code search</li><li>Areas, Lo coordinates, servitudes</li><li>Draw, measure, export KML · DXF · GPX</li></ul>
+<ul><li>Erf, farm and SG code search</li><li>Areas, Lo coordinates, servitudes</li><li>Site contours and parcels to DXF in Lo</li></ul>
 </div>
-<div class="free">No sign-in · Chief Surveyor-General data</div>
 </body></html>
