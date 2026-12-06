@@ -163,6 +163,75 @@ async function waitCsgImage(page) {
     await shot(d.page, 'desktop-layers');
   });
 
+  await step('tenders tab loads the procurement layers', async () => {
+    await d.page.evaluate(() => window.__slpf.map.setView([-29.0, 25.0], 6, { animate: false }));
+    await d.page.click('#tab-tenders');
+    await d.page.waitForSelector('#proc-summary', { timeout: 30000 });
+    const sum = (await d.page.textContent('#proc-summary')).replace(/\u00a0/g, ' ');
+    assert.match(sum, /4 832 awards worth R 273 447 392 440,92/);
+    await d.page.waitForSelector('.proc-cluster');
+    assert.equal(await d.page.locator('.leaflet-procMuni-pane path').count(), 213);
+    assert.ok(await d.page.locator('.proc-rs').count() > 0);
+    await d.page.waitForTimeout(500);
+    await shot(d.page, 'desktop-tenders');
+  });
+
+  await step('procurement filters narrow the awards', async () => {
+    await d.page.check('#proc-restricted');
+    await d.page.waitForFunction(() => /^13 awards/.test(document.querySelector('#proc-summary .big')?.textContent || ''));
+    await d.page.uncheck('#proc-restricted');
+    await d.page.selectOption('#proc-province', 'KwaZulu-Natal');
+    await d.page.waitForFunction(() => !/^4\u00a0832/.test(document.querySelector('#proc-summary .big')?.textContent || ''));
+    const n = Number((await d.page.textContent('#proc-summary .big')).split(' awards')[0].replace(/\D/g, ''));
+    assert.ok(n > 500 && n < 4832, String(n));
+    await d.page.click('button:has-text("Clear filters")');
+    await d.page.waitForFunction(() => /^4\u00a0832 awards/.test(document.querySelector('#proc-summary .big')?.textContent || ''));
+  });
+
+  await step('award popup shows the value and date in SA format', async () => {
+    await d.page.click('#proc-top .result >> nth=0');
+    await d.page.waitForSelector('.proc-pop', { timeout: 15000 });
+    const txt = (await d.page.textContent('.proc-pop')).replace(/\u00a0/g, ' ');
+    assert.match(txt, /R \d{1,3}( \d{3})*,\d{2}/);
+    assert.match(txt, /\d{1,2} (Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec) 20\d\d/);
+    assert.match(txt, /often the client office|Client municipality/);
+    await d.page.waitForTimeout(400);
+    await shot(d.page, 'desktop-award-popup');
+    await d.page.keyboard.press('Escape');
+  });
+
+  await step('clicking a municipality opens its figures', async () => {
+    // Award points sit on top of the shading; switch them off so the click lands on the municipality.
+    await d.page.uncheck('#proc-layer-awards');
+    await d.page.evaluate(() => { const m = window.__slpf.map; m.closePopup(); m.setView([-29.62, 30.38], 9, { animate: false }); });
+    await d.page.waitForTimeout(500);
+    const p = await d.page.evaluate(() => window.__slpf.map.latLngToContainerPoint([-29.75, 30.25]));
+    const box = await d.page.locator('#map').boundingBox();
+    await d.page.mouse.click(box.x + p.x, box.y + p.y);
+    await d.page.waitForSelector('#proc-muni-title', { timeout: 10000 });
+    const title = await d.page.textContent('#proc-muni-title');
+    assert.equal(title, 'Richmond', `selected ${title}`);
+    assert.equal(await d.page.locator('#proc-muni-card .bar-chart text.lbl').count(), 3); // one label per financial year
+    assert.match(await d.page.getAttribute('#proc-muni-card .bar-chart', 'aria-label'), /2023\/24 R/);
+    await d.page.check('#proc-layer-awards');
+    await d.page.waitForTimeout(500);
+    await shot(d.page, 'desktop-municipality');
+  });
+
+  await step('restricted register search', async () => {
+    await d.page.click('#proc-register summary');
+    await d.page.fill('#proc-register-q', 'ALUOGY');
+    await d.page.waitForFunction(() => document.querySelectorAll('#proc-register-list li').length === 1);
+  });
+
+  await step('zoomed in, a click still identifies the parcel under the shading', async () => {
+    await d.page.evaluate(() => window.__slpf.map.setView([-29.55495, 30.30495], 18, { animate: false }));
+    await d.page.waitForTimeout(400);
+    const box = await d.page.locator('#map').boundingBox();
+    await d.page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+    await d.page.waitForFunction(() => document.querySelector('#prop-title')?.textContent.includes('Erf 648 Hilton'), null, { timeout: 60000 });
+  });
+
   await step('desktop: no script errors', async () => {
     const bad = d.errors.filter((e) => !/Failed to load resource/.test(e));
     assert.deepEqual(bad, []);
@@ -194,6 +263,17 @@ async function waitCsgImage(page) {
     await m.page.click('#theme-btn');
     await m.page.waitForTimeout(500);
     await shot(m.page, 'phone-dark');
+  });
+  await step('phone: tenders tab fits the screen', async () => {
+    await m.page.click('#theme-btn');
+    await m.page.click('#tab-tenders');
+    await m.page.waitForSelector('#proc-summary', { timeout: 30000 });
+    const tabs = await m.page.evaluate(() => { const t = document.querySelector('.tabs'); return t.scrollWidth - t.clientWidth; });
+    assert.ok(tabs <= 0, `tab bar overflows by ${tabs}px`);
+    const over = await m.page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+    assert.ok(over <= 0, `overflow ${over}px`);
+    await m.page.waitForTimeout(600);
+    await shot(m.page, 'phone-tenders');
   });
   await step('phone: no script errors', async () => {
     const bad = m.errors.filter((e) => !/Failed to load resource/.test(e));

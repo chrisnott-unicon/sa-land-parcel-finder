@@ -3,7 +3,7 @@
 
 import { LYR } from './config.js';
 
-const PROVINCES = [
+export const PROVINCES = [
   'Eastern Cape', 'Free State', 'Gauteng', 'KwaZulu-Natal', 'Limpopo',
   'Mpumalanga', 'North West', 'Northern Cape', 'Western Cape',
 ];

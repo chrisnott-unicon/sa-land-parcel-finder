@@ -1,0 +1,620 @@
+// Public procurement layers and the Tenders tab: construction awards (clustered
+// points), municipal shading and the restricted-supplier register.
+
+import { h, fill, icon, download, debounce } from './dom.js';
+import { t } from './i18n.js';
+import { settings } from './store.js';
+import { fmtNum } from './geo.js';
+import { PROVINCES } from './parcel.js';
+import {
+  PROC_DATA, ETYPES, RESTRICTED_COLOR, METRICS, fmtRand, fmtRandShort, fmtIsoDate, fmtPct,
+  indexMunicipalities, prepareAwards, emptyFilter, filterAwards, isFiltered, summarise, shade, legendRows,
+  awardRadius, pointInGeometry, groupRestricted, awardsToCSV,
+} from './procurement-data.js';
+
+const LF = window.L;
+// Below this zoom a click on the shading selects the municipality; from here on
+// clicks go to the parcels underneath.
+const PARCEL_ZOOM = 13;
+const VALUE_STEPS = [0, 1e5, 5e5, 1e6, 5e6, 1e7, 5e7, 1e8, 5e8, 1e9];
+const ETYPE_COLOR = Object.fromEntries(ETYPES.map((e) => [e.id, e.color]));
+
+export const PROC_ATTRIBUTION = 'Procurement: <a href="https://www.etenders.gov.za" rel="noopener">eTenders</a>, '
+  + '<a href="https://ocpo.treasury.gov.za" rel="noopener">OCPO</a>, <a href="https://municipalmoney.gov.za" rel="noopener">Municipal Money</a> (National Treasury); '
+  + 'municipal boundaries MDB via geoBoundaries (CC BY 3.0 IGO); GeoNames (CC BY 4.0)';
+
+export function createProcurement({ map, pane, showTab, focusMap, isMobile }) {
+  const st = {
+    loaded: false,
+    loading: null,
+    error: null,
+    recs: [],
+    munis: new Map(),
+    muniFC: null,
+    rs: { groups: [], unplaced: [] },
+    meta: {},
+    filter: emptyFilter(),
+    filtered: [],
+    on: settings.get('proc.on', null),
+    metric: settings.get('proc.metric', 'ownValue'),
+    selected: null,
+    registerQuery: '',
+  };
+  const metric = () => METRICS.find((m) => m.id === st.metric) || METRICS[0];
+
+  map.createPane('procMuni').style.zIndex = 340; // under the cadastre image
+  map.createPane('procPoints').style.zIndex = 430; // above it, under the selected-parcel outline
+
+  // ------------------------------------------------------------ map layers
+
+  const cluster = LF.markerClusterGroup({
+    attribution: PROC_ATTRIBUTION,
+    chunkedLoading: true,
+    showCoverageOnHover: false,
+    // Many awards share one town point, so clusters stay on at every zoom and
+    // fan out when clicked rather than stacking.
+    spiderfyOnMaxZoom: true,
+    maxClusterRadius: (z) => (z < 9 ? 60 : 44),
+    iconCreateFunction: (c) => {
+      const kids = c.getAllChildMarkers();
+      let v = 0;
+      for (const m of kids) v += m.options.value || 0;
+      const n = kids.length;
+      const size = n < 10 ? 40 : n < 100 ? 48 : n < 1000 ? 56 : 64;
+      return LF.divIcon({ className: 'proc-cluster', iconSize: [size, size], html: `<span class="n">${fmtNum(n, 0)}</span><span class="v">${fmtRandShort(v)}</span>` });
+    },
+  });
+  const markers = [];
+  const muniLayers = new Map();
+  let muniLayer = null;
+  const rsLayer = LF.layerGroup([], { attribution: PROC_ATTRIBUTION });
+  const layerOf = (name) => ({ awards: cluster, munis: muniLayer, restricted: rsLayer }[name]);
+
+  function awardMarker(r) {
+    const m = LF.circleMarker([r.lat, r.lon], {
+      pane: 'procPoints',
+      radius: awardRadius(r.award_value),
+      value: r.award_value,
+      color: r.csd_restricted ? RESTRICTED_COLOR : r.value_check ? '#2b2b2b' : '#ffffff',
+      weight: r.csd_restricted ? 3 : r.value_check ? 2 : 1.5,
+      dashArray: r.value_check ? '3 3' : null,
+      fillColor: ETYPE_COLOR[r.etype],
+      fillOpacity: 0.88,
+      bubblingMouseEvents: false,
+    });
+    m.bindTooltip(() => h('span', null, `${r.supplier} · ${fmtRandShort(r.award_value)}`), { direction: 'top', offset: [0, -4] });
+    m.bindPopup(() => awardPopup(r), { maxWidth: 320, minWidth: 240, className: 'proc-popup', autoPanPaddingTopLeft: [16, 70], autoPanPaddingBottomRight: [16, isMobile() ? 160 : 40] });
+    return m;
+  }
+
+  function muniStyle(p) {
+    const sel = p.code === st.selected;
+    return {
+      pane: 'procMuni',
+      color: sel ? '#111111' : '#ffffff',
+      weight: sel ? 3 : 0.8,
+      opacity: 0.95,
+      fillColor: shade(metric(), p),
+      fillOpacity: map.getZoom() >= PARCEL_ZOOM ? 0.18 : 0.6,
+    };
+  }
+  const restyleMunis = () => { if (muniLayer) muniLayer.setStyle((f) => muniStyle(f.properties)); };
+
+  function buildMuniLayer() {
+    muniLayer = LF.geoJSON(st.muniFC, {
+      attribution: PROC_ATTRIBUTION,
+      pane: 'procMuni',
+      style: (f) => muniStyle(f.properties),
+      onEachFeature: (f, layer) => {
+        muniLayers.set(f.properties.code, layer);
+        layer.bindTooltip(() => muniTooltip(st.munis.get(f.properties.code)), { sticky: true, direction: 'top', className: 'proc-tip' });
+        layer.on('click', (e) => {
+          if (map.getZoom() >= PARCEL_ZOOM) return; // let the click identify the parcel
+          LF.DomEvent.stopPropagation(e);
+          selectMunicipality(f.properties.code);
+        });
+      },
+    });
+  }
+
+  function buildRestrictedLayer() {
+    for (const g of st.rs.groups) {
+      const n = g.items.length;
+      const m = LF.marker([g.lat, g.lon], {
+        icon: LF.divIcon({ className: 'proc-rs', iconSize: [30, 30], html: `<span>${n}</span>` }),
+        title: `${t('rsMarkerTitle', { n, by: g.by })}`,
+        zIndexOffset: 600,
+        riseOnHover: true,
+      });
+      m.bindPopup(() => restrictedPopup(g), { maxWidth: 340, className: 'proc-popup' });
+      rsLayer.addLayer(m);
+    }
+  }
+
+  // ------------------------------------------------------------ map legend
+
+  const legend = LF.control({ position: 'bottomright' });
+  let legendEl = null;
+  legend.onAdd = () => {
+    legendEl = h('details', { class: 'proc-legend leaflet-control', open: !isMobile() || null });
+    LF.DomEvent.disableClickPropagation(legendEl);
+    LF.DomEvent.disableScrollPropagation(legendEl);
+    fillLegend();
+    return legendEl;
+  };
+  const fillLegend = () => fill(legendEl, h('summary', null, t('legend')), legendBlocks());
+
+  function legendBlocks() {
+    const blocks = [];
+    if (st.on?.munis) {
+      blocks.push(h('div', { class: 'lg-block' },
+        h('div', { class: 'lg-title' }, t(metric().key)),
+        legendRows(metric(), t).map((r) => h('div', { class: 'lg-row' }, h('span', { class: 'lg-sw', style: `background:${r.color}` }), r.label))));
+    }
+    if (st.on?.awards) {
+      blocks.push(h('div', { class: 'lg-block' },
+        h('div', { class: 'lg-title' }, t('procLayerAwards')),
+        ETYPES.map((e) => h('div', { class: 'lg-row' }, h('span', { class: 'lg-dot', style: `background:${e.color}` }), t(e.key))),
+        h('div', { class: 'lg-row' }, h('span', { class: 'lg-dot ring' }), t('legendRestricted')),
+        h('div', { class: 'lg-row' }, h('span', { class: 'lg-dot dash' }), t('legendValueCheck')),
+        h('div', { class: 'lg-note' }, t('legendSize'))));
+    }
+    if (st.on?.restricted) {
+      blocks.push(h('div', { class: 'lg-block' }, h('div', { class: 'lg-row' }, h('span', { class: 'lg-rs' }, 'n'), t('legendRsMarker'))));
+    }
+    return blocks;
+  }
+
+  function renderLegend() {
+    const show = st.loaded && st.on && Object.values(st.on).some(Boolean);
+    const onMap = !!legendEl?.parentNode;
+    if (!show) { if (onMap) legend.remove(); return; }
+    if (onMap) fillLegend(); else legend.addTo(map);
+  }
+
+  // ------------------------------------------------------------ popups and tooltips
+
+  const etypeLabel = (r) => {
+    if (r.etype !== 'OTHER') return t(ETYPES.find((e) => e.id === r.etype).key);
+    return r.enterprise_type ? t('etypePublishedAs', { v: String(r.enterprise_type).trim() }) : t('etypeNotStated');
+  };
+
+  function awardPopup(r) {
+    const rs = r.csd_restriction;
+    const notes = [];
+    if (rs) {
+      notes.push(h('p', { class: 'pop-flag bad' }, icon('i-warn'),
+        h('span', null, t('popRestricted', { by: rs.by, from: fmtIsoDate(rs.from), reason: rs.reason }), ' ',
+          t(rs.restricted_after_award ? 'popRestrictedAfter' : 'popRestrictedBefore'), ' ', t('popNameMatch'))));
+    }
+    if (r.value_check) notes.push(h('p', { class: 'pop-flag' }, icon('i-warn'), h('span', null, t('popValueCheck'))));
+    else if (r.award_value >= 1e9) notes.push(h('p', { class: 'pop-flag' }, icon('i-warn'), h('span', null, t('popLargeValue'))));
+    if (r.duplicateOf) notes.push(h('p', { class: 'pop-flag' }, icon('i-warn'), h('span', null, t('popDuplicate', { date: fmtIsoDate(r.duplicateOf) }))));
+    if (r.futureDate) notes.push(h('p', { class: 'pop-flag' }, icon('i-warn'), h('span', null, t('popFuture'))));
+    if (/province differs/.test(r.location_precision || '')) notes.push(h('p', { class: 'pop-flag' }, icon('i-warn'), h('span', null, t('popProvinceDiffers', { prov: r.province }))));
+    return h('div', { class: 'proc-pop' },
+      h('p', { class: 'pop-kicker' }, `${t('popTender')} ${r.tender_no || '–'}`),
+      h('h3', null, r.description),
+      h('dl', null,
+        h('dt', null, t('popClient')), h('dd', null, r.client),
+        h('dt', null, t('popSupplier')), h('dd', null, r.supplier, h('span', { class: 'pop-et' }, ` (${etypeLabel(r)})`)),
+        h('dt', null, t('popValue')), h('dd', { class: 'num' }, fmtRand(r.award_value)),
+        h('dt', null, t('popDate')), h('dd', null, fmtIsoDate(r.award_date)),
+        h('dt', null, t('popCategory')), h('dd', null, r.category),
+        h('dt', null, t('popPlace')), h('dd', null, [r.town, r.municipality].filter(Boolean).join(', ')),
+      ),
+      h('p', { class: 'pop-basis' }, r.location_basis),
+      notes,
+    );
+  }
+
+  function restrictedPopup(g) {
+    return h('div', { class: 'proc-pop' },
+      h('p', { class: 'pop-kicker' }, t('rsRestrictedBy')),
+      h('h3', null, g.by),
+      h('ul', { class: 'pop-list' }, g.items.map((it) => h('li', null,
+        h('strong', null, it.supplier), h('span', { class: 'mono' }, ` ${it.registration_no}`),
+        h('div', null, it.reason),
+        h('div', { class: 'muted' }, `${fmtIsoDate(it.from)} – ${fmtIsoDate(it.to)}`)))),
+      h('p', { class: 'pop-basis' }, t('rsSource')),
+    );
+  }
+
+  function muniTooltip(m) {
+    if (!m) return '';
+    const mt = metric();
+    const v = mt.value(m);
+    let txt;
+    if (mt.categories) txt = m.audit_outcome ? `${m.audit_outcome} (${m.audit_year})` : t(mt.noDataKey);
+    else if (v === null || v === undefined) txt = t(mt.noDataKey);
+    else txt = mt.id === 'topShare' ? `${fmtPct(v)} · ${m.own_awards_top_supplier}` : mt.fmt(v);
+    return h('div', null, h('strong', null, m.name), h('div', null, `${t(mt.key)}: ${txt}`));
+  }
+
+  // ------------------------------------------------------------ data
+
+  async function getJSON(url) {
+    const r = await fetch(url, { credentials: 'omit' });
+    if (!r.ok) throw new Error(`${url}: HTTP ${r.status}`);
+    return r.json();
+  }
+
+  function ensureLoaded() {
+    if (st.loaded) return Promise.resolve();
+    if (st.loading) return st.loading;
+    st.error = null;
+    st.loading = Promise.all([getJSON(PROC_DATA.awards), getJSON(PROC_DATA.municipalities), getJSON(PROC_DATA.restricted), getJSON(PROC_DATA.meta)])
+      .then(([awards, munis, restricted, meta]) => {
+        st.meta = meta;
+        st.muniFC = munis;
+        st.munis = indexMunicipalities(munis);
+        st.recs = prepareAwards(awards, st.munis);
+        st.rs = groupRestricted(restricted);
+        for (const g of st.rs.groups) {
+          for (const m of st.munis.values()) if (pointInGeometry(g.lon, g.lat, m.geometry)) { g.code = m.code; break; }
+        }
+        for (const r of st.recs) markers[r.i] = awardMarker(r);
+        buildMuniLayer();
+        buildRestrictedLayer();
+        st.filtered = filterAwards(st.recs, st.filter);
+        st.loaded = true;
+      })
+      .catch((e) => { st.error = e; throw e; })
+      .finally(() => { st.loading = null; });
+    return st.loading;
+  }
+
+  function refreshCluster() {
+    cluster.clearLayers();
+    cluster.addLayers(st.filtered.map((r) => markers[r.i]));
+  }
+
+  function applyLayers() {
+    for (const name of ['awards', 'munis', 'restricted']) {
+      const layer = layerOf(name);
+      if (!layer) continue;
+      const on = !!st.on?.[name];
+      if (on && !map.hasLayer(layer)) {
+        if (name === 'awards') refreshCluster();
+        layer.addTo(map);
+      } else if (!on && map.hasLayer(layer)) map.removeLayer(layer);
+    }
+    renderLegend();
+  }
+
+  function setLayer(name, on) {
+    st.on = { ...(st.on || {}), [name]: on };
+    settings.set('proc.on', st.on);
+    applyLayers();
+  }
+
+  function applyFilters() {
+    st.filtered = filterAwards(st.recs, st.filter);
+    if (st.on?.awards) refreshCluster();
+    renderResults();
+  }
+  const applyFiltersSoon = debounce(applyFilters, 250);
+
+  let zoomedIn = map.getZoom() >= PARCEL_ZOOM;
+  map.on('zoomend', () => {
+    const now = map.getZoom() >= PARCEL_ZOOM;
+    if (now !== zoomedIn && muniLayer && map.hasLayer(muniLayer)) restyleMunis();
+    zoomedIn = now;
+  });
+
+  // ------------------------------------------------------------ municipality
+
+  function selectMunicipality(code, { zoom = false } = {}) {
+    if (!st.munis.has(code)) return;
+    st.selected = code;
+    restyleMunis();
+    render();
+    showTab();
+    if (zoom && muniLayers.get(code)) map.fitBounds(muniLayers.get(code).getBounds(), { padding: [24, 24] });
+    document.getElementById('proc-muni-title')?.focus({ preventScroll: true });
+  }
+
+  function closeMunicipality() {
+    st.selected = null;
+    restyleMunis();
+    render();
+  }
+
+  function irregularChart(ie) {
+    const yrs = Object.keys(ie || {}).sort();
+    if (!yrs.length) return h('p', { class: 'note' }, t('shadeNoData'));
+    const NS = 'http://www.w3.org/2000/svg';
+    const el = (tag, attrs, text) => {
+      const n = document.createElementNS(NS, tag);
+      for (const [k, v] of Object.entries(attrs)) n.setAttribute(k, v);
+      if (text !== undefined) n.textContent = text;
+      return n;
+    };
+    const W = 300;
+    const H = 150;
+    const top = 22;
+    const base = H - 22;
+    const max = Math.max(...yrs.map((y) => ie[y] || 0), 1);
+    const bw = 56;
+    const gap = (W - yrs.length * bw) / (yrs.length + 1);
+    const svg = el('svg', { viewBox: `0 0 ${W} ${H}`, class: 'bar-chart', role: 'img', 'aria-label': `${t('muniIrregular')}: ${yrs.map((y) => `${y} ${fmtRand(ie[y], 0)}`).join('; ')}` });
+    svg.append(el('line', { x1: 0, x2: W, y1: base, y2: base, class: 'axis' }));
+    yrs.forEach((y, i) => {
+      const v = ie[y] || 0;
+      const hgt = Math.max(0, ((base - top) * v) / max);
+      const x = gap + i * (bw + gap);
+      if (hgt > 0) {
+        const r = Math.min(4, hgt, bw / 2);
+        const yTop = base - hgt;
+        const bar = el('path', { class: 'bar', d: `M${x},${base}V${yTop + r}Q${x},${yTop} ${x + r},${yTop}H${x + bw - r}Q${x + bw},${yTop} ${x + bw},${yTop + r}V${base}Z` });
+        bar.append(el('title', {}, `${y}: ${fmtRand(v, 0)}`));
+        svg.append(bar);
+      }
+      svg.append(el('text', { x: x + bw / 2, y: base - hgt - 6, class: 'val' }, fmtRandShort(v)));
+      svg.append(el('text', { x: x + bw / 2, y: H - 6, class: 'lbl' }, y));
+    });
+    return svg;
+  }
+
+  function municipalityCard(code) {
+    const m = st.munis.get(code);
+    const own = st.recs.filter((r) => r.client_municipality_code === code).sort((a, b) => (a.award_date < b.award_date ? 1 : -1));
+    const restricted = st.rs.groups.filter((g) => g.code === code).flatMap((g) => g.items);
+    const row = (label, value) => [h('dt', null, label), h('dd', null, h('span', { class: 'val' }, value))];
+    return h('section', { class: 'muni-card', id: 'proc-muni-card', 'aria-labelledby': 'proc-muni-title' },
+      h('div', { class: 'muni-head' },
+        h('h3', { id: 'proc-muni-title', tabindex: '-1' }, m.name),
+        h('button', { type: 'button', class: 'icon-btn', 'aria-label': t('close'), title: t('close'), onclick: closeMunicipality }, icon('i-x'))),
+      h('p', { class: 'note' }, `${m.category === 'Metro' ? t('muniMetro') : t('muniLocal')} · ${m.province} · ${m.code}`),
+      h('dl', { class: 'facts' },
+        row(t('muniAudit', { year: m.audit_year || '–' }), m.audit_outcome || t('shadeNoData')),
+        row(t('muniOwnAwards'), m.own_awards_count ? `${fmtNum(m.own_awards_count, 0)} · ${fmtRand(m.own_awards_value)}` : t('muniOwnNone')),
+        m.own_awards_count ? row(t('muniEmeShare'), fmtPct(m.own_awards_eme_share_pct)) : null,
+        m.own_awards_count ? row(t('muniTopSupplier'), `${m.own_awards_top_supplier} (${fmtPct(m.own_awards_top_supplier_share_pct)})`) : null,
+        row(t('muniToRestricted'), fmtNum(m.own_awards_to_restricted_suppliers || 0, 0)),
+        row(t('muniRestrictedBy'), fmtNum(m.suppliers_restricted_by_municipality || 0, 0)),
+      ),
+      h('h4', null, t('muniIrregular')),
+      irregularChart(m.irregular_expenditure),
+      h('p', { class: 'note' }, t('muniIrregularNote')),
+      own.length ? [
+        h('h4', null, t('muniOwnAwardsList', { n: fmtNum(own.length, 0) })),
+        h('div', { class: 'table-wrap' }, h('table', { class: 'data' },
+          h('thead', null, h('tr', null, h('th', null, t('popSupplier')), h('th', null, t('popDate')), h('th', null, t('popValue')))),
+          h('tbody', null, own.slice(0, 50).map((r) => h('tr', null,
+            h('td', null, h('button', { type: 'button', class: 'link', onclick: () => openAward(r) }, r.supplier)),
+            h('td', null, fmtIsoDate(r.award_date)),
+            h('td', null, fmtRandShort(r.award_value))))))),
+        own.length > 50 ? h('p', { class: 'note' }, t('muniOwnMore', { n: own.length - 50 })) : null,
+      ] : null,
+      restricted.length ? [
+        h('h4', null, t('muniRestrictedList', { n: restricted.length })),
+        h('ul', { class: 'list-plain rs-list' }, restricted.map(rsItem)),
+      ] : null,
+      h('div', { class: 'actions' },
+        h('button', { type: 'button', class: 'btn small', onclick: () => {
+          st.filter = { ...emptyFilter(), province: m.province, municipality: code };
+          if (!st.on?.awards) setLayer('awards', true);
+          render();
+          applyFilters();
+          zoomToFiltered();
+        } }, icon('i-zoom'), t('muniShowAwards')),
+        h('a', { class: 'btn small', href: m.municipal_money_url, target: '_blank', rel: 'noopener' }, t('muniProfile')),
+      ),
+    );
+  }
+
+  // ------------------------------------------------------------ the pane
+
+  function rsItem(it) {
+    return h('li', null,
+      h('div', null, h('strong', null, it.supplier), h('span', { class: 'mono muted' }, ` ${it.registration_no}`)),
+      h('div', { class: 'small' }, it.reason),
+      h('div', { class: 'small muted' }, `${it.restricted_by} · ${fmtIsoDate(it.from)} – ${fmtIsoDate(it.to)}`));
+  }
+
+  function openAward(r) {
+    const m = markers[r.i];
+    if (!st.on?.awards) setLayer('awards', true);
+    if (!cluster.hasLayer(m)) {
+      st.filter = emptyFilter();
+      render();
+      applyFilters();
+    }
+    focusMap();
+    cluster.zoomToShowLayer(m, () => m.openPopup());
+  }
+
+  function zoomToFiltered() {
+    if (!st.filtered.length) return;
+    const b = LF.latLngBounds(st.filtered.map((r) => [r.lat, r.lon]));
+    focusMap();
+    map.fitBounds(b.pad(0.05), { maxZoom: 13, padding: [30, 30] });
+  }
+
+  function select(id, label, options, value, onchange) {
+    return h('label', { class: 'field' }, h('span', null, label),
+      h('select', { id, onchange }, options.map(([v, text]) => h('option', { value: String(v), selected: String(v) === String(value) || null }, text))));
+  }
+
+  function filterForm() {
+    const f = st.filter;
+    const provinces = PROVINCES.map((p) => [p, p]);
+    const munis = [...st.munis.values()].filter((m) => !f.province || m.province === f.province).sort((a, b) => a.name.localeCompare(b.name));
+    const clients = [...new Set(st.recs.map((r) => r.client))].sort();
+    const dates = st.recs.map((r) => r.award_date).sort();
+    const valueOpts = VALUE_STEPS.map((v) => [v, v ? fmtRandShort(v) : t('any')]);
+    const set = (k, v) => { st.filter = { ...st.filter, [k]: v }; };
+    return h('details', { class: 'proc-filters', open: !isMobile() || isFiltered(f) || null },
+      h('summary', null, t('filterTitle')),
+      h('div', { class: 'inner filter-grid' },
+        select('proc-province', t('filterProvince'), [['', t('any')], ...provinces], f.province, (e) => { set('province', e.target.value); set('municipality', ''); renderFilters(); applyFilters(); }),
+        select('proc-muni', t('filterMunicipality'), [['', t('any')], ...munis.map((m) => [m.code, m.name])], f.municipality, (e) => { set('municipality', e.target.value); applyFilters(); }),
+        h('label', { class: 'field wide' }, h('span', null, t('filterClient')),
+          h('input', { id: 'proc-client', type: 'search', list: 'proc-clients', value: f.client, autocomplete: 'off', oninput: (e) => { set('client', e.target.value); applyFiltersSoon(); } }),
+          h('datalist', { id: 'proc-clients' }, clients.map((c) => h('option', { value: c })))),
+        h('label', { class: 'field wide' }, h('span', null, t('filterSupplier')),
+          h('input', { id: 'proc-supplier', type: 'search', value: f.supplier, autocomplete: 'off', oninput: (e) => { set('supplier', e.target.value); applyFiltersSoon(); } })),
+        select('proc-min', t('filterMin'), valueOpts, f.minValue, (e) => { set('minValue', Number(e.target.value)); applyFilters(); }),
+        select('proc-max', t('filterMax'), valueOpts, f.maxValue, (e) => { set('maxValue', Number(e.target.value)); applyFilters(); }),
+        h('label', { class: 'field' }, h('span', null, t('filterFrom')),
+          h('input', { id: 'proc-from', type: 'date', value: f.from, min: dates[0], max: dates.at(-1), onchange: (e) => { set('from', e.target.value); applyFilters(); } })),
+        h('label', { class: 'field' }, h('span', null, t('filterTo')),
+          h('input', { id: 'proc-to', type: 'date', value: f.to, min: dates[0], max: dates.at(-1), onchange: (e) => { set('to', e.target.value); applyFilters(); } })),
+        h('fieldset', { class: 'field wide etypes' }, h('legend', null, t('filterEtype')),
+          ETYPES.map((e) => h('label', { class: 'check' },
+            h('input', { type: 'checkbox', value: e.id, checked: f.etypes.has(e.id) || null, onchange: (ev) => {
+              const s = new Set(st.filter.etypes);
+              if (ev.target.checked) s.add(e.id); else s.delete(e.id);
+              set('etypes', s);
+              applyFilters();
+            } }),
+            h('span', { class: 'lg-dot', style: `background:${e.color}` }), t(e.key)))),
+        h('label', { class: 'check wide' },
+          h('input', { id: 'proc-restricted', type: 'checkbox', checked: f.restrictedOnly || null, onchange: (e) => { set('restrictedOnly', e.target.checked); applyFilters(); } }),
+          t('filterRestrictedOnly')),
+        h('div', { class: 'wide' }, h('button', { type: 'button', class: 'btn small', onclick: () => { st.filter = emptyFilter(); renderFilters(); applyFilters(); } }, t('filterReset'))),
+      ),
+    );
+  }
+
+  function renderFilters() {
+    const host = document.getElementById('proc-filter-host');
+    if (host) fill(host, filterForm());
+  }
+
+  function renderResults() {
+    const host = document.getElementById('proc-results');
+    if (!host) return;
+    const s = summarise(st.filtered);
+    const top = [...st.filtered].sort((a, b) => b.award_value - a.award_value).slice(0, 15);
+    fill(host,
+      h('div', { class: 'proc-summary', id: 'proc-summary', role: 'status', 'aria-live': 'polite' },
+        h('p', { class: 'big' }, t('sumAwards', { n: fmtNum(s.count, 0), v: fmtRand(s.value) })),
+        s.count ? h('ul', { class: 'list-plain compact' },
+          h('li', null, t('sumSuppliers', { n: fmtNum(s.suppliers, 0) })),
+          h('li', null, t('sumEme', { p: fmtPct(s.emeShare) })),
+          s.topSupplier ? h('li', null, t('sumTopSupplier', { name: s.topSupplier.name, v: fmtRandShort(s.topSupplier.value), p: fmtPct(s.topSupplier.share) })) : null,
+          s.restricted ? h('li', null, t('sumRestricted', { n: s.restricted })) : null,
+          s.flagged ? h('li', null, t('sumFlagged', { n: s.flagged, v: fmtRandShort(s.flaggedValue) })) : null,
+          s.duplicates ? h('li', null, t('sumDuplicates', { n: s.duplicates, v: fmtRandShort(s.duplicateValue) })) : null,
+        ) : h('p', { class: 'note' }, t('noAwardsMatch')),
+        !st.on?.awards ? h('p', { class: 'note' }, t('awardsLayerOff')) : null,
+      ),
+      s.count ? h('div', { class: 'actions' },
+        h('button', { type: 'button', class: 'btn small', onclick: zoomToFiltered }, icon('i-zoom'), t('zoomToAwards')),
+        h('button', { type: 'button', class: 'btn small', onclick: () => download('construction-awards.csv', awardsToCSV(st.filtered), 'text/csv') }, icon('i-download'), t('downloadCsv')),
+      ) : null,
+      top.length ? [
+        h('h3', { class: 'section-title' }, t('largestAwards')),
+        h('div', { id: 'proc-top' }, top.map((r) => h('button', { type: 'button', class: 'result', onclick: () => openAward(r) },
+          h('span', { class: 't' }, r.supplier),
+          h('span', { class: 's' }, `${fmtRandShort(r.award_value)} · ${r.client} · ${fmtIsoDate(r.award_date)}`)))),
+      ] : null,
+    );
+  }
+
+  function registerList() {
+    const q = st.registerQuery.toLowerCase().trim();
+    const all = [...st.rs.groups.flatMap((g) => g.items), ...st.rs.unplaced].sort((a, b) => a.supplier.localeCompare(b.supplier));
+    const shown = q ? all.filter((it) => `${it.supplier} ${it.registration_no} ${it.restricted_by} ${it.reason}`.toLowerCase().includes(q)) : all;
+    return [h('p', { class: 'note' }, t('registerCount', { n: shown.length, total: all.length })), h('ul', { class: 'list-plain rs-list' }, shown.map(rsItem))];
+  }
+
+  function render() {
+    if (!st.loaded) {
+      if (st.error) {
+        fill(pane, h('p', { class: 'note' }, t('procLoadFailed')), h('button', { type: 'button', class: 'btn', onclick: () => open() }, t('retry')));
+      } else {
+        fill(pane, h('p', { class: 'skeleton', role: 'status' }, t('procLoading')));
+      }
+      return;
+    }
+    const meta = st.meta;
+    const layerRow = (name, key) => h('label', { class: 'layer-row' },
+      h('input', { type: 'checkbox', id: `proc-layer-${name}`, checked: st.on?.[name] || null, onchange: (e) => { setLayer(name, e.target.checked); if (name === 'awards') renderResults(); } }),
+      h('span', null, t(key)));
+    fill(pane,
+      h('div', { class: 'proc' },
+        h('h2', null, t('procTitle')),
+        h('p', null, t('procIntro', { from: fmtIsoDate(meta.period_from), built: fmtIsoDate(meta.built) })),
+        h('p', { class: 'warn info' }, icon('i-warn'), h('span', null, t('procDisclaimer'))),
+        st.selected ? municipalityCard(st.selected) : null,
+        h('fieldset', { class: 'layer-group' },
+          h('legend', null, t('procLayers')),
+          layerRow('awards', 'procLayerAwards'),
+          layerRow('munis', 'procLayerMunis'),
+          h('div', { class: 'indent' },
+            select('proc-metric', t('procShading'), METRICS.map((m) => [m.id, t(m.key)]), st.metric, (e) => {
+              st.metric = e.target.value;
+              settings.set('proc.metric', st.metric);
+              restyleMunis();
+              renderLegend();
+              fill(document.getElementById('proc-shade-legend'), shadeLegend());
+            }),
+            h('div', { id: 'proc-shade-legend' }, shadeLegend())),
+          layerRow('restricted', 'procLayerRestricted'),
+          h('p', { class: 'note' }, t('clickMuniHint')),
+        ),
+        h('div', { id: 'proc-filter-host' }, filterForm()),
+        h('div', { id: 'proc-results' }),
+        h('details', { id: 'proc-register' },
+          h('summary', null, t('registerTitle', { n: st.rs.groups.reduce((n, g) => n + g.items.length, 0) + st.rs.unplaced.length })),
+          h('div', { class: 'inner' },
+            h('p', { class: 'note' }, t('registerBody')),
+            h('label', { class: 'field' }, h('span', null, t('registerSearch')),
+              h('input', { type: 'search', id: 'proc-register-q', value: st.registerQuery, oninput: debounce((e) => { st.registerQuery = e.target.value; fill(document.getElementById('proc-register-list'), registerList()); }, 200) })),
+            h('div', { id: 'proc-register-list' }, registerList()))),
+        h('details', null,
+          h('summary', null, t('unplacedTitle', { n: fmtNum(meta.awards_unplaced, 0) })),
+          h('div', { class: 'inner' },
+            h('p', null, t('unplacedBody', { n: fmtNum(meta.awards_unplaced, 0), v: fmtRand(meta.awards_value_unplaced), placed: fmtRand(meta.awards_value_placed), total: fmtRand(Math.round((meta.awards_value_placed + meta.awards_value_unplaced) * 100) / 100) })),
+            h('a', { class: 'btn small', href: PROC_DATA.unplaced, download: 'unplaced_awards.csv' }, icon('i-download'), t('downloadCsv')))),
+        h('div', { class: 'disclaimer' },
+          h('p', null, t('procCaveats')),
+          h('p', null, t('procCredits')),
+          meta.corrections?.length ? h('p', null, t('procCorrections', { list: meta.corrections.join('; ') })) : null),
+      ),
+    );
+    renderResults();
+  }
+
+  function shadeLegend() {
+    const mt = metric();
+    return [
+      h('ul', { class: 'legend-list' }, legendRows(mt, t).map((r) => h('li', null, h('span', { class: 'lg-sw', style: `background:${r.color}` }), r.label))),
+      mt.id === 'ownValue' || mt.id === 'topShare' ? h('p', { class: 'note' }, t('shadeZeroNote')) : null,
+      mt.id === 'topShare' ? h('p', { class: 'note' }, t('shadeShareNote')) : null,
+    ];
+  }
+
+  /** Called when the Tenders tab opens. Layers default to on the first time. */
+  async function open() {
+    if (st.on === null) {
+      st.on = { awards: true, munis: true, restricted: true };
+      settings.set('proc.on', st.on);
+    }
+    render();
+    try {
+      await ensureLoaded();
+    } catch {
+      render();
+      return;
+    }
+    applyLayers();
+    render();
+  }
+
+  /** Restore layers the user left on, without opening the tab. */
+  function restore() {
+    if (st.on && Object.values(st.on).some(Boolean)) ensureLoaded().then(applyLayers).catch(() => {});
+  }
+
+  return {
+    open,
+    restore,
+    render: () => { if (st.loaded || st.loading || st.error) render(); renderLegend(); },
+    selectMunicipality,
+    state: st,
+  };
+}

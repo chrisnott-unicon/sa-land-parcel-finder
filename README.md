@@ -51,6 +51,26 @@ It is a static site with no server, no database, no sign-in and no tracking. It 
   - CSV of corners and sides
 - Share link, print/PDF report, directions, and save to the device.
 
+**Public procurement (Tenders tab)**
+- **Construction awards:** 4 832 awards published on eTenders since 1 Dec 2023, worth R 273 447 392 440,92.
+  - Shown as clustered points. Each cluster label gives the count and total value.
+  - Point colour shows the enterprise type: EME, QSE, generic or not stated.
+  - A red ring marks a supplier now on the restricted list. A dashed outline marks a value that is probably a capture error.
+- **Award popups:** tender number, description, client, supplier, value as R 1 234 567,89 and date as 24 Nov 2026.
+  - Every popup says how the point was placed.
+  - It also warns about restricted suppliers, probable capture errors, repeated lines, future dates and towns outside the tender's province.
+- **Municipal shading**, switchable between:
+  - value of own construction awards
+  - largest-supplier share
+  - irregular expenditure 2023/24
+  - audit outcome
+- **Municipality panel:** click a municipality to see its audit outcome, its own awards, a three-year irregular expenditure chart, the suppliers it has restricted and a link to Municipal Money.
+- **Filters:** province, municipality, client, supplier, value range, date range, enterprise type and restricted suppliers only.
+  - The summary gives totals, the EME share and the largest supplier.
+  - It also lists the 15 largest awards, and the filtered awards can be downloaded as CSV.
+- **Restricted suppliers:** the National Treasury register, searchable, with companies only.
+- **Data notes:** awards that could not be placed are listed with their value and offered as a CSV.
+
 **For everyone**
 - The layout adapts to phone, tablet, desktop and print. On phones the panel becomes a bottom sheet.
 - Light and dark themes, following the device by default.
@@ -76,6 +96,7 @@ The browser calls the CSG ArcGIS REST service directly. The service allows cross
 | Data date and counts | CSG portal item `db1a5440826e4b87a636efcbc80fbbba` |
 | Place search (on request only) | OpenStreetMap Nominatim |
 | Basemaps | OpenStreetMap, Esri World Imagery, OpenTopoMap |
+| Procurement (Tenders tab) | `data/procurement/`, built from eTenders, the National Treasury Restricted Suppliers report and Municipal Money. Boundaries come from MDB via geoBoundaries (CC BY 3.0 IGO); towns from GeoNames (CC BY 4.0) and Nominatim (ODbL). See `tools/procurement/README.md`. |
 
 **Calculations**
 - Areas and lengths are computed on the Lo grid. The site matches the CSG's own area field to the square metre on clean parcels.
@@ -84,7 +105,7 @@ The browser calls the CSG ArcGIS REST service directly. The service allows cross
 
 **Stack**
 - Plain HTML, CSS and JavaScript ES modules, with no build step.
-- The only library is Leaflet 1.9.4 (BSD-2-Clause), kept in `vendor/leaflet`.
+- The libraries are Leaflet 1.9.4 (BSD-2-Clause) and Leaflet.markercluster 1.5.3 (MIT), kept in `vendor/`.
 
 ## Before going public: risks to resolve
 
@@ -104,7 +125,14 @@ The browser calls the CSG ArcGIS REST service directly. The service allows cross
    - S is shown as "Surveyed", which is inferred from the layer descriptions.
    - `WSTATUS` is not decoded.
    - In a sample of 120 parcels, 14 had a drawn boundary that differs from the recorded area by more than 1 %. The site flags these.
-6. **No warranty.** The Disclaimer page says so. Do not let users rely on it for transfers, building plans or boundary disputes. They should use a land surveyor and the SG diagram for those.
+6. **Procurement data.**
+   - It is published government data shown as received.
+   - **Matching:** awards are matched to the restricted list by company name only, not registration number.
+   - **Location:** award points sit at the tender's town, which is often the client's office.
+   - **Capture errors:** some values are capture errors. 7 are flagged, worth R 29 714 062 406,22, and 94 lines worth R 11 981 377 564,98 repeat an earlier line. 18 lines carry award dates after 6 Dec 2026.
+   - Naming companies as restricted carries reputational risk. Keep the disclaimer prominent.
+   - The data is a snapshot of 6 Dec 2026. No automatic refresh is set up yet.
+7. **No warranty.** The Disclaimer page says so. Do not let users rely on it for transfers, building plans or boundary disputes. They should use a land surveyor and the SG diagram for those.
 
 ## Go live on GitHub Pages
 
@@ -136,7 +164,7 @@ Then open http://127.0.0.1:8080/.
 npm test
 ```
 
-Unit tests cover:
+Unit tests cover the items below. They also check the published procurement files: totals to the cent, municipal codes, and no ID numbers.
 - projection against trig beacons, areas, directions and formatting
 - the search parser and SQL escaping
 - parcel descriptions and exports
@@ -155,5 +183,7 @@ GitHub Actions runs the unit tests on every push.
 
 - **Code:** MIT. See `LICENSE`.
 - **Leaflet:** BSD-2-Clause. See `vendor/leaflet/LICENSE`.
+- **Leaflet.markercluster:** MIT. See `vendor/leaflet.markercluster/LICENSE`.
+- **Procurement and municipal data:** National Treasury. Boundaries CC BY 3.0 IGO, GeoNames CC BY 4.0, OpenStreetMap ODbL.
 - **Cadastral data:** © Chief Surveyor-General, DLRRD. It is not covered by this licence.
 - **Map tiles:** © their respective providers.

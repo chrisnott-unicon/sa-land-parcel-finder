@@ -8,6 +8,8 @@ import { createCsgLayer } from './csg-layer.js';
 import { createMeasure } from './measure.js';
 import { settings, saved, recent } from './store.js';
 import { t, setLang, getLang, LANGS, translateDom } from './i18n.js';
+import { h, fill, icon, download, debounce } from './dom.js';
+import { createProcurement } from './procurement.js';
 
 const LF = window.L;
 const $ = (sel, root = document) => root.querySelector(sel);
@@ -15,39 +17,6 @@ const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
 const isMobile = () => window.matchMedia('(max-width: 899px)').matches;
 
 // ---------------------------------------------------------------- DOM helpers
-
-function h(tag, attrs, ...kids) {
-  const el = document.createElement(tag);
-  for (const [k, v] of Object.entries(attrs || {})) {
-    if (v === null || v === undefined || v === false) continue;
-    if (k === 'class') el.className = v;
-    else if (k === 'text') el.textContent = v;
-    else if (k.startsWith('on') && typeof v === 'function') el.addEventListener(k.slice(2), v);
-    else el.setAttribute(k, v === true ? '' : v);
-  }
-  for (const kid of kids.flat(Infinity)) {
-    if (kid === null || kid === undefined || kid === false) continue;
-    el.append(kid instanceof Node ? kid : String(kid));
-  }
-  return el;
-}
-
-/** replaceChildren that skips null/false and flattens arrays. */
-function fill(el, ...kids) {
-  el.replaceChildren(...kids.flat(Infinity).filter((k) => k !== null && k !== undefined && k !== false));
-  return el;
-}
-
-function icon(id) {
-  const NS = 'http://www.w3.org/2000/svg';
-  const svg = document.createElementNS(NS, 'svg');
-  svg.setAttribute('class', 'icon');
-  svg.setAttribute('aria-hidden', 'true');
-  const use = document.createElementNS(NS, 'use');
-  use.setAttribute('href', `#${id}`);
-  svg.append(use);
-  return svg;
-}
 
 let toastTimer;
 function toast(msg) {
@@ -74,21 +43,6 @@ async function copyText(text, label = t('copied')) {
 function copyBtn(text, what) {
   return h('button', { type: 'button', class: 'copy-btn', 'aria-label': `${t('copy')} ${what}`, title: t('copy'), onclick: () => copyText(text) }, icon('i-copy'));
 }
-
-function download(name, text, type) {
-  const blob = new Blob([text], { type });
-  const url = URL.createObjectURL(blob);
-  const a = h('a', { href: url, download: name });
-  document.body.append(a);
-  a.click();
-  a.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 2000);
-}
-
-const debounce = (fn, ms) => {
-  let id;
-  return (...args) => { clearTimeout(id); id = setTimeout(() => fn(...args), ms); };
-};
 
 // ---------------------------------------------------------------- state
 
@@ -137,6 +91,7 @@ langSelect.addEventListener('change', () => {
   if (state.selected) renderProperty(state.selected);
   else renderWelcome();
   if (state.lastResults) renderResults(state.lastResults);
+  proc.render();
   updateServiceStatus();
 });
 
@@ -271,9 +226,10 @@ nationalMetadata()
 // ---------------------------------------------------------------- panel, tabs, sheet
 
 const panel = $('#panel');
-const TABS = ['property', 'results', 'layers', 'saved', 'help'];
+const TABS = ['property', 'results', 'layers', 'tenders', 'saved', 'help'];
 
 function setTab(name, { focus = false } = {}) {
+  const opening = name === 'tenders' && $('#tab-tenders').getAttribute('aria-selected') !== 'true';
   for (const n of TABS) {
     const tab = $(`#tab-${n}`);
     const on = n === name;
@@ -283,6 +239,7 @@ function setTab(name, { focus = false } = {}) {
   }
   $('.panes').scrollTop = 0;
   if (focus) $(`#tab-${name}`).focus();
+  if (opening) proc.open();
 }
 $$('.tabs [role="tab"]').forEach((tab, i, all) => {
   tab.addEventListener('click', () => {
@@ -325,6 +282,14 @@ function setSheet(s) {
     }
   });
 })();
+
+const proc = createProcurement({
+  map,
+  pane: $('#pane-tenders'),
+  showTab: () => showPanel('tenders'),
+  focusMap: () => { if (isMobile()) setSheet('peek'); },
+  isMobile,
+});
 
 function showPanel(tab, sheet = 'half') {
   setTab(tab);
@@ -1216,6 +1181,7 @@ function start() {
   renderHelpPane();
   setSheet('peek');
   checkService();
+  proc.restore();
 
   if (hash.code) {
     runSgSearch(hash.code).then((hits) => {
@@ -1233,4 +1199,4 @@ function start() {
 start();
 
 // Exposed for automated browser tests only.
-window.__slpf = { map, state, runSearch, identifyAt };
+window.__slpf = { map, state, runSearch, identifyAt, proc };

@@ -1,0 +1,4080 @@
+[
+ {
+  "id": 181039,
+  "tender_No": "DMSA DEV 13-2026",
+  "description": "Appointment of Service Provider for Travelling arrangement of Chairperson of Council to attend DMSA meeting with Minister of Sport, Arts and Culture ( Limited bidding)",
+  "organ_of_State": "Ditsong: Museums of South Africa",
+  "province": "Gauteng",
+  "town": "PRETORIA",
+  "category": "Travel agency, tour operator, reservation service and related activities",
+  "closing_Date": "2026-12-04T11:00:00",
+  "tenderAmount": "R10\u00a0279,00",
+  "status": "Awarded",
+  "awards": [
+   {
+    "company": "ATLANTIS CORPORATE TRAVEL",
+    "amt": "R10\u00a0279,00",
+    "date": "2026-12-03T00:00:00",
+    "etype": "EME"
+   }
+  ]
+ },
+ {
+  "id": 181125,
+  "tender_No": "NTCSA4845NEG",
+  "description": "Supply and delivery of surge arrestor spares at Alpha Substation North East Grid for a period of 18 Months.",
+  "organ_of_State": "Eskom National Transmission Company of South Africa",
+  "province": "National",
+  "town": "Witbank",
+  "category": "Other service activities",
+  "closing_Date": "2026-12-04T10:00:00",
+  "tenderAmount": "R0,00",
+  "status": "Awarded",
+  "awards": [
+   {
+    "company": "HITACHI ENERGY SOUTH AFRICA",
+    "amt": "R0,00",
+    "date": "2026-11-30T00:00:00",
+    "etype": "EME"
+   }
+  ]
+ },
+ {
+  "id": 180816,
+  "tender_No": "DMSA DEV 12-2026",
+  "description": "Appointment of a Service Provider for an Independent Investigator to investigate Labour-related matters and misconduct (Limited Bidding) with R2000.00 Rate per hour.",
+  "organ_of_State": "Ditsong: Museums of South Africa",
+  "province": "Gauteng",
+  "town": "PRETORIA",
+  "category": "Security and investigation activities",
+  "closing_Date": "2026-12-03T11:00:00",
+  "tenderAmount": "R2\u00a0000,00",
+  "status": "Awarded",
+  "awards": [
+   {
+    "company": "MAAA1283457 -KOKETSO THABISO DAVID JOHANNES POOE",
+    "amt": "R2\u00a0000,00",
+    "date": "2026-12-02T00:00:00",
+    "etype": "EME"
+   },
+   {
+    "company": "ATLANTIS CORPORATE TRAVEL",
+    "amt": "10279.30",
+    "date": "2026-12-02T00:00:00",
+    "etype": "EME"
+   }
+  ]
+ },
+ {
+  "id": 180834,
+  "tender_No": "NRF/SAIAB 2026-016",
+  "description": "Appointment of a service provider for the professional binding of Journals at the SAIAB Library.",
+  "organ_of_State": "National Research Foundation",
+  "province": "Eastern Cape",
+  "town": "Makhanda",
+  "category": "Services: General",
+  "closing_Date": "2026-12-02T11:00:00",
+  "tenderAmount": "R26\u00a0565,00",
+  "status": "Awarded",
+  "awards": [
+   {
+    "company": "ALGOABIND",
+    "amt": "R26\u00a0565,00",
+    "date": "2026-12-01T00:00:00",
+    "etype": "EME"
+   }
+  ]
+ },
+ {
+  "id": 180898,
+  "tender_No": "Sole Source - Municipal IQ",
+  "description": "SOLE SOURCE \u2013 THE SUBSCRIPTION OF MUNICIPAL WEB-BASED DATA AND \r\nINTELLIGENCE SERVICE (RIOT HOTSPOT DETECTOR)",
+  "organ_of_State": "SOUTH AFRICAN SPECIAL RISKS INSURANCE ASSOCIATION (Sasria Soc Ltd)",
+  "province": "Gauteng",
+  "town": "Sandton",
+  "category": "Information and communication",
+  "closing_Date": "2026-12-02T11:00:00",
+  "tenderAmount": "R0,00",
+  "status": "Awarded",
+  "awards": [
+   {
+    "company": "MUNICIPAL IQ",
+    "amt": "R0,00",
+    "date": "2026-11-30T00:00:00",
+    "etype": "EME"
+   }
+  ]
+ },
+ {
+  "id": 181341,
+  "tender_No": "SO/DEV/05/11/2026",
+  "description": "Repair of portable 7in1 Fieldfox combination analyser",
+  "organ_of_State": "South African National Space Agency",
+  "province": "Gauteng",
+  "town": "Mogale City",
+  "category": "Services: Electrical",
+  "closing_Date": "2026-12-04T11:00:00",
+  "tenderAmount": "R254\u00a0863,00",
+  "status": "Awarded",
+  "awards": [
+   {
+    "company": "CONCILIUM TECHNOLOGIES",
+    "amt": "R254\u00a0863,00",
+    "date": "2026-12-04T00:00:00",
+    "etype": "EME"
+   }
+  ]
+ },
+ {
+  "id": 181096,
+  "tender_No": "NRF/SAAO/120400",
+  "description": "Monthly Maintenance and Repairs, Service Fee and Chemical Dosing for Water Filtration Plant at SAAO Sutherland Site",
+  "organ_of_State": "National Research Foundation",
+  "province": "Western Cape",
+  "town": "Observatory, Cape Town",
+  "category": "Water collection, treatment and supply",
+  "closing_Date": "2026-11-27T14:00:00",
+  "tenderAmount": "R123\u00a0000,00",
+  "status": "Awarded",
+  "awards": [
+   {
+    "company": "AQUA KING SA",
+    "amt": "R123\u00a0000,00",
+    "date": "2026-11-27T00:00:00",
+    "etype": "EME"
+   }
+  ]
+ },
+ {
+  "id": 179788,
+  "tender_No": "PR10119796",
+  "description": "The Road Accident Fund (RAF) wishes to appoint a suitable service provider to provide ambulance services for RAF community outreach program.",
+  "organ_of_State": "Road Accident Fund",
+  "province": "Western Cape",
+  "town": "Kraaifontein",
+  "category": "Services: Professional",
+  "closing_Date": "2026-12-01T11:00:00",
+  "tenderAmount": "R7\u00a0475,00",
+  "status": "Awarded",
+  "awards": [
+   {
+    "company": "VVIP SERVICES",
+    "amt": "R7\u00a0475,00",
+    "date": "2026-12-03T00:00:00",
+    "etype": "EME"
+   }
+  ]
+ },
+ {
+  "id": 179849,
+  "tender_No": "PR10119783",
+  "description": "The Road Accident Fund (RAF) wishes to appoint a suitable service provider to provide logistical services for Cape Town Summer Sports and Wellness Day.",
+  "organ_of_State": "Road Accident Fund",
+  "province": "Western Cape",
+  "town": "Cape Town",
+  "category": "Sports activities and amusement and recreation activities",
+  "closing_Date": "2026-12-01T13:00:00",
+  "tenderAmount": "R63\u00a0540,00",
+  "status": "Awarded",
+  "awards": [
+   {
+    "company": "HANYANE GENERAL SERVICES",
+    "amt": "R63\u00a0540,00",
+    "date": "2026-12-03T00:00:00",
+    "etype": "EME"
+   }
+  ]
+ },
+ {
+  "id": 180189,
+  "tender_No": "1074975995",
+  "description": "PLUMBING MAINTENANCE SERVICES",
+  "organ_of_State": "ESKOM",
+  "province": "Free State",
+  "town": "Vereeniging",
+  "category": "Services: General",
+  "closing_Date": "2026-11-27T10:00:00",
+  "tenderAmount": "R0,00",
+  "status": "Awarded",
+  "awards": [
+   {
+    "company": "YOYO AND COOPER PROJECTS",
+    "amt": "R0,00",
+    "date": "2023-04-26T00:00:00",
+    "etype": "EME"
+   }
+  ]
+ },
+ {
+  "id": 179754,
+  "tender_No": "OLT2112521",
+  "description": "CUSTOMER FIRST PROGRAM AND SPARES FOR THE FOXBORO CONTROL\r\nSYSTEM FOR PERIOD OF FIVE (5) YEARS.",
+  "organ_of_State": "ESKOM",
+  "province": "Free State",
+  "town": "Deneysville ",
+  "category": "Services: General",
+  "closing_Date": "2026-11-25T08:00:00",
+  "tenderAmount": "R0,00",
+  "status": "Awarded",
+  "awards": [
+   {
+    "company": "SCHNEIDER ELECTRIC SOUTH AFRICA",
+    "amt": "R0,00",
+    "date": "2026-11-25T00:00:00",
+    "etype": "GEN"
+   }
+  ]
+ },
+ {
+  "id": 179772,
+  "tender_No": "MWP1971GX",
+  "description": "Supply and delivery of full replacement of ion exchange resin for WaterTreatment Plant and Condensate Polishing Plan at Lethabo Power Station for a period of 5 years)",
+  "organ_of_State": "ESKOM",
+  "province": "Free State",
+  "town": "Vereeniging",
+  "category": "Supplies: General",
+  "closing_Date": "2026-11-25T10:00:00",
+  "tenderAmount": "R51\u00a0258\u00a0790,00",
+  "status": "Awarded",
+  "awards": [
+   {
+    "company": "WORLD TELECOM AND DATA",
+    "amt": "R51\u00a0258\u00a0790,00",
+    "date": "2024-04-04T00:00:00",
+    "etype": "EME"
+   }
+  ]
+ },
+ {
+  "id": 179777,
+  "tender_No": " MWP1868GX",
+  "description": "Supply and delivery of Electrical Boxes for a five-year period for Stock\r\nReplenishment.",
+  "organ_of_State": "ESKOM",
+  "province": "Free State",
+  "town": "Vereeniging",
+  "category": "Supplies: General",
+  "closing_Date": "2026-11-25T10:30:00",
+  "tenderAmount": "R0,00",
+  "status": "Awarded",
+  "awards": [
+   {
+    "company": "PRUDENT ENERGY SOLUTIONS",
+    "amt": "R0,00",
+    "date": "2024-05-07T00:00:00",
+    "etype": "EME"
+   }
+  ]
+ },
+ {
+  "id": 179794,
+  "tender_No": "1075782699",
+  "description": "Supply, delivery, technical support services and repair of KSB Pumps for a period of five years at Lethabo Power Station\r\n",
+  "organ_of_State": "ESKOM",
+  "province": "Free State",
+  "town": "Vereeniging",
+  "category": "Supplies: General",
+  "closing_Date": "2026-11-25T11:00:00",
+  "tenderAmount": "R0,00",
+  "status": "Awarded",
+  "awards": [
+   {
+    "company": "KSB PUMPS AND VALVES",
+    "amt": "R0,00",
+    "date": "2025-07-30T00:00:00",
+    "etype": "EME"
+   },
+   {
+    "company": "MORGANITE SOUTH AFRICA",
+    "amt": "R0,00",
+    "date": "2024-11-14T00:00:00",
+    "etype": "EME"
+   }
+  ]
+ },
+ {
+  "id": 179853,
+  "tender_No": "RFQ 04/08/2026",
+  "description": "Publication of the classification decision together with reasons for the decision, of a Film classified as a Refused Classification",
+  "organ_of_State": "Film and Publication Board",
+  "province": "Gauteng",
+  "town": "Centurion",
+  "category": "Publishing activities",
+  "closing_Date": "2026-11-25T11:00:00",
+  "tenderAmount": "R3\u00a0026,00",
+  "status": "Awarded",
+  "awards": [
+   {
+    "company": "Home Affairs - Government Printing Works",
+    "amt": "R3\u00a0026,00",
+    "date": "2026-10-08T00:00:00",
+    "etype": "QSE"
+   }
+  ]
+ },
+ {
+  "id": 179857,
+  "tender_No": "RFQ - 02/09/2026",
+  "description": "Publication of amended film and publication board tariffs",
+  "organ_of_State": "Film and Publication Board",
+  "province": "Gauteng",
+  "town": "Centurion",
+  "category": "Publishing activities",
+  "closing_Date": "2026-11-25T11:00:00",
+  "tenderAmount": "R11\u00a0096,00",
+  "status": "Awarded",
+  "awards": [
+   {
+    "company": "Home Affairs - Government Printing Works",
+    "amt": "R11\u00a0096,00",
+    "date": "2026-10-16T00:00:00",
+    "etype": "EME"
+   }
+  ]
+ },
+ {
+  "id": 179862,
+  "tender_No": "1074675881",
+  "description": "Industrial Cleaning Coal plant",
+  "organ_of_State": "ESKOM",
+  "province": "Free State",
+  "town": "Vereeniging",
+  "category": "Services: General",
+  "closing_Date": "2026-11-25T11:00:00",
+  "tenderAmount": "R0,00",
+  "status": "Awarded",
+  "awards": [
+   {
+    "company": "MOKOKE SUPPLY AND INSTALLATIONS",
+    "amt": "R0,00",
+    "date": "2021-01-02T00:00:00",
+    "etype": "EME"
+   }
+  ]
+ },
+ {
+  "id": 179869,
+  "tender_No": "GEN33553",
+  "description": "The Repair & Installation of High Alumina Tiles on Mills & Burners during planned and unplanned outages and running maintenance over a period of five (5) years at Lethabo Power Station.",
+  "organ_of_State": "ESKOM",
+  "province": "Free State",
+  "town": "Vereeniging",
+  "category": "Services: General",
+  "closing_Date": "2026-11-25T11:00:00",
+  "tenderAmount": "R0,00",
+  "status": "Awarded",
+  "awards": [
+   {
+    "company": "AMESTRA HOLDINGS",
+    "amt": "R0,00",
+    "date": "2021-07-26T00:00:00",
+    "etype": "EME"
+   }
+  ]
+ },
+ {
+  "id": 179878,
+  "tender_No": "SERITI POWER",
+  "description": "Coal Stock yard",
+  "organ_of_State": "ESKOM",
+  "province": "Free State",
+  "town": "Vereeniging",
+  "category": "Services: General",
+  "closing_Date": "2026-11-25T11:00:00",
+  "tenderAmount": "R0,00",
+  "status": "Awarded",
+  "awards": [
+   {
+    "company": "SERITI COAL",
+    "amt": "R0,00",
+    "date": "2025-05-23T00:00:00",
+    "etype": "EME"
+   }
+  ]
+ },
+ {
+  "id": 179880,
+  "tender_No": "01OCTOBER26",
+  "description": "Publication of Reviewed Classification Guidelines",
+  "organ_of_State": "Film and Publication Board",
+  "province": "National",
+  "town": "Centurion",
+  "category": "Publishing activities",
+  "closing_Date": "2026-11-25T11:00:00",
+  "tenderAmount": "R32\u00a0280,00",
+  "status": "Awarded",
+  "awards": [
+   {
+    "company": "Home Affairs - Government Printing Works",
+    "amt": "R32\u00a0280,00",
+    "date": "2026-11-23T00:00:00",
+    "etype": "EME"
+   }
+  ]
+ },
+ {
+  "id": 179886,
+  "tender_No": "1075446517 - Sole Source",
+  "description": "Maintenance of Oil Burners",
+  "organ_of_State": "ESKOM",
+  "province": "Free State",
+  "town": "Vereeniging",
+  "category": "Services: General",
+  "closing_Date": "2026-11-25T11:00:00",
+  "tenderAmount": "R0,00",
+  "status": "Awarded",
+  "awards": [
+   {
+    "company": "CREDFELD AFRICA",
+    "amt": "R0,00",
+    "date": "2023-09-06T00:00:00",
+    "etype": "EME"
+   }
+  ]
+ },
+ {
+  "id": 179890,
+  "tender_No": "1074534287-Sole source",
+  "description": "KSB Pumps and Valves Supply",
+  "organ_of_State": "ESKOM",
+  "province": "Free State",
+  "town": "Vereeniging",
+  "category": "Supplies: General",
+  "closing_Date": "2026-11-25T11:00:00",
+  "tenderAmount": "R0,00",
+  "status": "Awarded",
+  "awards": [
+   {
+    "company": "KSB PUMPS AND VALVES",
+    "amt": "R0,00",
+    "date": "2021-12-15T00:00:00",
+    "etype": "EME"
+   }
+  ]
+ },
+ {
+  "id": 180850,
+  "tender_No": "Dev011-2026/27",
+  "description": "The procurement if annual subscription renewal for Hellopeter.com.",
+  "organ_of_State": "Community Schemes Ombud Service",
+  "province": "Gauteng",
+  "town": "Centurion Central",
+  "category": "Services: Professional",
+  "closing_Date": "2026-11-30T11:00:00",
+  "tenderAmount": "R0,00",
+  "status": "Awarded",
+  "awards": [
+   {
+    "company": "TKJ DESIGN",
+    "amt": "R0,00",
+    "date": "2026-11-24T00:00:00",
+    "etype": "EME"
+   }
+  ]
+ },
+ {
+  "id": 180552,
+  "tender_No": "PPSA/2026/DIV006",
+  "description": "Emergency Medical  services, Western Cape, George ",
+  "organ_of_State": "Public Protector South Africa",
+  "province": "National",
+  "town": "Hillcrest Office Park",
+  "category": "Human health activities",
+  "closing_Date": "2026-11-24T11:00:00",
+  "tenderAmount": "R5\u00a0558,00",
+  "status": "Awarded",
+  "awards": [
+   {
+    "company": "Health - Western Cape",
+    "amt": "R5\u00a0558,00",
+    "date": "2026-11-24T00:00:00",
+    "etype": "EME"
+   }
+  ]
+ },
+ {
+  "id": 180934,
+  "tender_No": "DXGC1076328573",
+  "description": "Supply and delivery of Surge Arrestor",
+  "organ_of_State": "ESKOM",
+  "province": "Northern Cape",
+  "town": "Kimberley",
+  "category": "Electricity, gas, steam and air conditioning",
+  "closing_Date": "2026-11-30T11:00:00",
+  "tenderAmount": "R1\u00a0098\u00a0825,00",
+  "status": "Awarded",
+  "awards": [
+   {
+    "company": "FUEL AFRICA",
+    "amt": "R1\u00a0098\u00a0825,00",
+    "date": "2026-11-23T00:00:00",
+    "etype": "EME"
+   }
+  ]
+ },
+ {
+  "id": 179197,
+  "tender_No": "945-2026/2027",
+  "description": "TO APPOINT A PANEL OF SERVICE PROVIDERS FOR THE PROCUREMENT OF FOOT AND MOUTH DISEASE (FMD) VACCINE FROM QUALIFYING SERVICE PROVIDERS ",
+  "organ_of_State": "Western Cape - Agriculture",
+  "province": "Western Cape",
+  "town": "Stellenbosch",
+  "category": "Supplies: General",
+  "closing_Date": "2026-11-30T11:00:00",
+  "tenderAmount": "R0,00",
+  "status": "Awarded",
+  "awards": [
+   {
+    "company": "DUNEVAX BIOTECH",
+    "amt": "R0,00",
+    "date": "2026-12-01T00:00:00",
+    "etype": "EME"
+   }
+  ]
+ },
+ {
+  "id": 179757,
+  "tender_No": "Dev 27 2026 27",
+  "description": "Request to attend 29th Southern Africa internal audit annual conference",
+  "organ_of_State": "Special Investigation Unit",
+  "province": "Gauteng",
+  "town": "Pretoria",
+  "category": "Education",
+  "closing_Date": "2026-11-25T12:00:00",
+  "tenderAmount": "R0,00",
+  "status": "Awarded",
+  "awards": [
+   {
+    "company": "THE INSTITUTE OF INTERNAL AUDITORS-SOUTH AFRICA",
+    "amt": "R0,00",
+    "date": "2026-11-25T00:00:00",
+    "etype": "GEN"
+   }
+  ]
+ },
+ {
+  "id": 179908,
+  "tender_No": "DEV 29 2026 27",
+  "description": "Request to attend online programme in advanced labor law training",
+  "organ_of_State": "Special Investigation Unit",
+  "province": "Gauteng",
+  "town": "Pretoria",
+  "category": "Education",
+  "closing_Date": "2026-11-25T12:00:00",
+  "tenderAmount": "R12\u00a0180,00",
+  "status": "Awarded",
+  "awards": [
+   {
+    "company": "ENTERPRISES UNIVERSITY OF PRETORIA",
+    "amt": "R12\u00a0180,00",
+    "date": "2026-11-25T00:00:00",
+    "etype": "QSE"
+   }
+  ]
+ },
+ {
+  "id": 180618,
+  "tender_No": "QC000001499",
+  "description": "TeamMate License Renewal\r\n",
+  "organ_of_State": "Wholesale and Retail Sector Education and Training Authority",
+  "province": "Gauteng",
+  "town": "City of Tshwane",
+  "category": "Services: Professional",
+  "closing_Date": "2026-11-25T11:00:00",
+  "tenderAmount": "R0,00",
+  "status": "Awarded",
+  "awards": [
+   {
+    "company": "WOLTERS KLUWER TAX AND ACCOUNTING SOUTHERN AFRICA",
+    "amt": "R0,00",
+    "date": "2026-11-30T00:00:00",
+    "etype": "EME"
+   }
+  ]
+ },
+ {
+  "id": 181226,
+  "tender_No": "nrf/saao/120349",
+  "description": "Additional professional services for the basement renovation project",
+  "organ_of_State": "National Research Foundation",
+  "province": "Western Cape",
+  "town": "Observatory, Cape Town",
+  "category": "Services: Professional",
+  "closing_Date": "2026-11-27T16:00:00",
+  "tenderAmount": "R0,00",
+  "status": "Awarded",
+  "awards": [
+   {
+    "company": "CHECKERFLAG PROJECTS",
+    "amt": "R0,00",
+    "date": "2026-12-03T00:00:00",
+    "etype": "EME"
+   }
+  ]
+ },
+ {
+  "id": 181243,
+  "tender_No": "DEV 28 2026/27",
+  "description": "Procurement of Able2Extract Professional Version 20 License Upgrades",
+  "organ_of_State": "Special Investigation Unit",
+  "province": "Gauteng",
+  "town": "Pretoria",
+  "category": "Information and communication",
+  "closing_Date": "2026-11-25T11:00:00",
+  "tenderAmount": "R0,00",
+  "status": "Awarded",
+  "awards": [
+   {
+    "company": "TITUS CORPORATION",
+    "amt": "R0,00",
+    "date": "2026-12-03T00:00:00",
+    "etype": "EME"
+   }
+  ]
+ },
+ {
+  "id": 179996,
+  "tender_No": "GTACPO32326",
+  "description": "REQUEST FOR DEVIATION IN TERMS OF TREASURY REGULATION 16A 6.4 TO APPOINT ADAPT IT (PTY) LTD TO PROVIDE CASEWARE LICENSES",
+  "organ_of_State": "Government Technical Advisory Centre (GTAC)",
+  "province": "National",
+  "town": "Pretoria",
+  "category": "Services: Professional",
+  "closing_Date": "2026-11-20T11:00:00",
+  "tenderAmount": "R126\u00a0341,00",
+  "status": "Awarded",
+  "awards": [
+   {
+    "company": "ADAPT IT",
+    "amt": "R126\u00a0341,00",
+    "date": "2026-11-18T00:00:00",
+    "etype": "EME"
+   }
+  ]
+ },
+ {
+  "id": 180451,
+  "tender_No": "EX 41/2026",
+  "description": "The renewal of the maintenance and support of the eDNA Fraud Management Solution",
+  "organ_of_State": "South African Revenue Service",
+  "province": "National",
+  "town": "Brooklyn",
+  "category": "Information and communication",
+  "closing_Date": "2026-11-20T11:00:00",
+  "tenderAmount": "R3\u00a0544\u00a0603,00",
+  "status": "Awarded",
+  "awards": [
+   {
+    "company": "DATACENTRIX",
+    "amt": "R3\u00a0544\u00a0603,00",
+    "date": "2026-11-20T00:00:00",
+    "etype": "GEN"
+   }
+  ]
+ },
+ {
+  "id": 180634,
+  "tender_No": "Limited Bidding - Indirect Procurement",
+  "description": "Deviate from normal competitive procurement processes to procure farm implements and tractors parts direct from Manufactures for the implementation of potato production in the province",
+  "organ_of_State": "Mpumalanga - Agriculture Rural Development and Land Administration",
+  "province": "Mpumalanga",
+  "town": "Ermelo",
+  "category": "Other service activities",
+  "closing_Date": "2026-11-23T11:00:00",
+  "tenderAmount": "R1\u00a0374\u00a0058,00",
+  "status": "Awarded",
+  "awards": [
+   {
+    "company": "JWL LANDBOU VOORSIENERS",
+    "amt": "R770\u00a0000,00",
+    "date": "2026-11-23T00:00:00",
+    "etype": "EME"
+   },
+   {
+    "company": "VKB LANDBOU",
+    "amt": "R465\u00a0000,00",
+    "date": "2026-11-23T00:00:00",
+    "etype": "EME"
+   },
+   {
+    "company": "ALPHA AGRI IMPLEMENTE",
+    "amt": "R139\u00a0058,00",
+    "date": "2026-11-23T00:00:00",
+    "etype": "EME"
+   }
+  ]
+ },
+ {
+  "id": 180846,
+  "tender_No": "HSRC/14/2026/27",
+  "description": "Lease of the HSRC building 134 Pretorius street",
+  "organ_of_State": "Human Sciences Research Council",
+  "province": "Gauteng",
+  "town": "City of Tshwane",
+  "category": "Accommodation",
+  "closing_Date": "2026-11-25T11:00:00",
+  "tenderAmount": "R0,00",
+  "status": "Awarded",
+  "awards": [
+   {
+    "company": "HEMIPAC INVESTMENTS",
+    "amt": "R0,00",
+    "date": "2026-11-25T00:00:00",
+    "etype": "GEN"
+   }
+  ]
+ },
+ {
+  "id": 178629,
+  "tender_No": "PR10119499",
+  "description": "The Road Accident Fund (RAF) wishes to appoint a suitable service provider to provide and assist with World Aids Day event at the Cape Town offices.",
+  "organ_of_State": "Road Accident Fund",
+  "province": "Western Cape",
+  "town": "Cape Town",
+  "category": "Human health and social work activities",
+  "closing_Date": "2026-11-24T11:00:00",
+  "tenderAmount": "R108\u00a0675,00",
+  "status": "Awarded",
+  "awards": [
+   {
+    "company": "KUTLWANO AND ASSOCIATE",
+    "amt": "R108\u00a0675,00",
+    "date": "2026-11-27T00:00:00",
+    "etype": "EME"
+   }
+  ]
+ },
+ {
+  "id": 178653,
+  "tender_No": "EX 38/2026",
+  "description": "The appointment of International Bureau of Fiscal Documentation (IBFD) for IBFD subscription renewal for a period of thirty-six (36) months, at a total cost of \u20ac 129 535.08 (R 2 409 274.76 inclusive",
+  "organ_of_State": "South African Revenue Service",
+  "province": "Gauteng",
+  "town": "Tshwane",
+  "category": "Other service activities",
+  "closing_Date": "2026-11-19T11:00:00",
+  "tenderAmount": "R0,00",
+  "status": "Awarded",
+  "awards": [
+   {
+    "company": "Stichting Internationaal Belasting Documentatie Bureau",
+    "amt": "R0,00",
+    "date": "2026-11-18T00:00:00",
+    "etype": "EME"
+   }
+  ]
+ },
+ {
+  "id": 178688,
+  "tender_No": "EX 39/2026",
+  "description": "Appoint SABC to partner with SARS for Taxpayer Education Initiative on Tax Awareness for a period of six (6) months",
+  "organ_of_State": "South African Revenue Service",
+  "province": "Gauteng",
+  "town": "Tshwane",
+  "category": "Education",
+  "closing_Date": "2026-11-19T11:00:00",
+  "tenderAmount": "R9\u00a0994\u00a0880,00",
+  "status": "Awarded",
+  "awards": [
+   {
+    "company": "SOUTH AFRICAN BROADCASTING CORPORATION",
+    "amt": "R9\u00a0994\u00a0880,00",
+    "date": "2026-11-02T00:00:00",
+    "etype": "EME"
+   }
+  ]
+ },
+ {
+  "id": 180488,
+  "tender_No": "Sasria Single Source - Qarrot",
+  "description": "THIS REQUEST SEEKS APPROVAL TO APPOINT QARROT LTD AS THE PROVIDER OF AN \r\nEMPLOYEE RECOGNITION AND REWARDS PLATFORM THROUGH A SINGLE-SOURCE \r\nPROCUREMENT PROCESS FOR A PERIOD OF FIVE YEARS ",
+  "organ_of_State": "SOUTH AFRICAN SPECIAL RISKS INSURANCE ASSOCIATION (Sasria Soc Ltd)",
+  "province": "Gauteng",
+  "town": "Sandton",
+  "category": "Administrative and support activities",
+  "closing_Date": "2026-11-19T11:00:00",
+  "tenderAmount": "R306\u00a0000,00",
+  "status": "Awarded",
+  "awards": [
+   {
+    "company": "Friendefi Inc.",
+    "amt": "R306\u00a0000,00",
+    "date": "2026-11-18T00:00:00",
+    "etype": "EME"
+   }
+  ]
+ },
+ {
+  "id": 180615,
+  "tender_No": "CCMA-VA-26-06",
+  "description": "The extension is required to ensure continuity of Oracle technical support services for the existing 1,200 Oracle Named User Plus (NUP) licences while Oracle continues to serve as the CCMA's Case Management System (CMS) data repository and supports the Dispute Management System (DMS). The extension will maintain the existing support arrangements while ICT assesses the future direction of the CMS data repository. ",
+  "organ_of_State": "Commission for Conciliation Mediation & Arbitration",
+  "province": "National",
+  "town": "Johannesburg",
+  "category": "Administrative and support activities",
+  "closing_Date": "2026-12-01T11:00:00",
+  "tenderAmount": "R0,00",
+  "status": "Awarded",
+  "awards": [
+   {
+    "company": "ETS INNOVATIONS",
+    "amt": "R0,00",
+    "date": "2026-11-18T00:00:00",
+    "etype": "EME"
+   }
+  ]
+ },
+ {
+  "id": 181062,
+  "tender_No": "POU00009DS",
+  "description": "MC Roodepoort - Toners and Drums",
+  "organ_of_State": "Justice & Constitutional Development",
+  "province": "Gauteng",
+  "town": "Johannesburg",
+  "category": "Supplies: Computer Equipment",
+  "closing_Date": "2026-11-20T16:00:00",
+  "tenderAmount": "R119\u00a0830,00",
+  "status": "Awarded",
+  "awards": [
+   {
+    "company": "MDUDUZI AND SONS TRADING PROJECTS",
+    "amt": "R119\u00a0830,00",
+    "date": "2026-11-30T00:00:00",
+    "etype": "EME"
+   }
+  ]
+ },
+ {
+  "id": 178546,
+  "tender_No": "DMSA DEV 11-26",
+  "description": "Appointment of a Service Provider for the Supply of alcohol (Ethanol) to conserve and preserve heriatge objects and artefacts (Limited Bidding)",
+  "organ_of_State": "Ditsong: Museums of South Africa",
+  "province": "Gauteng",
+  "town": "PRETORIA",
+  "category": "Manufacture of chemicals and chemical products",
+  "closing_Date": "2026-11-18T11:00:00",
+  "tenderAmount": "R86\u00a0360,00",
+  "status": "Awarded",
+  "awards": [
+   {
+    "company": "REMAK SQUARED TRADING AND PROJECTS",
+    "amt": "43180",
+    "date": "2026-11-17T00:00:00",
+    "etype": "EME"
+   },
+   {
+    "company": "Remak Squared Trading and Projects",
+    "amt": "R43\u00a0180,00",
+    "date": "2026-11-18T00:00:00",
+    "etype": "EME"
+   }
+  ]
+ },
+ {
+  "id": 179330,
+  "tender_No": "Dev 38/2026 ",
+  "description": "Municipal infrastructure project preparation course for Ms. Matlatsi, Mr. Sigaba and Mr. Moloto",
+  "organ_of_State": "Department of Corporative Governance and Traditional Affairs",
+  "province": "National",
+  "town": "Cape Town ",
+  "category": "Professional, scientific and technical activities",
+  "closing_Date": "2026-11-20T11:00:00",
+  "tenderAmount": "R39\u00a0615,00",
+  "status": "Awarded",
+  "awards": [
+   {
+    "company": "University of Cape Town",
+    "amt": "R39\u00a0615,00",
+    "date": "2026-11-20T00:00:00",
+    "etype": "GEN"
+   }
+  ]
+ },
+ {
+  "id": 180136,
+  "tender_No": "Dev 026 2026/27",
+  "description": "Provision of catering services on: 19 November 2026 (SIU Western Cape Provincial Offices, University of Stellenbosch). \r\n",
+  "organ_of_State": "Special Investigation Unit",
+  "province": "Western Cape",
+  "town": "Cape Town",
+  "category": "Food and beverage service activities",
+  "closing_Date": "2026-11-18T11:00:00",
+  "tenderAmount": "R24\u00a0150,00",
+  "status": "Awarded",
+  "awards": [
+   {
+    "company": "FEEDEM GROUP",
+    "amt": "R24\u00a0150,00",
+    "date": "2026-11-18T00:00:00",
+    "etype": "EME"
+   }
+  ]
+ },
+ {
+  "id": 180470,
+  "tender_No": "AHZN00734",
+  "description": "TRANDUCERS FOR OPERATIONS",
+  "organ_of_State": "Amatola Water Board",
+  "province": "Eastern Cape",
+  "town": "EAST LONDON",
+  "category": "Administrative and support activities",
+  "closing_Date": "2026-11-30T11:00:00",
+  "tenderAmount": "R10\u00a0000,00",
+  "status": "Awarded",
+  "awards": [
+   {
+    "company": "",
+    "amt": "R10\u00a0000,00",
+    "date": "2026-11-17T00:00:00",
+    "etype": "EME"
+   }
+  ]
+ },
+ {
+  "id": 180471,
+  "tender_No": "AHZN00735",
+  "description": "TELEMERY APPLIANCES FOR OPERATIONS",
+  "organ_of_State": "Amatola Water Board",
+  "province": "Eastern Cape",
+  "town": "EAST LONDON",
+  "category": "Administrative and support activities",
+  "closing_Date": "2026-11-30T11:00:00",
+  "tenderAmount": "R10\u00a0000,00",
+  "status": "Awarded",
+  "awards": [
+   {
+    "company": "",
+    "amt": "R10\u00a0000,00",
+    "date": "2026-11-17T00:00:00",
+    "etype": "EME"
+   }
+  ]
+ },
+ {
+  "id": 178289,
+  "tender_No": "JE 30",
+  "description": "Supply only of Local content Rock drill equipment-Mthatha dam in the Eastern cape province",
+  "organ_of_State": "Water and Sanitation",
+  "province": "Eastern Cape",
+  "town": "Mthatha",
+  "category": "Supplies: General",
+  "closing_Date": "2026-11-23T11:00:00",
+  "tenderAmount": "R29\u00a0100,00",
+  "status": "Awarded",
+  "awards": [
+   {
+    "company": "KWINDLAA TRADING ENTERPRISE",
+    "amt": "29100",
+    "date": "2026-11-23T00:00:00",
+    "etype": "EME"
+   },
+   {
+    "company": "PAUL HOLDINGS MP",
+    "amt": "R0,00",
+    "date": "2026-11-24T00:00:00",
+    "etype": "EME"
+   }
+  ]
+ },
+ {
+  "id": 180373,
+  "tender_No": "DEV/PPSA/005",
+  "description": "DEVIATION TO PAY WESTWOOD INSURANCE BROKERS FOR AN EXCESS AMOUNT FOR THE REPLACEMENT OF THE WINDSCREEN ON THE PUBLIC PROTECTOR\u2019S VEHICLE",
+  "organ_of_State": "Public Protector South Africa",
+  "province": "National",
+  "town": "Pretoria",
+  "category": "Wholesale and retail trade and repair of motor vehicles and motorcycles",
+  "closing_Date": "2026-11-17T11:00:00",
+  "tenderAmount": "R0,00",
+  "status": "Awarded",
+  "awards": [
+   {
+    "company": "WESTWOOD INSURANCE BROKERS",
+    "amt": "R0,00",
+    "date": "2026-11-20T00:00:00",
+    "etype": "EME"
+   }
+  ]
+ },
+ {
+  "id": 178572,
+  "tender_No": "CCMA-VA-26-05",
+  "description": "The Variation extension is required to maintain continuity of support and maintenance for the existing nationally deployed JAVS Recorder 7 environment and avoid a service interruption when the current contract expires. Solution Tech LLC confirmed that Solbuild (Pty) Ltd is the only authorised partner able to support the CCMA's existing JAVS Recorder 7 environment in South Africa. The extension is time-bound and allows the CCMA to progress the future sourcing and transition process.",
+  "organ_of_State": "Commission for Conciliation Mediation & Arbitration",
+  "province": "National",
+  "town": "Johannesburg",
+  "category": "Administrative and support activities",
+  "closing_Date": "2026-11-17T11:00:00",
+  "tenderAmount": "R0,00",
+  "status": "Awarded",
+  "awards": [
+   {
+    "company": "SOLBUILD",
+    "amt": "R0,00",
+    "date": "2026-11-15T00:00:00",
+    "etype": "EME"
+   }
+  ]
+ },
+ {
+  "id": 178431,
+  "tender_No": "Contract extension - MW Deviation 9 (FY 2026-27)",
+  "description": "Deviation for Continued provision for SAP support services on a month to month basis, pending the finalisation of the SCM processes & the appointment of a new service provider",
+  "organ_of_State": "Magalies Water",
+  "province": "North West",
+  "town": "Rustenburg",
+  "category": "Computer programming, consultancy and related activities",
+  "closing_Date": "2026-11-14T11:00:00",
+  "tenderAmount": "R606\u00a0744,00",
+  "status": "Awarded",
+  "awards": [
+   {
+    "company": "ZIMELE ERP IT SERVICES",
+    "amt": "R606\u00a0744,00",
+    "date": "2026-11-13T00:00:00",
+    "etype": "EME"
+   }
+  ]
+ },
+ {
+  "id": 178452,
+  "tender_No": "RFQ 14 2026",
+  "description": "PROVISION AND IMPLEMENTATION OF A DIGITAL SIGNATURE SOLUTION, INCLUDING THE LICENCES, SOFTWARE ASSURANCE, IMPLEMENTATION SERVICES, MAINTENANCE AND SUPPORT FOR A PERIOD OF THREE (3) YEARS.",
+  "organ_of_State": "Justice & Constitutional Development",
+  "province": "National",
+  "town": "Pretoria CBD",
+  "category": "Information and communication",
+  "closing_Date": "2026-11-16T11:00:00",
+  "tenderAmount": "R0,00",
+  "status": "Awarded",
+  "awards": [
+   {
+    "company": "STATE INFORMATION TECHNOLOGY AGENCY SOC",
+    "amt": "R0,00",
+    "date": "2026-10-21T00:00:00",
+    "etype": "EME"
+   }
+  ]
+ },
+ {
+  "id": 179208,
+  "tender_No": "Deviation/11/2026/18",
+  "description": "Training ",
+  "organ_of_State": "DEPARTMENTOF COMMUNICATIONS AND DIGITAL TECHNOLOGIES",
+  "province": "National",
+  "town": "Pretoria",
+  "category": "Employment activities",
+  "closing_Date": "2026-11-20T11:00:00",
+  "tenderAmount": "R0,00",
+  "status": "Awarded",
+  "awards": [
+   {
+    "company": "Public Service and Administration - National School of Government",
+    "amt": "R0,00",
+    "date": "2026-11-13T00:00:00",
+    "etype": "GEN"
+   }
+  ]
+ },
+ {
+  "id": 179211,
+  "tender_No": "Deviation/11/2026/19",
+  "description": "Training ",
+  "organ_of_State": "DEPARTMENTOF COMMUNICATIONS AND DIGITAL TECHNOLOGIES",
+  "province": "National",
+  "town": "Pretoria",
+  "category": "Employment activities",
+  "closing_Date": "2026-11-20T11:00:00",
+  "tenderAmount": "R0,00",
+  "status": "Awarded",
+  "awards": [
+   {
+    "company": "Public Service and Administration - National School of Government",
+    "amt": "R0,00",
+    "date": "2026-11-13T00:00:00",
+    "etype": "EME"
+   }
+  ]
+ },
+ {
+  "id": 178273,
+  "tender_No": "Dev 35/COGTA ",
+  "description": "7th Annual organizational and development in government and SOE's conference for 4 HR employees",
+  "organ_of_State": "Department of Corporative Governance and Traditional Affairs",
+  "province": "National",
+  "town": "Pretoria",
+  "category": "Food and beverage service activities",
+  "closing_Date": "2026-11-13T11:00:00",
+  "tenderAmount": "R64\u00a0395,00",
+  "status": "Awarded",
+  "awards": [
+   {
+    "company": "ROBERT EDWIN CONFERENCES",
+    "amt": "R64\u00a0395,00",
+    "date": "2026-11-13T00:00:00",
+    "etype": "GEN"
+   }
+  ]
+ },
+ {
+  "id": 179636,
+  "tender_No": "S102611REQ00000005",
+  "description": "Appointment of a service provider to conduct training for financial auditing for internal audit in the public sector\r\n(FAIA-Pub) 18-20 Nov 2026 (online)",
+  "organ_of_State": "Agricultural Sector Education and Training Authority",
+  "province": "Gauteng",
+  "town": "Pretoria,",
+  "category": "Education",
+  "closing_Date": "2026-11-16T11:00:00",
+  "tenderAmount": "R0,00",
+  "status": "Awarded",
+  "awards": [
+   {
+    "company": "LEADERSHIP ACADEMY FOR GUARDIANS OF GOVERNANCE",
+    "amt": "R0,00",
+    "date": "2026-11-17T00:00:00",
+    "etype": "EME"
+   }
+  ]
+ },
+ {
+  "id": 181242,
+  "tender_No": "EWSETA/D024/2026-27",
+  "description": "REQUEST TO DEVIATE FROM NORMAL PROCUREMENT PROCEDURES FOR THE APPOINTMENT OF A SERVER ENGINEER FOR A PERIOD OF FIVE (5) DAYS.",
+  "organ_of_State": "Energy and Water Sector Education and Training Authority",
+  "province": "Gauteng",
+  "town": "Johannesburg",
+  "category": "Services: General",
+  "closing_Date": "2026-11-17T15:30:00",
+  "tenderAmount": "R0,00",
+  "status": "Awarded",
+  "awards": [
+   {
+    "company": "ZAKHENI ICT",
+    "amt": "R0,00",
+    "date": "2026-11-17T00:00:00",
+    "etype": "EME"
+   }
+  ]
+ },
+ {
+  "id": 177845,
+  "tender_No": "IHLM/78/2026-27/COMM",
+  "description": "CATERING FOR 22 MEMBERS OF INGQUZA HILL INITIATION FORUM IN 30 DAYS",
+  "organ_of_State": "Ingquza Hill Local Municipality",
+  "province": "Eastern Cape",
+  "town": "FLAGSTAFF",
+  "category": "Services: General",
+  "closing_Date": "2026-11-18T12:00:00",
+  "tenderAmount": "R0,00",
+  "status": "Awarded",
+  "awards": [
+   {
+    "company": "LOLWETH'UTHANDO",
+    "amt": "R0,00",
+    "date": "2026-11-20T00:00:00",
+    "etype": "EME"
+   }
+  ]
+ },
+ {
+  "id": 178648,
+  "tender_No": "2027/030",
+  "description": "SUPPLY, DELIVERY AND OFFLOADING OF POWDER ACTIVATED CARBON TO UMNGENI-UTHUKELA WATER",
+  "organ_of_State": "uMngeni-uThukela Water",
+  "province": "KwaZulu-Natal",
+  "town": "Reservoir Hills",
+  "category": "Supplies: General",
+  "closing_Date": "2026-11-12T11:00:00",
+  "tenderAmount": "R69,00",
+  "status": "Awarded",
+  "awards": [
+   {
+    "company": "IMPROCHEM",
+    "amt": "R28,00",
+    "date": "2026-11-10T00:00:00",
+    "etype": "EME"
+   },
+   {
+    "company": "ROTOCARB",
+    "amt": "R41,00",
+    "date": "2026-11-10T00:00:00",
+    "etype": "EME"
+   }
+  ]
+ },
+ {
+  "id": 179306,
+  "tender_No": "SIN-205",
+  "description": "Technical Support to the Gauteng Provincial Transport Model: Preparation of Controlled Subarea Model Extracts and Modelling Support for the Sedibeng and West Rand integrated Transport Plan (ITP) Projects",
+  "organ_of_State": "Council for Scientific and Industrial Research (CSIR)",
+  "province": "Gauteng",
+  "town": "Gauteng",
+  "category": "Services: Professional",
+  "closing_Date": "2026-11-12T11:00:00",
+  "tenderAmount": "R89\u00a0410,00",
+  "status": "Awarded",
+  "awards": [
+   {
+    "company": "GLOBAL TRANSPORT SOLUTION CONSULT",
+    "amt": "R89\u00a0410,00",
+    "date": "2026-11-12T00:00:00",
+    "etype": "GEN"
+   }
+  ]
+ },
+ {
+  "id": 179312,
+  "tender_No": "SSP-218",
+  "description": "Independent testing and third-party verification of Insulation Piercing Connectors (IPC) to perform safely and reliably for their intended service life in accordance with SANS 50483 at a SANAS accredited laboratory. ",
+  "organ_of_State": "Council for Scientific and Industrial Research (CSIR)",
+  "province": "Gauteng",
+  "town": "Gauteng",
+  "category": "Professional, scientific and technical activities",
+  "closing_Date": "2026-11-12T11:00:00",
+  "tenderAmount": "R838\u00a0059,00",
+  "status": "Awarded",
+  "awards": [
+   {
+    "company": "TESTING AND CONFORMITY SERVICES LABORATORIES",
+    "amt": "R838\u00a0059,00",
+    "date": "2026-11-12T00:00:00",
+    "etype": "GEN"
+   }
+  ]
+ },
+ {
+  "id": 181166,
+  "tender_No": "PO49879",
+  "description": "Bart- (Rejuvenating Wash- Strong 25 Litre                                                                                                                                                                                                Combifix 805409 x 25 liter",
+  "organ_of_State": "Government Printing Works",
+  "province": "Gauteng",
+  "town": "PRETORIA",
+  "category": "Manufacturing",
+  "closing_Date": "2026-11-16T16:00:00",
+  "tenderAmount": "R0,00",
+  "status": "Awarded",
+  "awards": [
+   {
+    "company": "THUNDERBOLT SOLUTIONS",
+    "amt": "R0,00",
+    "date": "2026-11-26T00:00:00",
+    "etype": "EME"
+   }
+  ]
+ },
+ {
+  "id": 181250,
+  "tender_No": "EWSETA/D025/2026-27",
+  "description": "Attendance at the 70th IPM Annual Convention and Exhibition, 22\u201324 November 2026",
+  "organ_of_State": "Energy and Water Sector Education and Training Authority",
+  "province": "Gauteng",
+  "town": "Johannesburg",
+  "category": "Services: General",
+  "closing_Date": "2026-11-17T11:00:00",
+  "tenderAmount": "R89\u00a0930,00",
+  "status": "Awarded",
+  "awards": [
+   {
+    "company": "INSTITUTE OF PEOPLE MANAGEMENT",
+    "amt": "R89\u00a0930,00",
+    "date": "2026-11-17T00:00:00",
+    "etype": "EME"
+   }
+  ]
+ },
+ {
+  "id": 181363,
+  "tender_No": "PR1076355655",
+  "description": "Managers award and long service 2026",
+  "organ_of_State": "ESKOM",
+  "province": "Mpumalanga",
+  "town": "RIETKUIL",
+  "category": "Food and beverage service activities",
+  "closing_Date": "2026-11-19T11:00:00",
+  "tenderAmount": "R0,00",
+  "status": "Awarded",
+  "awards": [
+   {
+    "company": "RAIN CAFE",
+    "amt": "R0,00",
+    "date": "2026-11-25T00:00:00",
+    "etype": "GEN"
+   }
+  ]
+ },
+ {
+  "id": 177684,
+  "tender_No": "CET 021A",
+  "description": "AARTO TRAINING FOR FOUR (4) OFFICIALS  AT NTABELANGA  DAM INTHE EASTERNCAPE",
+  "organ_of_State": "Water and Sanitation",
+  "province": "Eastern Cape",
+  "town": "TSOLO",
+  "category": "Services: Professional",
+  "closing_Date": "2026-11-16T11:00:00",
+  "tenderAmount": "R27\u00a0900,00",
+  "status": "Awarded",
+  "awards": [
+   {
+    "company": "THUNZI SUPPLIERS",
+    "amt": "R27\u00a0900,00",
+    "date": "2026-11-19T00:00:00",
+    "etype": "EME"
+   }
+  ]
+ },
+ {
+  "id": 177913,
+  "tender_No": "M008-2026/27",
+  "description": "The original appointment of SM Sibeko Incorporated has reached its approved fee limit of R140,875, while the CCMA arbitration matter remains unresolved and requires further legal representation. The user division motivates that retaining the existing legal representative will ensure continuity, given the firm\u2019s familiarity with the matter, and avoid additional briefing costs and potential disruption. The deviation is requested for additional services at R24,000 per day, capped at R96,000 (four days).",
+  "organ_of_State": "Inkomati Catchment Management Agency",
+  "province": "Mpumalanga",
+  "town": "Mbombela",
+  "category": "Legal and accounting activities",
+  "closing_Date": "2026-11-12T11:00:00",
+  "tenderAmount": "R96\u00a0000,00",
+  "status": "Awarded",
+  "awards": [
+   {
+    "company": "SM SIBEKO INCORPORATED ATTORNEYS CONVEYANCERS AND NOTARIES",
+    "amt": "R96\u00a0000,00",
+    "date": "2026-10-29T00:00:00",
+    "etype": "EME"
+   }
+  ]
+ },
+ {
+  "id": 177915,
+  "tender_No": "X004-2026/27",
+  "description": "Audit services for the year ended 31 March 2026 - overruns (BID NO IUCMA/001/EXTERNALAUDIT/2023)",
+  "organ_of_State": "Inkomati Catchment Management Agency",
+  "province": "Mpumalanga",
+  "town": "Mbombela",
+  "category": "Other professional, scientific and technical activities",
+  "closing_Date": "2026-11-11T11:00:00",
+  "tenderAmount": "R0,00",
+  "status": "Awarded",
+  "awards": [
+   {
+    "company": "PRICEWATERHOUSECOOPERS",
+    "amt": "R0,00",
+    "date": "2026-10-29T00:00:00",
+    "etype": "EME"
+   }
+  ]
+ },
+ {
+  "id": 177996,
+  "tender_No": "TXWaterberg/01",
+  "description": "Waterberg Gx Fault Level Management Plan: Pluto Stringing and Cabling Contract",
+  "organ_of_State": "Eskom National Transmission Company of South Africa",
+  "province": "Gauteng",
+  "town": "Sandton",
+  "category": "Services: Electrical",
+  "closing_Date": "2026-11-12T13:30:00",
+  "tenderAmount": "R0,00",
+  "status": "Awarded",
+  "awards": [
+   {
+    "company": "Eskom Rotek Industries",
+    "amt": "R0,00",
+    "date": "2026-10-22T00:00:00",
+    "etype": "EME"
+   }
+  ]
+ },
+ {
+  "id": 179303,
+  "tender_No": "SIN-146",
+  "description": "The provision of technical research and development (R&D) support in building cyber defence capabilities\r\n",
+  "organ_of_State": "Council for Scientific and Industrial Research (CSIR)",
+  "province": "Gauteng",
+  "town": "Gauteng",
+  "category": "Scientific research and development",
+  "closing_Date": "2026-11-11T11:00:00",
+  "tenderAmount": "R4\u00a0200\u00a0000,00",
+  "status": "Awarded",
+  "awards": [
+   {
+    "company": "DOTCOM SECURITY SOLUTIONS",
+    "amt": "R4\u00a0200\u00a0000,00",
+    "date": "2026-11-11T00:00:00",
+    "etype": "EME"
+   }
+  ]
+ },
+ {
+  "id": 179304,
+  "tender_No": "SIN-147",
+  "description": "The provision of technical research and development (R&D) support in building cyber defence capabilities\r\n",
+  "organ_of_State": "Council for Scientific and Industrial Research (CSIR)",
+  "province": "Gauteng",
+  "town": "Gauteng",
+  "category": "Scientific research and development",
+  "closing_Date": "2026-11-11T11:00:00",
+  "tenderAmount": "R4\u00a0200\u00a0000,00",
+  "status": "Awarded",
+  "awards": [
+   {
+    "company": "THREEFRAMES",
+    "amt": "R4\u00a0200\u00a0000,00",
+    "date": "2026-11-11T00:00:00",
+    "etype": "EME"
+   }
+  ]
+ },
+ {
+  "id": 179313,
+  "tender_No": "SSP-217",
+  "description": "Paratrooper Boots",
+  "organ_of_State": "Council for Scientific and Industrial Research (CSIR)",
+  "province": "Gauteng",
+  "town": "Gauteng",
+  "category": "Other service activities",
+  "closing_Date": "2026-11-11T11:00:00",
+  "tenderAmount": "R144\u00a0900,00",
+  "status": "Awarded",
+  "awards": [
+   {
+    "company": "DICK WHITTINGTON SHOES",
+    "amt": "R144\u00a0900,00",
+    "date": "2026-11-11T00:00:00",
+    "etype": "EME"
+   }
+  ]
+ },
+ {
+  "id": 180692,
+  "tender_No": "AHSK00771",
+  "description": "Extension of the appointment of comsol networks for a period of 4 months",
+  "organ_of_State": "Amatola Water Board",
+  "province": "Eastern Cape",
+  "town": "Vincent",
+  "category": "Information service activities",
+  "closing_Date": "2026-12-01T11:00:00",
+  "tenderAmount": "R0,00",
+  "status": "Awarded",
+  "awards": [
+   {
+    "company": "COMSOL NETWORKS",
+    "amt": "R0,00",
+    "date": "2026-11-10T00:00:00",
+    "etype": "EME"
+   }
+  ]
+ },
+ {
+  "id": 177400,
+  "tender_No": "MSD 122",
+  "description": "Supply And Delivery of Laminating Pouches (Stationery) for Ntabelanga Dam  near Maclear in the Eastern",
+  "organ_of_State": "Water and Sanitation",
+  "province": "Eastern Cape",
+  "town": "TSOLO",
+  "category": "Supplies: General",
+  "closing_Date": "2026-11-16T11:00:00",
+  "tenderAmount": "R29\u00a0140,00",
+  "status": "Awarded",
+  "awards": [
+   {
+    "company": "NXILIMAQONGA",
+    "amt": "R29\u00a0140,00",
+    "date": "2026-11-17T00:00:00",
+    "etype": "EME"
+   }
+  ]
+ },
+ {
+  "id": 178191,
+  "tender_No": "Deviation/09/2026/17",
+  "description": "Workshop",
+  "organ_of_State": "DEPARTMENTOF COMMUNICATIONS AND DIGITAL TECHNOLOGIES",
+  "province": "National",
+  "town": "Pretoria",
+  "category": "Education",
+  "closing_Date": "2026-11-13T11:00:00",
+  "tenderAmount": "R0,00",
+  "status": "Awarded",
+  "awards": [
+   {
+    "company": "Robert Edwin Conferences ",
+    "amt": "R0,00",
+    "date": "2026-11-09T00:00:00",
+    "etype": "GEN"
+   }
+  ]
+ },
+ {
+  "id": 178767,
+  "tender_No": "Limited Bidding - SAVPHA",
+  "description": "Deviate from the normal competitive procurement processes to procure congress registration services directly from the South African Veterinary Public Health Association (SAVPHA) through sole-source procurement for six (06) Veterinary Public Health officials",
+  "organ_of_State": "Mpumalanga - Agriculture Rural Development and Land Administration",
+  "province": "Mpumalanga",
+  "town": "KwaZulu-Natal",
+  "category": "Other service activities",
+  "closing_Date": "2026-11-12T11:00:00",
+  "tenderAmount": "R17\u00a0000,00",
+  "status": "Awarded",
+  "awards": [
+   {
+    "company": "SAVPHA",
+    "amt": "R17\u00a0000,00",
+    "date": "2026-11-13T00:00:00",
+    "etype": "EME"
+   }
+  ]
+ },
+ {
+  "id": 178828,
+  "tender_No": "Dev 37/ 2026",
+  "description": "Conferences, Seminar, Venues and Courses",
+  "organ_of_State": "Department of Corporative Governance and Traditional Affairs",
+  "province": "National",
+  "town": "Pretoria",
+  "category": "Professional, scientific and technical activities",
+  "closing_Date": "2026-11-18T11:00:00",
+  "tenderAmount": "R28\u00a0957,00",
+  "status": "Awarded",
+  "awards": [
+   {
+    "company": "THE INSTITUTE OF INTERNAL AUDITORS-SOUTH AFRICA",
+    "amt": "R28\u00a0957,00",
+    "date": "2026-11-18T00:00:00",
+    "etype": "GEN"
+   }
+  ]
+ },
+ {
+  "id": 180450,
+  "tender_No": "EX 40/2026",
+  "description": "The renewal of the OpenText/Micro Focus Enterprise Licence Agreement (ELA) for a period of three (3) years.",
+  "organ_of_State": "South African Revenue Service",
+  "province": "National",
+  "town": "Brooklyn",
+  "category": "Information and communication",
+  "closing_Date": "2026-11-10T11:00:00",
+  "tenderAmount": "R16\u00a0793\u00a0602,00",
+  "status": "Awarded",
+  "awards": [
+   {
+    "company": "AXIZ",
+    "amt": "R16\u00a0793\u00a0602,00",
+    "date": "2026-11-10T00:00:00",
+    "etype": "EME"
+   }
+  ]
+ },
+ {
+  "id": 176594,
+  "tender_No": "DRPQ 077/2026",
+  "description": "DRPQ 077_2026 Appointment of a Training Provider JTG Intake",
+  "organ_of_State": "Northern Cape - Roads and Public works",
+  "province": "Northern Cape",
+  "town": "kimberley",
+  "category": "Education",
+  "closing_Date": "2026-11-10T11:00:00",
+  "tenderAmount": "R0,00",
+  "status": "Awarded",
+  "awards": [
+   {
+    "company": "KATLEGO YA TLOTLO ELITE ENTERPRISE",
+    "amt": "R0,00",
+    "date": "2026-11-16T00:00:00",
+    "etype": "EME"
+   }
+  ]
+ },
+ {
+  "id": 178920,
+  "tender_No": "PO105804",
+  "description": "Robben Island Private Tour for the Council and Management  ",
+  "organ_of_State": "National Arts Council of South Africa",
+  "province": "Gauteng",
+  "town": "Johannesburg",
+  "category": "Libraries, archives, museums and other cultural activities",
+  "closing_Date": "2026-11-09T11:00:00",
+  "tenderAmount": "R13\u00a0714,00",
+  "status": "Awarded",
+  "awards": [
+   {
+    "company": "Robben Island Museum",
+    "amt": "R13\u00a0714,00",
+    "date": "2026-11-09T00:00:00",
+    "etype": "GEN"
+   }
+  ]
+ },
+ {
+  "id": 179622,
+  "tender_No": "POU000095C",
+  "description": "STATIONERY TO REPLENISH THE PROVINCIAL OFFICE STORE",
+  "organ_of_State": "Justice & Constitutional Development",
+  "province": "Northern Cape",
+  "town": "KIMBERLEY",
+  "category": "Supplies: Stationery/Printing",
+  "closing_Date": "2026-11-17T11:00:00",
+  "tenderAmount": "R114\u00a0860,00",
+  "status": "Awarded",
+  "awards": [
+   {
+    "company": "IMPUMELELO TRADING 06",
+    "amt": "R114\u00a0860,00",
+    "date": "2026-11-24T00:00:00",
+    "etype": "EME"
+   }
+  ]
+ },
+ {
+  "id": 181140,
+  "tender_No": "PO49801",
+  "description": "Services: Professional Services 1000 000 JURA Licences",
+  "organ_of_State": "Government Printing Works",
+  "province": "Gauteng",
+  "town": "PRETORIA",
+  "category": "Manufacturing",
+  "closing_Date": "2026-11-09T16:00:00",
+  "tenderAmount": "R0,00",
+  "status": "Awarded",
+  "awards": [
+   {
+    "company": "MUEHLBAUER",
+    "amt": "R0,00",
+    "date": "2026-11-16T00:00:00",
+    "etype": "EME"
+   }
+  ]
+ },
+ {
+  "id": 176931,
+  "tender_No": "PR10119223",
+  "description": "The Road Accident Fund (RAF) wishes to appoint a suitable service provider to provide Guest Speaker for Men\u2019s Forum Event on 27 November 2026 for the RAF Office, East London",
+  "organ_of_State": "Road Accident Fund",
+  "province": "Eastern Cape",
+  "town": "To be confirmed",
+  "category": "Services: Professional",
+  "closing_Date": "2026-11-11T10:00:00",
+  "tenderAmount": "R13\u00a0500,00",
+  "status": "Awarded",
+  "awards": [
+   {
+    "company": "LOGOSLIVE",
+    "amt": "R13\u00a0500,00",
+    "date": "2026-11-20T00:00:00",
+    "etype": "EME"
+   }
+  ]
+ },
+ {
+  "id": 177024,
+  "tender_No": "RNS -11A",
+  "description": "SUPPLY AND DELIVERY OF BITUMEN WATER PROOFING PAINT AT MZIMVUBU WATER PROJECT IN THE EASTERN CAPE PROVINCE",
+  "organ_of_State": "Water and Sanitation",
+  "province": "Eastern Cape",
+  "town": "TSOLO",
+  "category": "Services: General",
+  "closing_Date": "2026-11-13T11:00:00",
+  "tenderAmount": "R27\u00a0100,00",
+  "status": "Awarded",
+  "awards": [
+   {
+    "company": "NETHAVHANI DON HOLDINGS",
+    "amt": "R27\u00a0100,00",
+    "date": "2026-11-14T00:00:00",
+    "etype": "EME"
+   }
+  ]
+ },
+ {
+  "id": 177047,
+  "tender_No": "PR10119321",
+  "description": "The Road Accident Fund (RAF) wishes to appoint a suitable service provider for the Disposal of Assets for the RAF Office in East London.",
+  "organ_of_State": "Road Accident Fund",
+  "province": "Eastern Cape",
+  "town": "East London",
+  "category": "Disposals: General",
+  "closing_Date": "2026-11-13T11:00:00",
+  "tenderAmount": "R0,00",
+  "status": "Awarded",
+  "awards": [
+   {
+    "company": "IHLUMELO LAMAHLUBI SERVICES",
+    "amt": "R0,00",
+    "date": "2026-11-20T00:00:00",
+    "etype": "EME"
+   }
+  ]
+ },
+ {
+  "id": 177062,
+  "tender_No": "CPSC/B/376/2026R",
+  "description": "CPSC/B/376/2026R OUTSOURCING A SERVICE PROVIDER FOR COLLECTION, TRANSPORTATION AND DISPOSAL OF BULK WASTE FOR SA ARMY COMBAT TRAINING CENTRE LOHATLA, NORTHERN CAPE DOD PROC PLAN 26-27/LOG DIV/2617",
+  "organ_of_State": "Defence",
+  "province": "Northern Cape",
+  "town": "NORTHERN CAPE",
+  "category": "Waste collection, treatment and disposal activities; materials recovery",
+  "closing_Date": "2026-11-12T11:00:00",
+  "tenderAmount": "R1\u00a0982\u00a0500,00",
+  "status": "Awarded",
+  "awards": [
+   {
+    "company": "KHULANI WASTE MANAGEMENT SERVICES",
+    "amt": "R1\u00a0982\u00a0500,00",
+    "date": "2026-11-17T00:00:00",
+    "etype": "EME"
+   }
+  ]
+ },
+ {
+  "id": 177378,
+  "tender_No": "AHZN00725",
+  "description": "TRANSDUCERS FOR OPERATIONS",
+  "organ_of_State": "Amatola Water Board",
+  "province": "Eastern Cape",
+  "town": "EAST LONDON",
+  "category": "Administrative and support activities",
+  "closing_Date": "2026-11-09T11:00:00",
+  "tenderAmount": "R10\u00a0000,00",
+  "status": "Awarded",
+  "awards": [
+   {
+    "company": "MH COMMUNICATIONS",
+    "amt": "R10\u00a0000,00",
+    "date": "2026-11-05T00:00:00",
+    "etype": "EME"
+   }
+  ]
+ },
+ {
+  "id": 177381,
+  "tender_No": "AHZN00726",
+  "description": "POWER SUPPLY AT NAHOON",
+  "organ_of_State": "Amatola Water Board",
+  "province": "Eastern Cape",
+  "town": "EAST LONDON",
+  "category": "Administrative and support activities",
+  "closing_Date": "2026-11-09T11:00:00",
+  "tenderAmount": "R10\u00a0000,00",
+  "status": "Awarded",
+  "awards": [
+   {
+    "company": "MH COMMUNICATIONS",
+    "amt": "R10\u00a0000,00",
+    "date": "2026-11-09T00:00:00",
+    "etype": "EME"
+   }
+  ]
+ },
+ {
+  "id": 177382,
+  "tender_No": "AHZN00727",
+  "description": "BATTERY FOR MNYAMENI",
+  "organ_of_State": "Amatola Water Board",
+  "province": "Eastern Cape",
+  "town": "EAST LONDON",
+  "category": "Administrative and support activities",
+  "closing_Date": "2026-11-09T11:00:00",
+  "tenderAmount": "R10\u00a0000,00",
+  "status": "Awarded",
+  "awards": [
+   {
+    "company": "MH COMMUNICATIONS",
+    "amt": "R10\u00a0000,00",
+    "date": "2026-11-05T00:00:00",
+    "etype": "EME"
+   }
+  ]
+ },
+ {
+  "id": 177481,
+  "tender_No": "DEV/PPSA",
+  "description": "De-installation of tracking devices",
+  "organ_of_State": "Public Protector South Africa",
+  "province": "National",
+  "town": "Pretoria",
+  "category": "Services: General",
+  "closing_Date": "2026-11-06T11:00:00",
+  "tenderAmount": "R9\u00a0315,00",
+  "status": "Awarded",
+  "awards": [
+   {
+    "company": "Ctrack Fleet Management Solutions",
+    "amt": "R9\u00a0315,00",
+    "date": "2026-11-09T00:00:00",
+    "etype": "EME"
+   }
+  ]
+ },
+ {
+  "id": 177645,
+  "tender_No": "Deviation/09/2026/14",
+  "description": "Training ",
+  "organ_of_State": "DEPARTMENTOF COMMUNICATIONS AND DIGITAL TECHNOLOGIES",
+  "province": "National",
+  "town": "pretoria",
+  "category": "Employment activities",
+  "closing_Date": "2026-11-10T11:00:00",
+  "tenderAmount": "R0,00",
+  "status": "Awarded",
+  "awards": [
+   {
+    "company": "Public Service and Administration",
+    "amt": "R0,00",
+    "date": "2026-11-05T00:00:00",
+    "etype": "GEN"
+   }
+  ]
+ },
+ {
+  "id": 177657,
+  "tender_No": "Deviation/09/2026/16",
+  "description": "Training ",
+  "organ_of_State": "DEPARTMENTOF COMMUNICATIONS AND DIGITAL TECHNOLOGIES",
+  "province": "National",
+  "town": "Pretoria",
+  "category": "Employment activities",
+  "closing_Date": "2026-11-10T11:00:00",
+  "tenderAmount": "R0,00",
+  "status": "Awarded",
+  "awards": [
+   {
+    "company": "ENTERPRISES UNIVERSITY OF PRETORIA",
+    "amt": "R0,00",
+    "date": "2026-11-05T00:00:00",
+    "etype": "GEN"
+   }
+  ]
+ },
+ {
+  "id": 179307,
+  "tender_No": "SIN-206",
+  "description": "68-litre Refrigerated Incubators with LCD Controllers and UV Lamps\r\n",
+  "organ_of_State": "Council for Scientific and Industrial Research (CSIR)",
+  "province": "Gauteng",
+  "town": "Pretoria",
+  "category": "Repair and installation of machinery and equipment",
+  "closing_Date": "2026-11-06T11:00:00",
+  "tenderAmount": "R113\u00a0730,00",
+  "status": "Awarded",
+  "awards": [
+   {
+    "company": "APEX SCIENTIFIC",
+    "amt": "R113\u00a0730,00",
+    "date": "2026-11-06T00:00:00",
+    "etype": "GEN"
+   }
+  ]
+ },
+ {
+  "id": 179309,
+  "tender_No": "SSP-185",
+  "description": "AMS Products",
+  "organ_of_State": "Council for Scientific and Industrial Research (CSIR)",
+  "province": "Gauteng",
+  "town": "Gauteng",
+  "category": "Scientific research and development",
+  "closing_Date": "2026-11-06T11:00:00",
+  "tenderAmount": "R71\u00a0472,00",
+  "status": "Awarded",
+  "awards": [
+   {
+    "company": "VAN WALT SA",
+    "amt": "R71\u00a0472,00",
+    "date": "2026-11-06T00:00:00",
+    "etype": "GEN"
+   }
+  ]
+ },
+ {
+  "id": 180493,
+  "tender_No": "DXGC1076293385",
+  "description": "Supply and delivery of Elect Conductors",
+  "organ_of_State": "ESKOM",
+  "province": "Northern Cape",
+  "town": "Kimberley",
+  "category": "Electricity, gas, steam and air conditioning",
+  "closing_Date": "2026-11-30T16:00:00",
+  "tenderAmount": "R1\u00a0117\u00a0961,00",
+  "status": "Awarded",
+  "awards": [
+   {
+    "company": "A T C",
+    "amt": "R1\u00a0117\u00a0961,00",
+    "date": "2026-11-30T00:00:00",
+    "etype": "EME"
+   }
+  ]
+ },
+ {
+  "id": 181230,
+  "tender_No": "HS86/2026",
+  "description": "Supply and Delivery of Toiletries for Helderstroom",
+  "organ_of_State": "Correctional Services",
+  "province": "Western Cape",
+  "town": "Caledon",
+  "category": "Services: General",
+  "closing_Date": "2026-11-16T11:00:00",
+  "tenderAmount": "R330\u00a0075,00",
+  "status": "Awarded",
+  "awards": [
+   {
+    "company": "NORU GROUP OF COMPANIES",
+    "amt": "R155\u00a0325,00",
+    "date": "2026-11-24T00:00:00",
+    "etype": "EME"
+   },
+   {
+    "company": "STAPLE EXTREME",
+    "amt": "R174\u00a0750,00",
+    "date": "2026-11-24T00:00:00",
+    "etype": "EME"
+   }
+  ]
+ },
+ {
+  "id": 176962,
+  "tender_No": "SCMU7- 26/27-Q021",
+  "description": "Appointment of a service provider for maintenance and support of provincial disaster management system for 36 months. ",
+  "organ_of_State": "Eastern Cape - Cooperative Governance  and Traditional Affairs",
+  "province": "Eastern Cape",
+  "town": "Bhisho",
+  "category": "Services: Professional",
+  "closing_Date": "2026-11-05T11:00:00",
+  "tenderAmount": "R5\u00a0497\u00a0189,92",
+  "status": "Awarded",
+  "awards": [
+   {
+    "company": "STATE INFORMATION TECHNOLOGY AGENCY",
+    "amt": "R5\u00a0497\u00a0189,92",
+    "date": "2026-08-07T00:00:00",
+    "etype": "EME"
+   }
+  ]
+ },
+ {
+  "id": 179308,
+  "tender_No": "SIN-207",
+  "description": "Mastercam Software\t\r\n",
+  "organ_of_State": "Council for Scientific and Industrial Research (CSIR)",
+  "province": "Gauteng",
+  "town": "Gauteng",
+  "category": "Information and communication",
+  "closing_Date": "2026-11-05T11:00:00",
+  "tenderAmount": "R234\u00a0740,00",
+  "status": "Awarded",
+  "awards": [
+   {
+    "company": "MECAD MANUFACTURING",
+    "amt": "R234\u00a0740,00",
+    "date": "2026-11-05T00:00:00",
+    "etype": "EME"
+   }
+  ]
+ },
+ {
+  "id": 179310,
+  "tender_No": "SSP-207",
+  "description": "RF Front end\t\r\n",
+  "organ_of_State": "Council for Scientific and Industrial Research (CSIR)",
+  "province": "Gauteng",
+  "town": "Gauteng",
+  "category": "Scientific research and development",
+  "closing_Date": "2026-11-05T11:00:00",
+  "tenderAmount": "R206\u00a0983,00",
+  "status": "Awarded",
+  "awards": [
+   {
+    "company": "LOCHTRON",
+    "amt": "R206\u00a0983,00",
+    "date": "2026-11-05T00:00:00",
+    "etype": "GEN"
+   }
+  ]
+ },
+ {
+  "id": 176748,
+  "tender_No": "RNS 16",
+  "description": "Supply and Delivery of local content Stainless Material for Toilet structures at Mzimvubu Dam in the Eastern cape Province",
+  "organ_of_State": "Water and Sanitation",
+  "province": "Eastern Cape",
+  "town": "TSOLO",
+  "category": "Supplies: General",
+  "closing_Date": "2026-11-10T11:00:00",
+  "tenderAmount": "R29\u00a0930,00",
+  "status": "Awarded",
+  "awards": [
+   {
+    "company": "NXILIMAQONGA",
+    "amt": "R29\u00a0930,00",
+    "date": "2026-11-10T00:00:00",
+    "etype": "EME"
+   }
+  ]
+ },
+ {
+  "id": 176832,
+  "tender_No": "PR10119224",
+  "description": "The Road Accident Fund (RAF) wishes to appoint a suitable service provider to conduct Occupational Hygiene Survey and Ergonomics Assessment for the RAF Office in East London.",
+  "organ_of_State": "Road Accident Fund",
+  "province": "Eastern Cape",
+  "town": "East London",
+  "category": "Services: Professional",
+  "closing_Date": "2026-11-10T10:00:00",
+  "tenderAmount": "R0,00",
+  "status": "Awarded",
+  "awards": [
+   {
+    "company": "GIJIMA HOLDINGS",
+    "amt": "R0,00",
+    "date": "2026-12-02T00:00:00",
+    "etype": "EME"
+   }
+  ]
+ },
+ {
+  "id": 176904,
+  "tender_No": "6000447092",
+  "description": "DUST HANDLING PLANT REFURBISHMENT FOR UNIT 3, 4 AND 5 AT KENDAL POWER STATION FOR THE PERIOD OF 12 MONTHS.",
+  "organ_of_State": "ESKOM",
+  "province": "Mpumalanga",
+  "town": "Witbank",
+  "category": "Specialised construction activities",
+  "closing_Date": "2026-11-19T10:00:00",
+  "tenderAmount": "R1,00",
+  "status": "Awarded",
+  "awards": [
+   {
+    "company": "KEPCO KPS SOUTH AFRICA",
+    "amt": "R1,00",
+    "date": "2026-11-03T00:00:00",
+    "etype": "EME"
+   }
+  ]
+ },
+ {
+  "id": 177637,
+  "tender_No": "Deviation/09/2026/13",
+  "description": "Training CPI",
+  "organ_of_State": "DEPARTMENTOF COMMUNICATIONS AND DIGITAL TECHNOLOGIES",
+  "province": "National",
+  "town": "Pretoria",
+  "category": "Administrative and support activities",
+  "closing_Date": "2026-11-10T11:00:00",
+  "tenderAmount": "R0,00",
+  "status": "Awarded",
+  "awards": [
+   {
+    "company": "Public Service and Administration",
+    "amt": "R0,00",
+    "date": "2026-11-03T00:00:00",
+    "etype": "GEN"
+   }
+  ]
+ },
+ {
+  "id": 177656,
+  "tender_No": "Deviation/09/2026/15",
+  "description": "Conference",
+  "organ_of_State": "DEPARTMENTOF COMMUNICATIONS AND DIGITAL TECHNOLOGIES",
+  "province": "National",
+  "town": "Pretoria",
+  "category": "Employment activities",
+  "closing_Date": "2026-11-10T11:00:00",
+  "tenderAmount": "R0,00",
+  "status": "Awarded",
+  "awards": [
+   {
+    "company": "Alvaro Training n Projects",
+    "amt": "R0,00",
+    "date": "2026-11-03T00:00:00",
+    "etype": "GEN"
+   }
+  ]
+ },
+ {
+  "id": 178552,
+  "tender_No": "ANGM00045",
+  "description": "HIRING OF HONEY SUCKER TRUCK TO EMPTY SEPTIC TANK",
+  "organ_of_State": "Amatola Water Board",
+  "province": "Eastern Cape",
+  "town": "KU GOMPO CITY",
+  "category": "Waste collection, treatment and disposal activities; materials recovery",
+  "closing_Date": "2026-11-17T11:00:00",
+  "tenderAmount": "R31\u00a0500,00",
+  "status": "Awarded",
+  "awards": [
+   {
+    "company": "VENECT",
+    "amt": "R31\u00a0500,00",
+    "date": "2026-11-03T00:00:00",
+    "etype": "GEN"
+   }
+  ]
+ },
+ {
+  "id": 178857,
+  "tender_No": "POU000091J",
+  "description": "SUPPLY AND INSTALLATION OF AIR CONDITIONERS AT MC KUDUMANE",
+  "organ_of_State": "Justice & Constitutional Development",
+  "province": "Northern Cape",
+  "town": "MOTHIBISTAD",
+  "category": "Supplies: Electrical Equipment",
+  "closing_Date": "2026-11-10T11:00:00",
+  "tenderAmount": "R110\u00a0240,00",
+  "status": "Awarded",
+  "awards": [
+   {
+    "company": "MB BLUE LOGISTICS AND CONSTRUCTION",
+    "amt": "R110\u00a0240,00",
+    "date": "2026-11-19T00:00:00",
+    "etype": "QSE"
+   }
+  ]
+ },
+ {
+  "id": 178997,
+  "tender_No": "POU0000928",
+  "description": "MC Tembisa - Children's Court Revamp (Children's chairs, leather two seaters, coffee table, sleeper couch, cabinets, water dispenser, Duvet set, blinds, dust bin, books, wall paper and crockery)",
+  "organ_of_State": "Justice & Constitutional Development",
+  "province": "Gauteng",
+  "town": "Johannesburg",
+  "category": "Manufacture of furniture",
+  "closing_Date": "2026-11-06T16:00:00",
+  "tenderAmount": "R157\u00a0170,00",
+  "status": "Awarded",
+  "awards": [
+   {
+    "company": "THE ESSENCE EVENTS MANAGEMENT",
+    "amt": "R157\u00a0170,00",
+    "date": "2026-11-19T00:00:00",
+    "etype": "EME"
+   }
+  ]
+ },
+ {
+  "id": 180845,
+  "tender_No": "HSRC/13/2026/27",
+  "description": "Pre-paid Electricity",
+  "organ_of_State": "Human Sciences Research Council",
+  "province": "Gauteng",
+  "town": "City of Tshwane",
+  "category": "Accommodation",
+  "closing_Date": "2026-11-25T11:00:00",
+  "tenderAmount": "R0,00",
+  "status": "Awarded",
+  "awards": [
+   {
+    "company": "City of Tshwane Metropolitan Municipality",
+    "amt": "R0,00",
+    "date": "2026-11-25T00:00:00",
+    "etype": "EME"
+   }
+  ]
+ },
+ {
+  "id": 181238,
+  "tender_No": "EWSETA/D023/2026-27",
+  "description": "The 2nd AWSISA Africa & Global South Water and Sanitation Dialogue",
+  "organ_of_State": "Energy and Water Sector Education and Training Authority",
+  "province": "Gauteng",
+  "town": "Johannesburg",
+  "category": "Services: General",
+  "closing_Date": "2026-11-13T16:30:00",
+  "tenderAmount": "R350\u00a0000,00",
+  "status": "Awarded",
+  "awards": [
+   {
+    "company": "ASSOCIATION OF WATER AND SANITATION INSTITUTIONS OF SOUTH AFRICA",
+    "amt": "R350\u00a0000,00",
+    "date": "2026-11-13T00:00:00",
+    "etype": "EME"
+   }
+  ]
+ },
+ {
+  "id": 176630,
+  "tender_No": "RFQ BB 58/2026 RE-ADVERT",
+  "description": "THE APPOINTMENT OF A SERVICE PROVIDER FOR VENUE HIRE AND CATERING SERVICES FOR CENTRAL OFFICE STRATEGIC PLANNING, SOUTH CAPE TVET COLLEGE.",
+  "organ_of_State": "South Cape TVET College",
+  "province": "Western Cape",
+  "town": "George",
+  "category": "Food and beverage service activities",
+  "closing_Date": "2026-11-11T11:00:00",
+  "tenderAmount": "R47\u00a0810,00",
+  "status": "Awarded",
+  "awards": [
+   {
+    "company": "K2024256005 (SOUTH AFRICA)",
+    "amt": "R47\u00a0810,00",
+    "date": "2026-11-16T00:00:00",
+    "etype": "EME"
+   }
+  ]
+ },
+ {
+  "id": 177874,
+  "tender_No": "Limmited Bidding - Local Newspaper",
+  "description": "Procurement processes to established a database of local newspaper for advertising space ",
+  "organ_of_State": "Mpumalanga - Agriculture Rural Development and Land Administration",
+  "province": "Mpumalanga",
+  "town": "Mbombela",
+  "category": "Advertising and market research",
+  "closing_Date": "2026-11-05T11:00:00",
+  "tenderAmount": "R1\u00a0000\u00a0000,00",
+  "status": "Awarded",
+  "awards": [
+   {
+    "company": "STRIVING MIND TRADING 889 / Mbombela News",
+    "amt": "R500\u00a0000,00",
+    "date": "2026-11-05T00:00:00",
+    "etype": "EME"
+   },
+   {
+    "company": "MPUMALANGA 24 7",
+    "amt": "R500\u00a0000,00",
+    "date": "2026-11-05T00:00:00",
+    "etype": "EME"
+   }
+  ]
+ },
+ {
+  "id": 177878,
+  "tender_No": "Limited Bidding - REASA-REDHUB",
+  "description": "Procurement of Conference Registration Services for two Programme 5 Managers to attend the Research Ethics and Development Hub workshop",
+  "organ_of_State": "Mpumalanga - Agriculture Rural Development and Land Administration",
+  "province": "Mpumalanga",
+  "town": "Gauteng",
+  "category": "Other service activities",
+  "closing_Date": "2026-11-05T11:00:00",
+  "tenderAmount": "R4\u00a0000,00",
+  "status": "Awarded",
+  "awards": [
+   {
+    "company": "REASA FOUNDATION",
+    "amt": "R4\u00a0000,00",
+    "date": "2026-11-03T00:00:00",
+    "etype": "EME"
+   }
+  ]
+ },
+ {
+  "id": 178797,
+  "tender_No": "iLABS/DV1/2026/27-65",
+  "description": "Reimbursement of customs charges incurred by FedEx Express South Africa in respect of Shipments #873489556890 and #874603201799",
+  "organ_of_State": "National Research Foundation",
+  "province": "Western Cape",
+  "town": "Western Cape",
+  "category": "Other service activities",
+  "closing_Date": "2026-11-05T11:00:00",
+  "tenderAmount": "R0,00",
+  "status": "Awarded",
+  "awards": [
+   {
+    "company": "FEDEX EXPRESS SOUTH AFRICA",
+    "amt": "R0,00",
+    "date": "2026-11-10T00:00:00",
+    "etype": "EME"
+   }
+  ]
+ },
+ {
+  "id": 179136,
+  "tender_No": "4500376696",
+  "description": "RENT A COMPRESSOR FOR FA PLATFORM EVACUA ",
+  "organ_of_State": "PetroSA",
+  "province": "Western Cape",
+  "town": "Mossel Bay",
+  "category": "Services: Professional",
+  "closing_Date": "2026-11-20T13:00:00",
+  "tenderAmount": "R0,00",
+  "status": "Awarded",
+  "awards": [
+   {
+    "company": "RENTTECH SOUTH AFRICA",
+    "amt": "R0,00",
+    "date": "2026-04-13T00:00:00",
+    "etype": "GEN"
+   }
+  ]
+ },
+ {
+  "id": 179726,
+  "tender_No": "DHA-RFQ-0274/BEITBRIDGE RRO/1",
+  "description": "APPOINTMENT OF A CONTRACTOR FOR SUPPLY AND INSTALLATION OF MOBILE UNITS FOR THE NEW BEITBRIDGE REFUGEE OFFICES, LIMPOPO PROVINCE. ",
+  "organ_of_State": "Home Affairs",
+  "province": "Limpopo",
+  "town": "Pretoria CBD",
+  "category": "Other service activities",
+  "closing_Date": "2026-11-11T11:00:00",
+  "tenderAmount": "R0,00",
+  "status": "Awarded",
+  "awards": [
+   {
+    "company": "KWIKSPACE MODULAR BUILDINGS",
+    "amt": "R0,00",
+    "date": "2026-11-16T00:00:00",
+    "etype": "EME"
+   }
+  ]
+ },
+ {
+  "id": 180287,
+  "tender_No": "PBOM0023",
+  "description": "Variation from Initial Contract Value ",
+  "organ_of_State": "Artscape",
+  "province": "Western Cape",
+  "town": "Cape Town",
+  "category": "Financial and insurance activities",
+  "closing_Date": "2026-11-27T11:00:00",
+  "tenderAmount": "R0,00",
+  "status": "Awarded",
+  "awards": [
+   {
+    "company": "SILVER LAKE TRADING 305",
+    "amt": "R0,00",
+    "date": "2025-10-01T00:00:00",
+    "etype": "EME"
+   }
+  ]
+ },
+ {
+  "id": 176992,
+  "tender_No": "SO/VO/08/11/206",
+  "description": "VO - Construction of PV Solar Plant at SANSA - Hartebeesthoek Site",
+  "organ_of_State": "South African National Space Agency",
+  "province": "Gauteng",
+  "town": "Mogale City",
+  "category": "Services: Electrical",
+  "closing_Date": "2026-11-05T11:00:00",
+  "tenderAmount": "R23\u00a0612\u00a0431,00",
+  "status": "Awarded",
+  "awards": [
+   {
+    "company": "NEWTHINGS LEFATSHE",
+    "amt": "R23\u00a0612\u00a0431,00",
+    "date": "2026-11-05T00:00:00",
+    "etype": "GEN"
+   }
+  ]
+ },
+ {
+  "id": 179305,
+  "tender_No": "SIN-204",
+  "description": "Modification of the existing laboratory fume hoods to reduce excessive noise levels while maintaining safe and compliant operation",
+  "organ_of_State": "Council for Scientific and Industrial Research (CSIR)",
+  "province": "Gauteng",
+  "town": "Gauteng",
+  "category": "Repair and installation of machinery and equipment",
+  "closing_Date": "2026-11-02T11:00:00",
+  "tenderAmount": "R39\u00a0355,00",
+  "status": "Awarded",
+  "awards": [
+   {
+    "company": "LASEC SA",
+    "amt": "R39\u00a0355,00",
+    "date": "2026-11-12T00:00:00",
+    "etype": "GEN"
+   }
+  ]
+ },
+ {
+  "id": 177079,
+  "tender_No": "CCMA-VA-26-04",
+  "description": "The variation is sought as an interim measure to maintain continuity of the limited EWP services while the replacement procurement process is in progress following two unsuccessful bidding processes. The extension is limited to the fixed monthly retainer and one once-off two-hour Cancer.\r\nAwareness webinar in November 2026.",
+  "organ_of_State": "Commission for Conciliation Mediation & Arbitration",
+  "province": "National",
+  "town": "Johannesburg",
+  "category": "Administrative and support activities",
+  "closing_Date": "2026-11-01T11:00:00",
+  "tenderAmount": "R2\u00a0450\u00a0241,00",
+  "status": "Awarded",
+  "awards": [
+   {
+    "company": "LIFE HEALTH SOLUTIONS",
+    "amt": "R2\u00a0450\u00a0241,00",
+    "date": "2026-10-30T00:00:00",
+    "etype": "EME"
+   }
+  ]
+ },
+ {
+  "id": 179171,
+  "tender_No": "CGS-2026-051NM",
+  "description": "Appointment of service provider through single source procurement process for provision of ad hoc catering services for meetings and events",
+  "organ_of_State": "Council for Geoscience",
+  "province": "Gauteng",
+  "town": "Pretoria East",
+  "category": "Food and beverage service activities",
+  "closing_Date": "2026-11-01T11:00:00",
+  "tenderAmount": "R3\u00a0000\u00a0000,00",
+  "status": "Awarded",
+  "awards": [
+   {
+    "company": "RIVONI CATERING AND DECOR",
+    "amt": "R3\u00a0000\u00a0000,00",
+    "date": "2026-11-17T00:00:00",
+    "etype": "EME"
+   }
+  ]
+ },
+ {
+  "id": 180694,
+  "tender_No": "ZW102/2026",
+  "description": "SUPPLY, DELIVERY AND OFFLOADING OF TOILETRIES",
+  "organ_of_State": "Correctional Services",
+  "province": "Gauteng",
+  "town": "PRETORIA",
+  "category": "Other personal service activities",
+  "closing_Date": "2026-11-11T11:00:00",
+  "tenderAmount": "R0,00",
+  "status": "Awarded",
+  "awards": [
+   {
+    "company": "SINALONDI",
+    "amt": "R0,00",
+    "date": "2026-11-25T00:00:00",
+    "etype": "EME"
+   },
+   {
+    "company": "BBR124 CONSTRUCTIONS",
+    "amt": "R0,00",
+    "date": "2026-11-25T00:00:00",
+    "etype": "EME"
+   }
+  ]
+ },
+ {
+  "id": 176263,
+  "tender_No": "19/1/1/128HQ(26/27)",
+  "description": "APPOINTMENT OF A CONTRACTOR FOR REPAIR OF INCOMING ROLLER DOOR, SERVICE OF OUTGOING ROLLER DOOR, CONVERT BOTH ROLLER DOORS FROM ELECTRICAL REMOTE CONTROL TO MANUAL, REPAIR MAGNET ON THE KITCHEN DOOR, REPLACE MAGNET ON THE GUARD ROOM DOOR, REPLACE CHAIN WITH A LONGER ONE & 36 MONTHS GUARANTEE",
+  "organ_of_State": "South African Police Service",
+  "province": "Gauteng",
+  "town": "Pretoria",
+  "category": "Services: Building",
+  "closing_Date": "2026-11-13T11:00:00",
+  "tenderAmount": "R57\u00a0000,00",
+  "status": "Awarded",
+  "awards": [
+   {
+    "company": "MABINDU CONSULTING",
+    "amt": "R57\u00a0000,00",
+    "date": "2026-11-18T00:00:00",
+    "etype": "EME"
+   }
+  ]
+ },
+ {
+  "id": 177482,
+  "tender_No": "AHSK00769",
+  "description": "Boardpad renewal 01 November 2026 to 31 October 2027",
+  "organ_of_State": "Amatola Water Board",
+  "province": "Eastern Cape",
+  "town": "Vincent",
+  "category": "Information service activities",
+  "closing_Date": "2026-11-09T11:00:00",
+  "tenderAmount": "R0,00",
+  "status": "Awarded",
+  "awards": [
+   {
+    "company": "DILIGENT SOFTWARE",
+    "amt": "R0,00",
+    "date": "2026-11-09T00:00:00",
+    "etype": "EME"
+   }
+  ]
+ },
+ {
+  "id": 177581,
+  "tender_No": "SIN-194",
+  "description": "OPNsense Business Support Renewal (VPN)\u00a0",
+  "organ_of_State": "Council for Scientific and Industrial Research (CSIR)",
+  "province": "Gauteng",
+  "town": "Gauteng",
+  "category": "Information and communication",
+  "closing_Date": "2026-10-30T11:00:00",
+  "tenderAmount": "R478\u00a0220,00",
+  "status": "Awarded",
+  "awards": [
+   {
+    "company": "MAAA0000000",
+    "amt": "R478\u00a0220,00",
+    "date": "2026-10-30T00:00:00",
+    "etype": "GEN"
+   }
+  ]
+ },
+ {
+  "id": 177601,
+  "tender_No": "SSP-202",
+  "description": "International Association of Classification Societies (IACS) Uwild (In-water survey) certification for maintenance and repair.\t\r\n",
+  "organ_of_State": "Council for Scientific and Industrial Research (CSIR)",
+  "province": "Gauteng",
+  "town": "Gauteng",
+  "category": "Repair and installation of machinery and equipment",
+  "closing_Date": "2026-10-30T11:00:00",
+  "tenderAmount": "R85\u00a0100,00",
+  "status": "Awarded",
+  "awards": [
+   {
+    "company": "BUREAU VERITAS TESTING AND INSPECTIONS SOUTH AFRICA",
+    "amt": "R85\u00a0100,00",
+    "date": "2026-10-30T00:00:00",
+    "etype": "GEN"
+   }
+  ]
+ },
+ {
+  "id": 177608,
+  "tender_No": "SSP-210",
+  "description": "Chemical Igniters red = 1 000 joules500 pieces and Chemical Igniters green = 5\u00a0000 joules 1500 pieces",
+  "organ_of_State": "Council for Scientific and Industrial Research (CSIR)",
+  "province": "Gauteng",
+  "town": "Pretoria",
+  "category": "Scientific research and development",
+  "closing_Date": "2026-10-30T11:00:00",
+  "tenderAmount": "R331\u00a0941,00",
+  "status": "Awarded",
+  "awards": [
+   {
+    "company": "FR SOBBE GMBH",
+    "amt": "R331\u00a0941,00",
+    "date": "2026-10-30T00:00:00",
+    "etype": "EME"
+   }
+  ]
+ },
+ {
+  "id": 177612,
+  "tender_No": "SSP-211",
+  "description": "Annual Altium Designer electronic CAD license \u2013 for long-term approval",
+  "organ_of_State": "Council for Scientific and Industrial Research (CSIR)",
+  "province": "Gauteng",
+  "town": "Gauteng",
+  "category": "Information and communication",
+  "closing_Date": "2026-10-30T11:00:00",
+  "tenderAmount": "R500\u00a0000,00",
+  "status": "Awarded",
+  "awards": [
+   {
+    "company": "ALTIUM EUROPE GMBH",
+    "amt": "R500\u00a0000,00",
+    "date": "2026-10-30T00:00:00",
+    "etype": "GEN"
+   }
+  ]
+ },
+ {
+  "id": 180026,
+  "tender_No": "RFQ147/26/ICT",
+  "description": "Procurement of Hardware Support and maintenance for the data centre and Head Office HPE Aruba Switches and Access Points",
+  "organ_of_State": "South African Social Security Agency",
+  "province": "National",
+  "town": "Pretoria",
+  "category": "Other service activities",
+  "closing_Date": "2026-11-02T11:00:00",
+  "tenderAmount": "R0,00",
+  "status": "Awarded",
+  "awards": [
+   {
+    "company": "DATACENTRIX",
+    "amt": "R0,00",
+    "date": "2026-11-02T00:00:00",
+    "etype": "GEN"
+   }
+  ]
+ },
+ {
+  "id": 176037,
+  "tender_No": "TPT/2026/10/1509/13682/RFQ",
+  "description": "Pressure test and calibration of fuel bowser tanks",
+  "organ_of_State": "Transnet SOC Ltd",
+  "province": "Eastern Cape",
+  "town": "East London",
+  "category": "Services: General",
+  "closing_Date": "2026-11-02T23:00:00",
+  "tenderAmount": "R158\u00a0347,54",
+  "status": "Awarded",
+  "awards": [
+   {
+    "company": "DYNAMIC NDT AND INSPECTION SERVICES",
+    "amt": "R158\u00a0347,54",
+    "date": "2026-11-06T11:11:21.774676",
+    "etype": "ExemptMicroEnterprise"
+   }
+  ]
+ },
+ {
+  "id": 176079,
+  "tender_No": "SGR/63/10/2026",
+  "description": "Re-advertisement of Request for Quotation (RFQ) for the appointment of the service provider for Supply, Delivery and Installation of standby Generators at Various Train Stations in the South Gauteng Region for a  Period of  Over Six (6) Months.",
+  "organ_of_State": "Passenger Rail Agency of South Africa",
+  "province": "Gauteng",
+  "town": "JOHANNESBURG",
+  "category": "Services: Electrical",
+  "closing_Date": "2026-11-12T12:00:00",
+  "tenderAmount": "R0,00",
+  "status": "Awarded",
+  "awards": [
+   {
+    "company": "MVELA ELECTROLIGHTS",
+    "amt": "R0,00",
+    "date": "2026-11-25T00:00:00",
+    "etype": "EME"
+   }
+  ]
+ },
+ {
+  "id": 176088,
+  "tender_No": "Q30/2026/27",
+  "description": "SUPPLY & DELIVERY OF MARKETING MATERIAL",
+  "organ_of_State": "Cape Agulhas Municipality",
+  "province": "Western Cape",
+  "town": "Bredasdorp",
+  "category": "Supplies: General",
+  "closing_Date": "2026-11-06T12:00:00",
+  "tenderAmount": "R84\u00a0844,00",
+  "status": "Awarded",
+  "awards": [
+   {
+    "company": "NDLOVU AND CO INVESTMENTS",
+    "amt": "R84\u00a0844,00",
+    "date": "2026-11-17T00:00:00",
+    "etype": "EME"
+   }
+  ]
+ },
+ {
+  "id": 176249,
+  "tender_No": "MWP2894NTCSA1",
+  "description": "THE INSTALLATION OF NEW ARMOURED WINDOWS AND DOORS IN THE ACCESS CONTROL BUILDINGS IN CENTRAL GRID SUBSTATIONS FOR A PERIOD OF TWELVE (12) MONTHS",
+  "organ_of_State": "ESKOM",
+  "province": "National",
+  "town": "JOHANNESBURG",
+  "category": "Other manufacturing",
+  "closing_Date": "2026-10-29T11:00:00",
+  "tenderAmount": "R1\u00a0935\u00a0070,00",
+  "status": "Awarded",
+  "awards": [
+   {
+    "company": "DI GRAZIA",
+    "amt": "R1\u00a0935\u00a0070,00",
+    "date": "2025-09-17T00:00:00",
+    "etype": "EME"
+   }
+  ]
+ },
+ {
+  "id": 176972,
+  "tender_No": "NRF/SAIAB 2026-015",
+  "description": "Appointment of Quest Magazine to publish a double-page advertorial featuring NRF-SAIAB research projects and researchers",
+  "organ_of_State": "National Research Foundation",
+  "province": "Eastern Cape",
+  "town": "Makhanda",
+  "category": "Services: General",
+  "closing_Date": "2026-10-29T11:00:00",
+  "tenderAmount": "R0,00",
+  "status": "Awarded",
+  "awards": [
+   {
+    "company": "Science and Technology - Academy of Science of South Africa",
+    "amt": "R0,00",
+    "date": "2026-10-29T00:00:00",
+    "etype": "EME"
+   }
+  ]
+ },
+ {
+  "id": 177014,
+  "tender_No": "DEV007",
+  "description": "Appointment of service provider to register and facilitate the attendance of 13 BANKSETA board members at the 47th African Corporate Governance Conference",
+  "organ_of_State": "Banking Sector Education and Training Authority",
+  "province": "Gauteng",
+  "town": "Pretoria",
+  "category": "Administrative and support activities",
+  "closing_Date": "2026-11-04T11:00:00",
+  "tenderAmount": "R0,00",
+  "status": "Awarded",
+  "awards": [
+   {
+    "company": "TUSCAN MOOD 1014",
+    "amt": "R0,00",
+    "date": "2026-10-29T00:00:00",
+    "etype": "EME"
+   }
+  ]
+ },
+ {
+  "id": 177380,
+  "tender_No": "DEV2026-40",
+  "description": "THE SOUTH AFRICAN NATIONAL BIODIVERSITY INSTITUTE REQUIRES A SERVICE PROVIDER TO ASSIST WITH ASSET MANAGEMENT SUPPORT SERVICES FOR A PERIOD OF SIX (6) MONTHS AS-AND-WHEN REQUIRED.",
+  "organ_of_State": "South African National Biodiversity Institute",
+  "province": "Gauteng",
+  "town": "Pretoria",
+  "category": "Administrative and support activities",
+  "closing_Date": "2026-10-29T11:00:00",
+  "tenderAmount": "R0,00",
+  "status": "Awarded",
+  "awards": [
+   {
+    "company": "MUBESKO AFRICA",
+    "amt": "R0,00",
+    "date": "2026-11-03T00:00:00",
+    "etype": "QSE"
+   }
+  ]
+ },
+ {
+  "id": 177420,
+  "tender_No": "REQ 4577",
+  "description": "An accredited Certification Body for provision of the ISO 9001:2015 standard certification services for the SAWS Quality Management System for a period of 3 years",
+  "organ_of_State": "South African Weather Service",
+  "province": "Gauteng",
+  "town": "Pretoria",
+  "category": "Services: General",
+  "closing_Date": "2026-11-02T11:00:00",
+  "tenderAmount": "R564\u00a0850,38",
+  "status": "Awarded",
+  "awards": [
+   {
+    "company": "SABS COMMERCIAL (SOC) LTD",
+    "amt": "564850.38",
+    "date": "2026-11-03T00:00:00",
+    "etype": "GEN"
+   },
+   {
+    "company": "SABS COMMERCIAL",
+    "amt": "R564\u00a0850,38",
+    "date": "2026-11-03T00:00:00",
+    "etype": "GEN"
+   }
+  ]
+ },
+ {
+  "id": 177588,
+  "tender_No": "SIN-200",
+  "description": "Sequencing device, PromethION 2 Unit Solo_PRO-SEQ002\t\r\n",
+  "organ_of_State": "Council for Scientific and Industrial Research (CSIR)",
+  "province": "Gauteng",
+  "town": "Gauteng",
+  "category": "Scientific research and development",
+  "closing_Date": "2026-10-29T11:00:00",
+  "tenderAmount": "R145\u00a0556,00",
+  "status": "Awarded",
+  "awards": [
+   {
+    "company": "WHITEHEAD SCIENTIFIC",
+    "amt": "R145\u00a0556,00",
+    "date": "2026-10-29T00:00:00",
+    "etype": "GEN"
+   }
+  ]
+ },
+ {
+  "id": 177593,
+  "tender_No": "NDA04/DEV04/26",
+  "description": "The appointment of a service provider for provincial office space in George ",
+  "organ_of_State": "National Development Agency",
+  "province": "National",
+  "town": "Parktown",
+  "category": "Accommodation",
+  "closing_Date": "2026-11-02T11:00:00",
+  "tenderAmount": "R135\u00a0072,00",
+  "status": "Awarded",
+  "awards": [
+   {
+    "company": "MAAA0452728 ",
+    "amt": "R135\u00a0072,00",
+    "date": "2026-10-21T00:00:00",
+    "etype": "GEN"
+   }
+  ]
+ },
+ {
+  "id": 177764,
+  "tender_No": "QC000001487",
+  "description": "Learners Identity Verification Services",
+  "organ_of_State": "Wholesale and Retail Sector Education and Training Authority",
+  "province": "Gauteng",
+  "town": "Tshwane",
+  "category": "Other service activities",
+  "closing_Date": "2026-11-02T11:00:00",
+  "tenderAmount": "R0,00",
+  "status": "Awarded",
+  "awards": [
+   {
+    "company": "TRANSUNION CREDIT BUREAU",
+    "amt": "R0,00",
+    "date": "2026-11-06T00:00:00",
+    "etype": "QSE"
+   }
+  ]
+ },
+ {
+  "id": 178364,
+  "tender_No": "DEV/SASSETA/26276",
+  "description": "Request to appoint Solugrowth as the sole supplier of the Indicium ERP system",
+  "organ_of_State": "Safety and Security Sector Education and Training Authority (Sasseta)",
+  "province": "Gauteng",
+  "town": " Midrand ",
+  "category": "Services: Professional",
+  "closing_Date": "2026-10-29T11:00:00",
+  "tenderAmount": "R0,00",
+  "status": "Awarded",
+  "awards": [
+   {
+    "company": "SOLUGROWTH",
+    "amt": "R0,00",
+    "date": "2026-10-26T00:00:00",
+    "etype": "EME"
+   }
+  ]
+ },
+ {
+  "id": 175787,
+  "tender_No": "10118924",
+  "description": "The Road Accident Fund (RAF) wishes to appoint a suitable service provider to Maintain, Service and Repair Security System at Tzaneen CEC on a month-to-month basis for a period of six (6) months.",
+  "organ_of_State": "Road Accident Fund",
+  "province": "Limpopo",
+  "town": "Tzaneen",
+  "category": "Other professional, scientific and technical activities",
+  "closing_Date": "2026-11-02T11:00:00",
+  "tenderAmount": "R0,00",
+  "status": "Awarded",
+  "awards": [
+   {
+    "company": "MULTI-LOCKING VEHICLE TRACKING SECURITY SYSTEMS (GAUTENG)",
+    "amt": "R0,00",
+    "date": "2026-11-12T00:00:00",
+    "etype": "EME"
+   }
+  ]
+ },
+ {
+  "id": 176012,
+  "tender_No": "SO/VO/07/10/2026",
+  "description": "Fire Suppression and Fire equipment monitoring (Quarterly Inspections)",
+  "organ_of_State": "South African National Space Agency",
+  "province": "Gauteng",
+  "town": "Mogale City",
+  "category": "Services: Building",
+  "closing_Date": "2026-10-28T11:00:00",
+  "tenderAmount": "R44\u00a0968,00",
+  "status": "Awarded",
+  "awards": [
+   {
+    "company": "ACF TECHNOLOGIES",
+    "amt": "R44\u00a0968,00",
+    "date": "2026-10-28T00:00:00",
+    "etype": "EME"
+   }
+  ]
+ },
+ {
+  "id": 176128,
+  "tender_No": "LPOO115AB",
+  "description": "Provision of Environmental Waste Management Service at Eskom Transmission Northern Grid (Limpopo and North West) for a period of three (03) years as an when required.",
+  "organ_of_State": "Eskom National Transmission Company of South Africa",
+  "province": "Limpopo",
+  "town": "Limpopo & Northwest",
+  "category": "Remediation activities and other waste management services",
+  "closing_Date": "2026-10-28T03:00:00",
+  "tenderAmount": "R4\u00a0400\u00a0000,00",
+  "status": "Awarded",
+  "awards": [
+   {
+    "company": "YANGA ENVIRONMENTAL SERVICES",
+    "amt": "R4\u00a0400\u00a0000,00",
+    "date": "2023-10-25T00:00:00",
+    "etype": "EME"
+   }
+  ]
+ },
+ {
+  "id": 177407,
+  "tender_No": "REQ 4718",
+  "description": "Attendance of HR Business Partners at the South African Annual IPM Convention and Exhibition",
+  "organ_of_State": "South African Weather Service",
+  "province": "Gauteng",
+  "town": "Pretoria",
+  "category": "Services: Professional",
+  "closing_Date": "2026-11-02T11:00:00",
+  "tenderAmount": "R84\u00a0081,00",
+  "status": "Awarded",
+  "awards": [
+   {
+    "company": "Institute of People Management (IPM) ",
+    "amt": "R0,00",
+    "date": "2026-11-03T00:00:00",
+    "etype": "EME"
+   },
+   {
+    "company": "INSTITUTE OF PEOPLE MANAGEMENT",
+    "amt": "R84\u00a0081,00",
+    "date": "2026-11-03T00:00:00",
+    "etype": "EME"
+   }
+  ]
+ },
+ {
+  "id": 177485,
+  "tender_No": "RFQ2759",
+  "description": "Request for approval of a variation for the expansion of the KVM Risk Solutions contract to allow the service provider to continue assisting the MHSC with Construction Occupational Health and Safety (OHS) services for the MHSC Building Renovations Project for Stage 5 (construction monitoring) and Stage 6 (project close-out)",
+  "organ_of_State": "Mine Health and Safety Council",
+  "province": "Gauteng",
+  "town": "Sandton",
+  "category": "Construction of buildings",
+  "closing_Date": "2026-10-30T11:00:00",
+  "tenderAmount": "R365\u00a0700,00",
+  "status": "Awarded",
+  "awards": [
+   {
+    "company": "MAAA1621312",
+    "amt": "R365\u00a0700,00",
+    "date": "2026-11-09T00:00:00",
+    "etype": "EME"
+   }
+  ]
+ },
+ {
+  "id": 178848,
+  "tender_No": "DSM 6/27",
+  "description": "DEVIATION:   DSM 6/27: EMERGENCY APPOINTMENT OF CAPEFRISCO FOR THE REBUILD AND SECURITY REMEDIATION OF THE MUNICIPAL WEBSITE",
+  "organ_of_State": "Stellenbosch Municipality",
+  "province": "Western Cape",
+  "town": "Stellenbosch",
+  "category": "Information and communication",
+  "closing_Date": "2026-10-30T11:00:00",
+  "tenderAmount": "R89\u00a0930,00",
+  "status": "Awarded",
+  "awards": [
+   {
+    "company": "CAPEFRISCO",
+    "amt": "R89\u00a0930,00",
+    "date": "2026-11-16T00:00:00",
+    "etype": "EME"
+   }
+  ]
+ },
+ {
+  "id": 181156,
+  "tender_No": "PO49837",
+  "description": "Services: Repairs Breakdown and corrective maintenance, technical support and the replacement purchase order of defective components and required spare parts for the Shredder Machines (Intimus, Martin Yale and Schleicher) at GPW",
+  "organ_of_State": "Government Printing Works",
+  "province": "Gauteng",
+  "town": "PRETORIA",
+  "category": "Manufacturing",
+  "closing_Date": "2026-11-04T16:00:00",
+  "tenderAmount": "R0,00",
+  "status": "Awarded",
+  "awards": [
+   {
+    "company": "PROCORE TRADING 10",
+    "amt": "R0,00",
+    "date": "2026-11-19T00:00:00",
+    "etype": "EME"
+   }
+  ]
+ },
+ {
+  "id": 176671,
+  "tender_No": "28/10/2026 AHF",
+  "description": "SUPPLY AND DELIVERY OF ANHYDROUS HYDROGEN FLUORIDE",
+  "organ_of_State": "South African Nuclear Energy Corporation Limited",
+  "province": "North West",
+  "town": "Brits",
+  "category": "Manufacture of chemicals and chemical products",
+  "closing_Date": "2026-10-28T11:00:00",
+  "tenderAmount": "R4\u00a0000\u00a0000,00",
+  "status": "Awarded",
+  "awards": [
+   {
+    "company": "MMAPHO GROUP",
+    "amt": "R4\u00a0000\u00a0000,00",
+    "date": "2026-10-29T00:00:00",
+    "etype": "EME"
+   }
+  ]
+ },
+ {
+  "id": 177129,
+  "tender_No": "4503668521",
+  "description": "The dismantling, removal, transport, temporary storage and reassembly of the Stikland\r\nHV Plant depot equipment",
+  "organ_of_State": "Eskom National Transmission Company of South Africa",
+  "province": "Western Cape",
+  "town": "Bellville",
+  "category": "Services: General",
+  "closing_Date": "2026-11-02T11:00:00",
+  "tenderAmount": "R0,00",
+  "status": "Awarded",
+  "awards": [
+   {
+    "company": "INTER SOUTHERN POWER",
+    "amt": "R0,00",
+    "date": "2026-11-05T00:00:00",
+    "etype": "GEN"
+   }
+  ]
+ },
+ {
+  "id": 177299,
+  "tender_No": "iLABS/DV1/2026/27-62",
+  "description": "Procurement for the assessment and repair of the Vacuum Laboratory roller shutter door located at J Block.",
+  "organ_of_State": "National Research Foundation",
+  "province": "Western Cape",
+  "town": "Somerset West",
+  "category": "Repair and installation of machinery and equipment",
+  "closing_Date": "2026-10-27T11:00:00",
+  "tenderAmount": "R5\u00a0600,00",
+  "status": "Awarded",
+  "awards": [
+   {
+    "company": "NICSANS ROLLER SHUTTER DOORS",
+    "amt": "R5\u00a0600,00",
+    "date": "2026-10-27T00:00:00",
+    "etype": "GEN"
+   }
+  ]
+ },
+ {
+  "id": 179405,
+  "tender_No": "NRF/SAAO/119854",
+  "description": "Annual service, repair and replacement of garden maintenance machines and equipment",
+  "organ_of_State": "National Research Foundation",
+  "province": "Western Cape",
+  "town": "Observatory, Cape Town",
+  "category": "Manufacture of machinery and equipment n.e.c.",
+  "closing_Date": "2026-11-20T15:00:00",
+  "tenderAmount": "R0,00",
+  "status": "Awarded",
+  "awards": [
+   {
+    "company": "B M POWER",
+    "amt": "R0,00",
+    "date": "2026-11-20T00:00:00",
+    "etype": "EME"
+   }
+  ]
+ },
+ {
+  "id": 181073,
+  "tender_No": "DRAK95/26-27",
+  "description": "Replacement of the Burnt Change -Over Switch and Cable",
+  "organ_of_State": "Correctional Services",
+  "province": "Western Cape",
+  "town": "Paarl",
+  "category": "Supplies: General",
+  "closing_Date": "2026-10-27T11:00:00",
+  "tenderAmount": "R175\u00a0594,00",
+  "status": "Awarded",
+  "awards": [
+   {
+    "company": "DE SAUDE ELECTRICAL SOLUTIONS",
+    "amt": "R175\u00a0594,00",
+    "date": "2026-11-02T00:00:00",
+    "etype": "EME"
+   }
+  ]
+ },
+ {
+  "id": 175761,
+  "tender_No": "CCMADIV-26-11",
+  "description": "The deviation was sought to appoint Deloitte Consulting for Job Evaluation Services using the Peromnes\u00ae system for 36 months, on an \u201cas and when required\u201d basis. While alternative providers exist, the Peromnes\u00ae system is proprietary to Deloitte, making Deloitte the single-source provider for its continued use.",
+  "organ_of_State": "Commission for Conciliation Mediation & Arbitration",
+  "province": "National",
+  "town": "Johannesburg",
+  "category": "Administrative and support activities",
+  "closing_Date": "2026-10-26T11:00:00",
+  "tenderAmount": "R974\u00a0738,00",
+  "status": "Awarded",
+  "awards": [
+   {
+    "company": "DELOITTE CONSULTING",
+    "amt": "R974\u00a0738,00",
+    "date": "2026-10-26T00:00:00",
+    "etype": "EME"
+   }
+  ]
+ },
+ {
+  "id": 175451,
+  "tender_No": "Q29/2026/27",
+  "description": "REPLACEMENT OF ASBESTOS ROOF SHEETS AT THE STRUISBAAI SUBSTATION ",
+  "organ_of_State": "Cape Agulhas Municipality",
+  "province": "Western Cape",
+  "town": "Bredasdorp",
+  "category": "Construction",
+  "closing_Date": "2026-11-13T12:00:00",
+  "tenderAmount": "R136\u00a0160,00",
+  "status": "Awarded",
+  "awards": [
+   {
+    "company": "POTTS DEVCO",
+    "amt": "R136\u00a0160,00",
+    "date": "2026-11-23T00:00:00",
+    "etype": "EME"
+   }
+  ]
+ },
+ {
+  "id": 175517,
+  "tender_No": "Bid 942 2026/2027",
+  "description": "SUPPLY, DELIVERY, INSTALLATION, COMMISSIONING, VALIDATION, AND USER TRAINING FOR A CONTINUOUS FLOW ANALYSER (CFA)",
+  "organ_of_State": "Western Cape - Agriculture",
+  "province": "Western Cape",
+  "town": "Stellenbosch",
+  "category": "Supplies: General",
+  "closing_Date": "2026-11-23T11:00:00",
+  "tenderAmount": "R0,00",
+  "status": "Awarded",
+  "awards": [
+   {
+    "company": "AE SOLUTIONS",
+    "amt": "R0,00",
+    "date": "2026-12-01T00:00:00",
+    "etype": "GEN"
+   }
+  ]
+ },
+ {
+  "id": 175524,
+  "tender_No": "REQNHFC010370- 2",
+  "description": "EXTERNAL COMMUNICATIONS AND REPUTATION MANAGEMENT SERVICE PROVIDER",
+  "organ_of_State": "National Housing Finance Corporation Limited",
+  "province": "Gauteng",
+  "town": "Johannesburg",
+  "category": "Services: Professional",
+  "closing_Date": "2026-10-30T11:00:00",
+  "tenderAmount": "R0,00",
+  "status": "Awarded",
+  "awards": [
+   {
+    "company": "SGWILI MEDIA GROUP",
+    "amt": "R0,00",
+    "date": "2026-11-10T00:00:00",
+    "etype": "EME"
+   }
+  ]
+ },
+ {
+  "id": 175718,
+  "tender_No": "Ex Post Facto - MW Deviation 8 (FY 2026-27)",
+  "description": "Emergency deviation from normal procurement processes and the direct appointment of Hyamatla Organics for the manual and mechanical removal Of Water Hyacinth\r\nand Salvinia minima at Hartbeespoort Dam for 51 days ",
+  "organ_of_State": "Magalies Water",
+  "province": "North West",
+  "town": "Rustenburg",
+  "category": "Scientific research and development",
+  "closing_Date": "2026-10-26T11:00:00",
+  "tenderAmount": "R4\u00a0377\u00a0337,00",
+  "status": "Awarded",
+  "awards": [
+   {
+    "company": "HYA-MATLA ORGANICS",
+    "amt": "R4\u00a0377\u00a0337,00",
+    "date": "2026-10-26T00:00:00",
+    "etype": "EME"
+   }
+  ]
+ },
+ {
+  "id": 176016,
+  "tender_No": "Dev 31/2026",
+  "description": "Catering Services in the Union Buildings ",
+  "organ_of_State": "Department of Corporative Governance and Traditional Affairs",
+  "province": "National",
+  "town": "Pretoria",
+  "category": "Food and beverage service activities",
+  "closing_Date": "2026-10-26T11:00:00",
+  "tenderAmount": "R50\u00a0750,00",
+  "status": "Awarded",
+  "awards": [
+   {
+    "company": "BLUE WAVES PROPERTIES 27",
+    "amt": "R50\u00a0750,00",
+    "date": "2026-10-26T00:00:00",
+    "etype": "GEN"
+   }
+  ]
+ },
+ {
+  "id": 177597,
+  "tender_No": "IZIKO-TRAVEL ARRANGEMENT IZIKO COUNCIL",
+  "description": "Travel Arrangement for the Iziko Council October 2026",
+  "organ_of_State": "Iziko Museums of Cape Town",
+  "province": "Western Cape",
+  "town": "Cape Town",
+  "category": "Travel agency, tour operator, reservation service and related activities",
+  "closing_Date": "2026-10-26T09:00:00",
+  "tenderAmount": "R0,00",
+  "status": "Awarded",
+  "awards": [
+   {
+    "company": "THE TRAVEL GROUP",
+    "amt": "R0,00",
+    "date": "2026-10-30T00:00:00",
+    "etype": "EME"
+   }
+  ]
+ },
+ {
+  "id": 177735,
+  "tender_No": "4000016492",
+  "description": "Double-page spread (DPS) interview profile featuring SENTECH Chief Executive Officer in the JSE quarterly publication\r\n",
+  "organ_of_State": "Sentech Limited",
+  "province": "Gauteng",
+  "town": "Honeydew",
+  "category": "Information and communication",
+  "closing_Date": "2026-10-30T11:00:00",
+  "tenderAmount": "R62\u00a0560,00",
+  "status": "Awarded",
+  "awards": [
+   {
+    "company": "HIGHBURY MEDIA",
+    "amt": "R62\u00a0560,00",
+    "date": "2026-11-02T00:00:00",
+    "etype": "EME"
+   }
+  ]
+ },
+ {
+  "id": 177736,
+  "tender_No": "4000016533",
+  "description": "Single source negotiated procedure with IDOLS for the implementation of PAM360 HA",
+  "organ_of_State": "Sentech Limited",
+  "province": "Gauteng",
+  "town": "Honeydew",
+  "category": "Information and communication",
+  "closing_Date": "2026-10-30T11:00:00",
+  "tenderAmount": "R20\u00a0000,00",
+  "status": "Awarded",
+  "awards": [
+   {
+    "company": "IDOL CONSULTING FIRM",
+    "amt": "R20\u00a0000,00",
+    "date": "2026-11-06T00:00:00",
+    "etype": "EME"
+   }
+  ]
+ },
+ {
+  "id": 175208,
+  "tender_No": "E7005NTCSACG",
+  "description": "E7005NTCSACG",
+  "organ_of_State": "Eskom National Transmission Company of South Africa",
+  "province": "Gauteng",
+  "town": "JOHANNESBURG",
+  "category": "Services: General",
+  "closing_Date": "2026-10-23T10:00:00",
+  "tenderAmount": "R238\u00a0000,00",
+  "status": "Awarded",
+  "awards": [
+   {
+    "company": "BHEKANI ABANTU SECURITY AND MAINTENANCE SERVICES",
+    "amt": "R238\u00a0000,00",
+    "date": "2026-09-22T00:00:00",
+    "etype": "EME"
+   }
+  ]
+ },
+ {
+  "id": 176100,
+  "tender_No": "Deviation/09/2026/12",
+  "description": "Conference for Institute of Internal Audit SA",
+  "organ_of_State": "DEPARTMENTOF COMMUNICATIONS AND DIGITAL TECHNOLOGIES",
+  "province": "National",
+  "town": "Pretoria",
+  "category": "Services: Professional",
+  "closing_Date": "2026-10-28T11:00:00",
+  "tenderAmount": "R0,00",
+  "status": "Awarded",
+  "awards": [
+   {
+    "company": "THE INSTITUTE OF INTERNAL AUDITORS-SOUTH AFRICA",
+    "amt": "R0,00",
+    "date": "2026-10-22T00:00:00",
+    "etype": "EME"
+   }
+  ]
+ },
+ {
+  "id": 177585,
+  "tender_No": "SIN-198",
+  "description": "Engineering design, development, integration and commissioning of Optical Sensor Signal Conditioning Units and Calibration Box",
+  "organ_of_State": "Council for Scientific and Industrial Research (CSIR)",
+  "province": "Gauteng",
+  "town": "Gauteng",
+  "category": "Professional, scientific and technical activities",
+  "closing_Date": "2026-10-23T11:00:00",
+  "tenderAmount": "R458\u00a0160,00",
+  "status": "Awarded",
+  "awards": [
+   {
+    "company": "OPTI-NUM SOLUTIONS",
+    "amt": "R458\u00a0160,00",
+    "date": "2026-10-23T00:00:00",
+    "etype": "GEN"
+   }
+  ]
+ },
+ {
+  "id": 177595,
+  "tender_No": "SSP-197",
+  "description": "The supply of spares and consumables used on the CSIR Datawell Waverider Buoys.",
+  "organ_of_State": "Council for Scientific and Industrial Research (CSIR)",
+  "province": "Gauteng",
+  "town": "Gauteng",
+  "category": "Scientific research and development",
+  "closing_Date": "2026-10-23T11:00:00",
+  "tenderAmount": "R1\u00a0119\u00a0682,00",
+  "status": "Awarded",
+  "awards": [
+   {
+    "company": "MAAA0000000",
+    "amt": "R1\u00a0119\u00a0682,00",
+    "date": "2026-10-23T00:00:00",
+    "etype": "GEN"
+   }
+  ]
+ },
+ {
+  "id": 177607,
+  "tender_No": "SSP-208",
+  "description": "ACCROPODE\u2122 I & II model units technical assistance\r\n",
+  "organ_of_State": "Council for Scientific and Industrial Research (CSIR)",
+  "province": "Gauteng",
+  "town": "Western Cape",
+  "category": "Information and communication",
+  "closing_Date": "2026-10-23T11:00:00",
+  "tenderAmount": "R216\u00a0176,00",
+  "status": "Awarded",
+  "awards": [
+   {
+    "company": "MAAA0000000",
+    "amt": "R216\u00a0176,00",
+    "date": "2026-10-23T00:00:00",
+    "etype": "GEN"
+   }
+  ]
+ },
+ {
+  "id": 177866,
+  "tender_No": "S102610REQ00000011",
+  "description": "Appointment of a service provider for the renewal of IoDSA membership, conducting an independent accounting authority and committee performance assessment, and providing king v master class training.",
+  "organ_of_State": "Agricultural Sector Education and Training Authority",
+  "province": "Gauteng",
+  "town": "Pretoria,",
+  "category": "Other service activities",
+  "closing_Date": "2026-10-30T11:00:00",
+  "tenderAmount": "R0,00",
+  "status": "Awarded",
+  "awards": [
+   {
+    "company": "THE INSTITUTE OF DIRECTORS IN SOUTH AFRICA",
+    "amt": "R0,00",
+    "date": "2026-11-11T00:00:00",
+    "etype": "GEN"
+   }
+  ]
+ },
+ {
+  "id": 178794,
+  "tender_No": "iLABS/DV1/2026/27-64",
+  "description": "Procurement of 5 Tile GbE Switch motherboards and 10 Tile GbE Switch PCBs for CERN ATLAS TileCal Phase-II electronics",
+  "organ_of_State": "National Research Foundation",
+  "province": "National",
+  "town": "Western Cape",
+  "category": "Scientific research and development",
+  "closing_Date": "2026-10-26T16:00:00",
+  "tenderAmount": "R0,00",
+  "status": "Awarded",
+  "awards": [
+   {
+    "company": "JEMSTECH COMPONENTS",
+    "amt": "R0,00",
+    "date": "2026-11-16T00:00:00",
+    "etype": "QSE"
+   }
+  ]
+ },
+ {
+  "id": 179417,
+  "tender_No": "RFQ96/26/HCM",
+  "description": "PA Conference ",
+  "organ_of_State": "South African Social Security Agency",
+  "province": "National",
+  "town": "Pretoria",
+  "category": "Other service activities",
+  "closing_Date": "2026-10-23T11:00:00",
+  "tenderAmount": "R0,00",
+  "status": "Awarded",
+  "awards": [
+   {
+    "company": "MOKOAI BUSINESS SOLUTIONS",
+    "amt": "R0,00",
+    "date": "2026-10-23T00:00:00",
+    "etype": "EME"
+   }
+  ]
+ },
+ {
+  "id": 180962,
+  "tender_No": "GXMAT/ZP2055",
+  "description": "SUPPLY AND DELIVERY OF STRAINER:Y STRAINER;DIA 25 X LG 150 MM",
+  "organ_of_State": "ESKOM",
+  "province": "Mpumalanga",
+  "town": "Mpumalanga",
+  "category": "Supplies: General",
+  "closing_Date": "2026-10-29T18:00:00",
+  "tenderAmount": "R0,00",
+  "status": "Awarded",
+  "awards": [
+   {
+    "company": "WAKHULA MPHEMBA",
+    "amt": "R0,00",
+    "date": "2026-11-03T00:00:00",
+    "etype": "EME"
+   }
+  ]
+ },
+ {
+  "id": 180963,
+  "tender_No": "GXMAT/ZP2060",
+  "description": "SUPPLY AND DELIVERY OF RELAY OVRLD:0.7-1.1 A;THERMAL;1NO 1NC",
+  "organ_of_State": "ESKOM",
+  "province": "Mpumalanga",
+  "town": "Mpumalanga",
+  "category": "Supplies: General",
+  "closing_Date": "2026-10-29T18:00:00",
+  "tenderAmount": "R0,00",
+  "status": "Awarded",
+  "awards": [
+   {
+    "company": "PLENTECH SOLUTIONS",
+    "amt": "R0,00",
+    "date": "2026-11-03T00:00:00",
+    "etype": "EME"
+   }
+  ]
+ },
+ {
+  "id": 174985,
+  "tender_No": "DMSA DEV 10-26",
+  "description": "Procurement By Other Means- Motion Picture Licensing Company",
+  "organ_of_State": "Ditsong: Museums of South Africa",
+  "province": "Gauteng",
+  "town": "PRETORIA",
+  "category": "Motion picture, video and television programme production, sound recording and music publishing activities",
+  "closing_Date": "2026-10-22T11:00:00",
+  "tenderAmount": "R4\u00a0604,00",
+  "status": "Awarded",
+  "awards": [
+   {
+    "company": "MOTION PICTURE LICENSING COMPANY SA",
+    "amt": "R0,00",
+    "date": "2026-10-20T00:00:00",
+    "etype": "EME"
+   },
+   {
+    "company": "OLEBELO TRAVEL MANAGEMENT SERVICES",
+    "amt": "R4\u00a0604,00",
+    "date": "2026-10-22T00:00:00",
+    "etype": "EME"
+   }
+  ]
+ },
+ {
+  "id": 175237,
+  "tender_No": "SS10092026",
+  "description": "SOLE SOURCE PROCUREMENT: APPOINTMENT OF TALWIN CONSULTING CC T/A FRANKLINCOVEY SOUTH AFRICA FOR THE DELIVERY OF THE EXECUTIVE MASTERCLASS ON TRUST.",
+  "organ_of_State": "Industrial Development Corporation of South Africa Limited",
+  "province": "National",
+  "town": "Sandton",
+  "category": "Education",
+  "closing_Date": "2026-10-22T11:00:00",
+  "tenderAmount": "R498\u00a0502,00",
+  "status": "Awarded",
+  "awards": [
+   {
+    "company": "TALWIN CONSULTING",
+    "amt": "R498\u00a0502,00",
+    "date": "2026-09-10T00:00:00",
+    "etype": "QSE"
+   }
+  ]
+ },
+ {
+  "id": 177114,
+  "tender_No": "ANTM00525",
+  "description": "Emergency procurement to maintain Chief Executive protection services through the incumbent service provider, Tyeks Security, from 01 November 2026 to 31 January 2027",
+  "organ_of_State": "Amatola Water Board",
+  "province": "Eastern Cape",
+  "town": "East London",
+  "category": "Security and investigation activities",
+  "closing_Date": "2026-10-22T11:00:00",
+  "tenderAmount": "R686\u00a0727,00",
+  "status": "Awarded",
+  "awards": [
+   {
+    "company": "TYEKS SECURITY SERVICES",
+    "amt": "R686\u00a0727,00",
+    "date": "2026-10-22T00:00:00",
+    "etype": "EME"
+   }
+  ]
+ },
+ {
+  "id": 177604,
+  "tender_No": "SSP-204",
+  "description": "Promega assay reagents: Bright-Glo Luciferase Assay System, Bright-Glo Buffer x3 and Nano-Glo Dual-Luciferase Reporter Assay System\r\n\t\r\n",
+  "organ_of_State": "Council for Scientific and Industrial Research (CSIR)",
+  "province": "Gauteng",
+  "town": "Pretoria",
+  "category": "Scientific research and development",
+  "closing_Date": "2026-10-22T11:00:00",
+  "tenderAmount": "R78\u00a0718,00",
+  "status": "Awarded",
+  "awards": [
+   {
+    "company": "ANATECH INSTRUMENTS",
+    "amt": "R78\u00a0718,00",
+    "date": "2026-10-22T00:00:00",
+    "etype": "GEN"
+   }
+  ]
+ },
+ {
+  "id": 178265,
+  "tender_No": "SIN-197",
+  "description": "The provision of transition support services for the migration from Lengau to the Ihlosi HPC environment - Lengau Support and Transition 2026/2027\r\n",
+  "organ_of_State": "Council for Scientific and Industrial Research (CSIR)",
+  "province": "Gauteng",
+  "town": "Gauteng",
+  "category": "Services: Professional",
+  "closing_Date": "2026-10-22T11:00:00",
+  "tenderAmount": "R3\u00a0749\u00a0999,00",
+  "status": "Awarded",
+  "awards": [
+   {
+    "company": "ECLIPSE HOLDINGS",
+    "amt": "R3\u00a0749\u00a0999,00",
+    "date": "2026-10-22T00:00:00",
+    "etype": "GEN"
+   }
+  ]
+ },
+ {
+  "id": 178632,
+  "tender_No": "BIO012404000012",
+  "description": "LRF as a single service provider for NFI, MQ and genotyping tests as part of the BGP2",
+  "organ_of_State": "Agricultural Research Council",
+  "province": "Gauteng",
+  "town": "Pretoria",
+  "category": "Scientific research and development",
+  "closing_Date": "2026-11-09T11:00:00",
+  "tenderAmount": "R2\u00a0363\u00a0443,00",
+  "status": "Awarded",
+  "awards": [
+   {
+    "company": "LIVE STOCK REGISTERING FEDERATION",
+    "amt": "R2\u00a0363\u00a0443,00",
+    "date": "2026-11-09T00:00:00",
+    "etype": "EME"
+   }
+  ]
+ },
+ {
+  "id": 180015,
+  "tender_No": "RFQ130/26/HCM",
+  "description": "ACL Training Services ",
+  "organ_of_State": "South African Social Security Agency",
+  "province": "National",
+  "town": "Pretoria",
+  "category": "Other service activities",
+  "closing_Date": "2026-11-02T11:00:00",
+  "tenderAmount": "R0,00",
+  "status": "Awarded",
+  "awards": [
+   {
+    "company": "SURTECH SOLUTIONS RSA",
+    "amt": "R0,00",
+    "date": "2026-11-03T00:00:00",
+    "etype": "EME"
+   }
+  ]
+ },
+ {
+  "id": 180230,
+  "tender_No": "PPSA/2026/DIV004",
+  "description": "REQUEST FOR APPOINTMENT OF SERVICE PROVIDER TO RENEW CASEWARE LICENCES FOR THE 2026/27 FINANCIAL YEAR",
+  "organ_of_State": "Public Protector South Africa",
+  "province": "National",
+  "town": "Pretoria",
+  "category": "Computer programming, consultancy and related activities",
+  "closing_Date": "2026-11-27T11:00:00",
+  "tenderAmount": "R135\u00a0723,00",
+  "status": "Awarded",
+  "awards": [
+   {
+    "company": "ADAPT IT",
+    "amt": "R135\u00a0723,00",
+    "date": "2026-11-24T00:00:00",
+    "etype": "EME"
+   }
+  ]
+ },
+ {
+  "id": 180416,
+  "tender_No": "PO49759",
+  "description": "ID56/2319: Passtransfer; ID56/2320: Drehschieber; ID56/2321: Cylinder; ID56/2322: Fitting 90/0019: Transport cost",
+  "organ_of_State": "Government Printing Works",
+  "province": "Gauteng",
+  "town": "PRETORIA",
+  "category": "Manufacturing",
+  "closing_Date": "2026-11-27T16:00:00",
+  "tenderAmount": "R0,00",
+  "status": "Awarded",
+  "awards": [
+   {
+    "company": "MUEHLBAUER",
+    "amt": "R0,00",
+    "date": "2026-11-11T00:00:00",
+    "etype": "EME"
+   }
+  ]
+ },
+ {
+  "id": 174780,
+  "tender_No": "ZNQP 04/08/2026",
+  "description": "Request to appoint a suitable service provider to supply and install 3 UPS system for eThekwini Region 2nd floor server room, eThekwini District and MEC\u2019s office and installation of existing UPS at the Main Server room. Department of Public Works and Infrastructure, eThekwini Region, 455A King Cetshwayo Highway 4001.",
+  "organ_of_State": "Kwazulu Natal - Public Works (Head Office)",
+  "province": "KwaZulu-Natal",
+  "town": "Durban",
+  "category": "Supplies: Computer Equipment",
+  "closing_Date": "2026-10-27T11:00:00",
+  "tenderAmount": "R0,00",
+  "status": "Awarded",
+  "awards": [
+   {
+    "company": "L N FORCE",
+    "amt": "R0,00",
+    "date": "2026-11-11T00:00:00",
+    "etype": "EME"
+   }
+  ]
+ },
+ {
+  "id": 175039,
+  "tender_No": "2026/013",
+  "description": "PERFORM A COMPLETE REFURBISHMENT ON 2 X 680KW FLYGHT PUMP FROM MHLATHUZE WEIR TRANSFER SCHEME",
+  "organ_of_State": "uMngeni-uThukela Water",
+  "province": "KwaZulu-Natal",
+  "town": "Richards Bay",
+  "category": "Repair and installation of machinery and equipment",
+  "closing_Date": "2026-10-21T11:00:00",
+  "tenderAmount": "R2\u00a0914\u00a0931,00",
+  "status": "Awarded",
+  "awards": [
+   {
+    "company": "XYLEM WATER SOLUTIONS SOUTH AFRICA",
+    "amt": "R2\u00a0914\u00a0931,00",
+    "date": "2026-10-07T00:00:00",
+    "etype": "EME"
+   }
+  ]
+ },
+ {
+  "id": 175663,
+  "tender_No": "AHZN00719",
+  "description": "TRANSDUCERS FOR OPERATIONS",
+  "organ_of_State": "Amatola Water Board",
+  "province": "Eastern Cape",
+  "town": "EAST LONDON",
+  "category": "Administrative and support activities",
+  "closing_Date": "2026-10-26T11:00:00",
+  "tenderAmount": "R10\u00a0000,00",
+  "status": "Awarded",
+  "awards": [
+   {
+    "company": "M.H. COMMUNICATIONS",
+    "amt": "R10\u00a0000,00",
+    "date": "2026-10-20T00:00:00",
+    "etype": "EME"
+   }
+  ]
+ },
+ {
+  "id": 175668,
+  "tender_No": "AHZN00718",
+  "description": "TRANSDUCERS FOR OPERATIONS",
+  "organ_of_State": "Amatola Water Board",
+  "province": "Eastern Cape",
+  "town": "EAST LONDON",
+  "category": "Administrative and support activities",
+  "closing_Date": "2026-10-26T11:00:00",
+  "tenderAmount": "R10\u00a0000,00",
+  "status": "Awarded",
+  "awards": [
+   {
+    "company": "M.H. COMMUNICATIONS",
+    "amt": "R10\u00a0000,00",
+    "date": "2026-10-26T00:00:00",
+    "etype": "EME"
+   }
+  ]
+ },
+ {
+  "id": 177591,
+  "tender_No": "SSP-186",
+  "description": "\"Annual Subscription fee for Simcenter STAR-CCM+ Power Session Plus software license",
+  "organ_of_State": "Council for Scientific and Industrial Research (CSIR)",
+  "province": "Gauteng",
+  "town": "Gauteng",
+  "category": "Information and communication",
+  "closing_Date": "2026-10-21T11:00:00",
+  "tenderAmount": "R1\u00a0780\u00a0200,00",
+  "status": "Awarded",
+  "awards": [
+   {
+    "company": "AEROTHERM COMPUTATIONAL DYNAMICS",
+    "amt": "R1\u00a0780\u00a0200,00",
+    "date": "2026-10-21T00:00:00",
+    "etype": "GEN"
+   }
+  ]
+ },
+ {
+  "id": 178861,
+  "tender_No": "POU000090T",
+  "description": "PROCUREMENT OF TONERS & DRUMS FOR STATE ATTORNEY",
+  "organ_of_State": "Justice & Constitutional Development",
+  "province": "Northern Cape",
+  "town": "KIMBERLEY",
+  "category": "Supplies: Computer Equipment",
+  "closing_Date": "2026-10-23T11:00:00",
+  "tenderAmount": "R133\u00a0027,00",
+  "status": "Awarded",
+  "awards": [
+   {
+    "company": "IBHUBESI INFORMATION TECHNOLOGIES",
+    "amt": "R133\u00a0027,00",
+    "date": "2026-11-19T00:00:00",
+    "etype": "QSE"
+   }
+  ]
+ },
+ {
+  "id": 180767,
+  "tender_No": "4500377297",
+  "description": "TESTING AND COMMISIONING OF ALTERNATOR",
+  "organ_of_State": "PetroSA",
+  "province": "Western Cape",
+  "town": "Mossel Bay",
+  "category": "Services: General",
+  "closing_Date": "2026-10-30T11:00:00",
+  "tenderAmount": "R0,00",
+  "status": "Awarded",
+  "awards": [
+   {
+    "company": "JARVIS ELECTROWINDING MOSSEL BAY",
+    "amt": "R0,00",
+    "date": "2026-11-20T00:00:00",
+    "etype": "EME"
+   }
+  ]
+ },
+ {
+  "id": 174634,
+  "tender_No": "ECR/RAIL/RS/01/10/2026",
+  "description": "REQUEST FOR SUPPLY AND DELIVERY OF OIL, ELECTRICAL CLEANER, CRATER IN EAST LONDON ON A ONCE OFF BASIS AT PRASA IN THE EASTERN CAPE REGION.",
+  "organ_of_State": "Passenger Rail Agency of South Africa",
+  "province": "Eastern Cape",
+  "town": "East London",
+  "category": "Administrative and support activities",
+  "closing_Date": "2026-10-28T12:00:00",
+  "tenderAmount": "R0,00",
+  "status": "Awarded",
+  "awards": [
+   {
+    "company": "MTT COMMODITIES",
+    "amt": "R0,00",
+    "date": "2026-12-02T00:00:00",
+    "etype": "EME"
+   }
+  ]
+ },
+ {
+  "id": 174694,
+  "tender_No": "SGR/ELECT-MAT-AS-AND-WHEN-SUP-AND-DELIV/10/2026",
+  "description": "[(RE-ADVERT) APPOINTMENT OF CONTRACTOR FOR AS AND WHEN SUPPLY AND DELIVERY OF ELECTRICAL MATERIAL IN SOUTH GAUTENG REGION FOR A PERIOD OF 36 MONTHS.]",
+  "organ_of_State": "Passenger Rail Agency of South Africa",
+  "province": "Gauteng",
+  "town": "Johannesburg",
+  "category": "Supplies: Electrical Equipment",
+  "closing_Date": "2026-10-28T12:00:00",
+  "tenderAmount": "R5\u00a0000\u00a0000,00",
+  "status": "Awarded",
+  "awards": [
+   {
+    "company": "NEXGENERATION GROUP",
+    "amt": "R5\u00a0000\u00a0000,00",
+    "date": "2026-11-27T00:00:00",
+    "etype": "EME"
+   }
+  ]
+ },
+ {
+  "id": 175044,
+  "tender_No": "Deviation/09/2026/10",
+  "description": "To host Indaba for Cybersecurity Hub",
+  "organ_of_State": "DEPARTMENTOF COMMUNICATIONS AND DIGITAL TECHNOLOGIES",
+  "province": "National",
+  "town": "Pretoria",
+  "category": "Services: Professional",
+  "closing_Date": "2026-10-21T11:00:00",
+  "tenderAmount": "R0,00",
+  "status": "Awarded",
+  "awards": [
+   {
+    "company": "cyberm8",
+    "amt": "R0,00",
+    "date": "2026-10-19T00:00:00",
+    "etype": "GEN"
+   }
+  ]
+ },
+ {
+  "id": 175053,
+  "tender_No": "Deviation/09/2026/11",
+  "description": "Training",
+  "organ_of_State": "DEPARTMENTOF COMMUNICATIONS AND DIGITAL TECHNOLOGIES",
+  "province": "National",
+  "town": "Pretoria",
+  "category": "Employment activities",
+  "closing_Date": "2026-10-21T11:00:00",
+  "tenderAmount": "R10\u00a0000,00",
+  "status": "Awarded",
+  "awards": [
+   {
+    "company": "Public Service and Administration - National School of Government",
+    "amt": "R10\u00a0000,00",
+    "date": "2026-10-19T00:00:00",
+    "etype": "GEN"
+   }
+  ]
+ },
+ {
+  "id": 175760,
+  "tender_No": "CCMADIV-26-14",
+  "description": "The deviation is was sought for the procurement of third-party motor vehicle repair services from a Toyota approved entity following an accident involving a CCMA vehicle. The repair cost is below the applicable insurance excess. A single-source approach is proposed because the repairs require a physical inspection of the vehicle, which is located in Johannesburg, to determine the extent of the damage and the appropriate repair methodology. Obtaining comparable quotations from multiple repairers would present logistical challenges and could result in additional vehicle movement, transport costs, administrative effort and delays, which may be disproportionate to the value of the repairs.\r\n",
+  "organ_of_State": "Commission for Conciliation Mediation & Arbitration",
+  "province": "National",
+  "town": "Johannesburg",
+  "category": "Administrative and support activities",
+  "closing_Date": "2026-10-22T11:00:00",
+  "tenderAmount": "R10\u00a0000,00",
+  "status": "Awarded",
+  "awards": [
+   {
+    "company": "MAAA1767797",
+    "amt": "R10\u00a0000,00",
+    "date": "2026-10-22T00:00:00",
+    "etype": "EME"
+   }
+  ]
+ },
+ {
+  "id": 177342,
+  "tender_No": "EWSETA/D022/2026-27",
+  "description": "Sponsorship Package for the AEE Africa Energy Conference 2026",
+  "organ_of_State": "Energy and Water Sector Education and Training Authority",
+  "province": "Gauteng",
+  "town": "Parktown",
+  "category": "Services: General",
+  "closing_Date": "2026-10-26T16:30:00",
+  "tenderAmount": "R115\u00a0000,00",
+  "status": "Awarded",
+  "awards": [
+   {
+    "company": "SOUTHERN AFRICAN ENERGY EFFICIENCY CONFEDERATION SAEEC",
+    "amt": "R115\u00a0000,00",
+    "date": "2026-10-29T00:00:00",
+    "etype": "EME"
+   }
+  ]
+ },
+ {
+  "id": 177654,
+  "tender_No": "LP/10/08",
+  "description": "OFFICE ACCOMMODATION EXTENSION FOR MABATLANE LOCAL OFFICE",
+  "organ_of_State": "South African Social Security Agency",
+  "province": "Limpopo",
+  "town": "MODIMOLLE",
+  "category": "Accommodation",
+  "closing_Date": "2026-10-23T11:00:00",
+  "tenderAmount": "R0,00",
+  "status": "Awarded",
+  "awards": [
+   {
+    "company": "Modimolle-Mookgophong - LP Local Municipality",
+    "amt": "R0,00",
+    "date": "2026-10-23T00:00:00",
+    "etype": "EME"
+   }
+  ]
+ },
+ {
+  "id": 177788,
+  "tender_No": "SENT/DEV/046/2026-27 ",
+  "description": "Appointment of African Union Communications (AUCOM) for maintenance and support of the Harmonic equipment for DR, Lab, DTT and DTH Head-End Service Level Agreement for 3 years",
+  "organ_of_State": "Sentech Limited",
+  "province": "Gauteng",
+  "town": "Honeydew",
+  "category": "Information and communication",
+  "closing_Date": "2026-10-23T11:00:00",
+  "tenderAmount": "R3\u00a0979\u00a0066,00",
+  "status": "Awarded",
+  "awards": [
+   {
+    "company": "AFRICAN UNION COMMUNICATIONS SA",
+    "amt": "R3\u00a0979\u00a0066,00",
+    "date": "2026-10-28T00:00:00",
+    "etype": "EME"
+   }
+  ]
+ },
+ {
+  "id": 180410,
+  "tender_No": "PO49679",
+  "description": "Professional services: Printing SA",
+  "organ_of_State": "Government Printing Works",
+  "province": "Gauteng",
+  "town": "Pretoria",
+  "category": "Printing and reproduction of recorded media",
+  "closing_Date": "2026-10-19T16:00:00",
+  "tenderAmount": "R155\u00a0000,00",
+  "status": "Awarded",
+  "awards": [
+   {
+    "company": "PRINTING INDUSTRIES FEDERATION OF SOUTH AFRICA",
+    "amt": "R155\u00a0000,00",
+    "date": "2026-10-22T00:00:00",
+    "etype": "EME"
+   }
+  ]
+ },
+ {
+  "id": 174361,
+  "tender_No": "SCMU 03 - 2026 2027 RE-ADVERTISED",
+  "description": "APPOINTMENT OF A SERVICE PROVIDER TO RENDER ARCHIVING, STORAGE AND SECURE DISPOSAL SERVICES FOR THE EASTERN CAPE RURAL DEVELOPMENT AGENCY (ECRDA)",
+  "organ_of_State": "Eastern Cape Rural Development Agency",
+  "province": "Eastern Cape",
+  "town": "East London ",
+  "category": "Office administrative, office support and other business support activities",
+  "closing_Date": "2026-10-30T11:00:00",
+  "tenderAmount": "R0,00",
+  "status": "Awarded",
+  "awards": [
+   {
+    "company": "VINCEMUS INVESTMENTS",
+    "amt": "R0,00",
+    "date": "2024-09-10T00:00:00",
+    "etype": "EME"
+   }
+  ]
+ },
+ {
+  "id": 176491,
+  "tender_No": "D2026-27-15",
+  "description": "University of Kwa-Zulu Natal Postgraduate Research and Symposium (PRIS)",
+  "organ_of_State": "South African National Accreditation System",
+  "province": "Gauteng",
+  "town": "PRETORIA",
+  "category": "Services: Professional",
+  "closing_Date": "2026-10-28T11:00:00",
+  "tenderAmount": "R10\u00a0000,00",
+  "status": "Awarded",
+  "awards": [
+   {
+    "company": "University of Kwa-Zulu Natal",
+    "amt": "R10\u00a0000,00",
+    "date": "2026-10-28T00:00:00",
+    "etype": "EME"
+   }
+  ]
+ },
+ {
+  "id": 177738,
+  "tender_No": "DXMOU10763258",
+  "description": "The supply of concentric cable on a once-off order",
+  "organ_of_State": "ESKOM",
+  "province": "Mpumalanga",
+  "town": "Witbank",
+  "category": "Supplies: General",
+  "closing_Date": "2026-10-23T18:00:00",
+  "tenderAmount": "R0,00",
+  "status": "Awarded",
+  "awards": [
+   {
+    "company": "ABERDARE CABLES",
+    "amt": "R0,00",
+    "date": "2026-11-03T00:00:00",
+    "etype": "GEN"
+   }
+  ]
+ },
+ {
+  "id": 178549,
+  "tender_No": "POU00008XR",
+  "description": "OFFICE FURNITURE AND KITCHEN APPLIANCES FOR MC KIMBERLEY",
+  "organ_of_State": "Justice & Constitutional Development",
+  "province": "Northern Cape",
+  "town": "KIMBERLEY",
+  "category": "Manufacture of furniture",
+  "closing_Date": "2026-10-21T11:00:00",
+  "tenderAmount": "R145\u00a0482,00",
+  "status": "Awarded",
+  "awards": [
+   {
+    "company": "PARSONS HOME APPLIANCES",
+    "amt": "R145\u00a0482,00",
+    "date": "2026-11-17T00:00:00",
+    "etype": "QSE"
+   }
+  ]
+ },
+ {
+  "id": 180000,
+  "tender_No": "NLSA 01/BOARD",
+  "description": "CONTINUATION OF LEGAL SERVICES",
+  "organ_of_State": "National Library of South Africa",
+  "province": "National",
+  "town": "Pretoria, Gauteng",
+  "category": "Legal and accounting activities",
+  "closing_Date": "2026-10-30T11:00:00",
+  "tenderAmount": "R499\u00a0999,00",
+  "status": "Awarded",
+  "awards": [
+   {
+    "company": "LEBEA INVESTMENTS",
+    "amt": "R499\u00a0999,00",
+    "date": "2026-10-30T00:00:00",
+    "etype": "EME"
+   }
+  ]
+ },
+ {
+  "id": 180415,
+  "tender_No": "PO49760",
+  "description": "63/909: print carbon ribbon; 63/606: IR-270BK printing ink; 90/0019: Transport",
+  "organ_of_State": "Government Printing Works",
+  "province": "Gauteng",
+  "town": "PRETORIA",
+  "category": "Other service activities",
+  "closing_Date": "2026-10-23T16:00:00",
+  "tenderAmount": "R0,00",
+  "status": "Awarded",
+  "awards": [
+   {
+    "company": "MUEHLBAUER",
+    "amt": "R0,00",
+    "date": "2026-11-03T00:00:00",
+    "etype": "EME"
+   }
+  ]
+ }
+]
