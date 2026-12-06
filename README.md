@@ -195,7 +195,7 @@ GitHub Actions runs the unit tests on every push.
 - **Commits:** it commits only when the published layers change, adds a row to `data/update_log.csv` and sets the "Data updated" date shown on the map.
 - **Failures:** if a source fails or returns nothing, the run fails and the layers stay as they were. GitHub e-mails the failure to whoever last changed the schedule in the workflow file.
 - **Manual run:** Actions → Refresh procurement data → Run workflow, and pick the job. `backfill` rebuilds `tools/procurement/src/st2.json` from a full sweep.
-- **Actions minutes:** while the repository is private, the runs use the account's Actions minutes. The first run on GitHub (6 Dec 2026) took 76 s per 100-row page from eTenders. At that rate the daily job takes about 10 minutes and the weekly sweep about 96, so the jobs use about 720 minutes a month (30,4 × 10 + 4,35 × 96), against 2 000 free minutes on GitHub Free; check your plan. Public repositories use no minutes.
+- **Actions minutes:** while the repository is private, the runs use the account's Actions minutes. On GitHub a 100-row page from eTenders took 9–47 s (16 s on average over 8 pages) on 6 Dec 2026. At that rate the daily job (28 pages) takes about 9 minutes with set-up and the weekly sweep (75 pages) about 22, so the jobs use about 370 minutes a month (30,4 × 9 + 4,35 × 22), against 2 000 free minutes on GitHub Free; check your plan. Public repositories use no minutes.
 
 ## Licence
 

@@ -25,16 +25,18 @@ All sources are public.
 
 | Job | When | What it does |
 |---|---|---|
-| daily | 02:00 every day | Fetches awarded construction tenders published in the last 365 days (about 7 pages), merges them into `st2.json`, geocodes new towns and rebuilds. |
+| daily | 02:00 every day | Fetches awarded construction tenders published in the last 900 days (about 28 pages of 100), merges them into `st2.json`, geocodes new towns and rebuilds. |
 | weekly | 03:30 on Mondays | Downloads the Restricted Suppliers report and compares it with `restricted.json`, ignoring row numbers. Also sweeps every awarded construction tender, so late awards on older tenders are caught. Rebuilds. |
 
-**Why the daily job does not catch every award**
-- Awards are slow. Of the construction award lines since Jan 2024, half came 177 days or more after the tender closed, and 80 % within 359 days.
+**Why the daily job reads 900 days back**
+- Awards are slow. Of the construction award lines since Jan 2024, half came 177 days or more after the tender closed, and 99 % within 718 days.
 - eTenders lists awarded tenders by publication date and ignores requests to sort by award date. A new award on an old tender can therefore be anywhere in the list.
-- So the daily job catches about 80 % of new awards the next morning. The rest appear after the Monday sweep, at most 7 days late.
-- The full sweep is slow from GitHub: on 6 Dec 2026 a 100-row page took 45–110 s there, against 9–25 s from the environment it was built in, almost all of it waiting for the server. 75 pages take about 1,5 hours, so the job limit is 180 minutes.
-| quarterly | 04:15 on 7 Jan, Apr, Jul and Oct | Refreshes the three Municipal Money cubes and rebuilds if any changed. |
-| backfill | by hand only | A full eTenders sweep. Use it to recreate `st2.json`. |
+- So the daily job reads 900 days back and catches about 99 % of new awards the next morning. The Monday sweep catches the rest, at most 7 days late.
+
+**Connections from GitHub**
+- From GitHub's runners most new connections to eTenders time out after about 2,5 minutes (6 Dec 2026). A fetcher that opens a connection per page spent 36 minutes on 28 pages.
+- `update.py` therefore keeps one connection open per host, connects with a 30 s limit and retries after 5–60 s.
+- With that, a 100-row page took 9–47 s on GitHub, and a daily run with 8 pages took 2 min 40 s in all.
 
 **Merging**
 - A fresh eTenders record replaces the stored record with the same eTenders id.
