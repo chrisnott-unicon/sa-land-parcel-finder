@@ -25,8 +25,14 @@ All sources are public.
 
 | Job | When | What it does |
 |---|---|---|
-| daily | 02:00 every day | Fetches awarded construction tenders published in the last 900 days, merges them into `st2.json`, geocodes new towns and rebuilds. Awards are slow: half of the award lines since Dec 2023 came 177 days or more after the tender closed, and 99,5 % within 897 days. |
+| daily | 02:00 every day | Fetches awarded construction tenders published in the last 365 days (about 7 pages), merges them into `st2.json`, geocodes new towns and rebuilds. |
 | weekly | 03:30 on Mondays | Downloads the Restricted Suppliers report and compares it with `restricted.json`, ignoring row numbers. Also sweeps every awarded construction tender, so late awards on older tenders are caught. Rebuilds. |
+
+**Why the daily job does not catch every award**
+- Awards are slow. Of the construction award lines since Jan 2024, half came 177 days or more after the tender closed, and 80 % within 359 days.
+- eTenders lists awarded tenders by publication date and ignores requests to sort by award date. A new award on an old tender can therefore be anywhere in the list.
+- So the daily job catches about 80 % of new awards the next morning. The rest appear after the Monday sweep, at most 7 days late.
+- The full sweep is slow from GitHub: on 6 Dec 2026 a 100-row page took 45–110 s there, against 9–25 s from the environment it was built in, almost all of it waiting for the server. 75 pages take about 1,5 hours, so the job limit is 180 minutes.
 | quarterly | 04:15 on 7 Jan, Apr, Jul and Oct | Refreshes the three Municipal Money cubes and rebuilds if any changed. |
 | backfill | by hand only | A full eTenders sweep. Use it to recreate `st2.json`. |
 

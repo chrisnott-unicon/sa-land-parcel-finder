@@ -27,7 +27,7 @@ concurrency:
 jobs:
   refresh:
     runs-on: ubuntu-latest
-    timeout-minutes: 90
+    timeout-minutes: 180           # the weekly full sweep takes about 1.5 hours on GitHub's runners
     steps:
       - uses: actions/checkout@v4
 

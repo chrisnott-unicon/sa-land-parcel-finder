@@ -35,9 +35,10 @@ ETENDERS_PAGE = 'https://www.etenders.gov.za/Home/opportunities?id=2'
 ETENDERS_API = 'https://www.etenders.gov.za/Home/TenderFilter/'
 PAGE = 100                            # 500 works but takes about 45 s a page
 # Daily runs stop at tenders published this long ago. Awards are slow: of construction award lines
-# since Dec 2023, half came 177 days or more after closing and 99.5 % within 897 days (6 Dec 2026).
-# The weekly full sweep picks up the rest.
-LOOKBACK_DAYS = 900
+# since Jan 2024, half came 177 days or more after closing and 80 % within 359 days (6 Dec 2026).
+# The weekly full sweep picks up the rest. eTenders serves a 100-row page to GitHub's runners in
+# 45-110 s, so a full sweep (75 pages) takes about 1.5 hours there.
+LOOKBACK_DAYS = 365
 PAUSE = 1.0
 # Used only if the category list cannot be read from the eTenders page.
 KNOWN_CATEGORIES = {13: 'Civil engineering', 27: 'Construction', 39: 'Construction of buildings',
@@ -100,6 +101,7 @@ def get(url, params=None, timeout=180, tries=4, accept='application/json'):
         except (urllib.error.URLError, TimeoutError, ConnectionError, OSError) as e:
             last = e
         if i < tries - 1:
+            print(f'retry {i + 1} in {10 * 3 ** i} s: {url[:100]}: {last}', flush=True)
             time.sleep(10 * 3 ** i)
     raise SourceError(f'{url[:160]}: {last}')
 
