@@ -77,7 +77,7 @@ It is a static site with no server, no database, no sign-in and no tracking. It 
   - The project list can be searched and filtered by type of work. Points (CSV, GeoJSON) and all 309 projects with their status (CSV) can be downloaded.
 
 **KwaZulu-Natal reference layers (Layers tab)**
-- 39 799 features in 35 layers under 10 themes, from the KZN GIS set compiled on 6 Dec 2026:
+- 39 798 features in 35 layers under 10 themes, from the KZN GIS set compiled on 6 Dec 2026:
   - boundaries: province, districts, local municipalities, 2026 wards, magisterial districts
   - provincial roads by class (N, P, D, L, G), railways, ports, airfields, aerodromes, taxi ranks, DoT facilities, bridges
   - dams, estuaries, formal and informal protected areas
@@ -97,7 +97,15 @@ It is a static site with no server, no database, no sign-in and no tracking. It 
   - Eskom transmission (220–765 kV) and sub-transmission (44–132 kV) lines by voltage, transmission substations, GCCA 2022 grid capacity, power stations, renewable energy EIA applications
   - schools (DBE masterlist Q2 2025); public health facilities, police stations, post offices, SASSA pay points; mines
 - **SADC region** (16 member states): 40 734 features in 14 layers: member states, provinces and towns; main roads; railways, stations, airports and ports; power stations, large dams and Eskom transmission lines for all of South Africa; mines; public health facilities.
-- Large layers are split by province or country (`data/sa/<layer>/<province>.json`, `data/sadc/<layer>/<iso3>.json`) and load only for the area in view, and more as the map moves. Wards, tertiary roads and the 1:50 000 dams wait for zoom 9.
+- Point layers are split by province or country (`data/sa/<layer>/<province>.json`, `data/sadc/<layer>/<iso3>.json`) and load for the area in view. Wards, tertiary roads and the 1:50 000 dams wait for zoom 9.
+- Line and area layers in all three sets are tiled by `tools/tiles/tile.py` into three levels, and only the files for the area in view load:
+  - **a**, below zoom 9: one file per province or country, simplified to about 200 m, features of a style merged, only the style attribute kept;
+  - **b**, zoom 9 to 11: a grid of 1° to 8° cells, simplified to about 30 m, merged the same way;
+  - **c**, from zoom 12: a grid of 0,25° to 8° cells at full detail with all attributes. The property card reads these cells.
+  - Each layer's grid is the coarsest whose files stay under 100 kB for 95 % and 300 kB at most, or the finest where none does; the largest file is 311 kB (KZN railways, full detail). Features are clipped at cell edges, and area outlines skip the cut edges so no seams show.
+  - Coordinates are stored as integers: the first point, then the differences.
+  - The app keeps up to 24 files per layer that have left the view, so panning back draws them at once, cancels downloads that have scrolled out of view, and keeps the old level on screen until the new one has loaded.
+  - File addresses carry the set's version (`?v=` and a hash of the set), so the service worker keeps each file in a separate cache (up to 1 500 files, the oldest dropped first) and serves it without a network request until the set is rebuilt.
 - They work as the KZN layers do: lettered points with popups, lines and areas that take no clicks, and the property card listing what is at the spot, in its own section per set. Values every feature of a layer shares (a note, a data date, a citation) are kept once in the catalogue and shown in each popup.
 
 **My map (professional tools)**
@@ -164,8 +172,8 @@ The browser calls the CSG ArcGIS REST service directly. The service allows cross
 | Elevations (on request only) | Open-Meteo Elevation API, `https://api.open-meteo.com/v1/elevation`, serving Copernicus DEM GLO-90; up to 100 points a request |
 | Basemaps | OpenStreetMap, Esri World Imagery, OpenTopoMap |
 | Project sites (Tenders tab) | `data/tender_sites/`, built by `tools/tender_sites/build.py` from a bundle of coordinates read from the tender documents. Not refreshed automatically. |
-| Other provinces and SADC layers (Layers tab) | `data/sa/` and `data/sadc/`, built by `tools/sa/build.py` from the 64 province theme KMZ files and the 9 SADC files of the national GIS set compiled on 6 Dec 2026 (sources listed under risks, item 9). Not refreshed automatically. |
-| KwaZulu-Natal layers (Layers tab) | `data/kzn/`, built by `tools/kzn/build.py` from the 10 theme KMZ files of the KZN GIS set (sources: KZN provincial GIS `https://gis.kznpidh.gov.za/hosting/rest/services`, Municipal Demarcation Board, OpenStreetMap railways, OurAirports). Not refreshed automatically. |
+| Other provinces and SADC layers (Layers tab) | `data/sa/` and `data/sadc/`, built by `tools/sa/build.py` (which then runs the tiler, `tools/tiles/tile.py`) from the 64 province theme KMZ files and the 9 SADC files of the national GIS set compiled on 6 Dec 2026 (sources listed under risks, item 9). Not refreshed automatically. |
+| KwaZulu-Natal layers (Layers tab) | `data/kzn/`, built by `tools/kzn/build.py` (which then runs the tiler) from the 10 theme KMZ files of the KZN GIS set (sources: KZN provincial GIS `https://gis.kznpidh.gov.za/hosting/rest/services`, Municipal Demarcation Board, OpenStreetMap railways, OurAirports). Not refreshed automatically. |
 | Procurement (Tenders tab) | `data/procurement/`, built from eTenders, the National Treasury Restricted Suppliers report and Municipal Money. Boundaries come from MDB via geoBoundaries (CC BY 3.0 IGO); towns from GeoNames (CC BY 4.0) and Nominatim (ODbL). See `tools/procurement/README.md`. |
 
 **Calculations**
@@ -215,11 +223,11 @@ The browser calls the CSG ArcGIS REST service directly. The service allows cross
    - **Licence:** the KZN provincial GIS services and the MDB state no licence. South African copyright law allows fair dealing (Copyright Act 98 of 1978, s 12), not a general fair use, so a department could still ask for a layer to come down. The railway file is derived from OpenStreetMap, so ODbL attribution and share-alike apply to it. OurAirports is public domain.
    - **Personal information:** the set had already dropped ECD contact people and land reform beneficiary names. The build removes a further 3 449 mobile numbers and e-mail addresses and stops if one is left; the unit tests check the published files again. Still published:
      - **ECD centres (7 969):** many run from a home, so a point can mark a private house. This is a POPIA question, separate from copyright.
-     - **Land reform parcels (2 456):** each carries its SG key, so a deeds search names the owner, often the beneficiary.
+     - **Land reform parcels (2 455):** each carries its SG key, so a deeds search names the owner, often the beneficiary.
      - School and office landlines.
    - **Currency:** dates differ by layer: roads 2022, bridges 2020, schools Q3 2023, ECD 2021/22, land reform to Oct 2022, MIG register c. 2017–2023 (status and costs as captured then). Road class G is a DoT code whose meaning is not published; streets without a class are not in the road layer.
-   - **Cleaning:** 3 of the 39 802 source features lie more than 50 km outside the province and are dropped (a "Tom Tom Head Office" bridge record near Centurion, a "Vaal River Stone Bridge" 58 km out, and an Msunduzi sanitation project plotted in Johannesburg). Records at Matatiele and Cedarville, outside KZN since 2006, are 15–34 km out and stay. 1 397 MIG descriptions are cut at 700 characters.
-   - **Size:** 29,0 MB in `data/kzn/` (about 5,5 MB compressed). The largest files are roads (7,1 MB) and wards (4,9 MB); each loads only when its layer is switched on.
+   - **Cleaning:** 3 of the 39 802 source features lie more than 50 km outside the province and are dropped (a "Tom Tom Head Office" bridge record near Centurion, a "Vaal River Stone Bridge" 58 km out, and an Msunduzi sanitation project plotted in Johannesburg). Records at Matatiele and Cedarville, outside KZN since 2006, are 15–34 km out and stay. 1 397 MIG descriptions are cut at 700 characters. One land reform parcel ("REM/1331") has no area at the published precision and is dropped by the tiler.
+   - **Size:** 23,4 MB in `data/kzn/` in 485 files (about 5,0 MB compressed). Roads and wards were single files of 7,1 MB and 4,9 MB; tiled, a view at zoom 12 downloads 22 kB and 42 kB compressed. The largest files are now the schools (3,0 MB, 285 kB compressed) and ECD centres, point layers that load whole.
 9. **Other provinces and SADC layers.**
    - **Decision:** kept in full on the same basis as the KZN layers (item 8): public information, corrected or removed if the holder asks.
    - **Sources and licences:**
@@ -233,7 +241,7 @@ The browser calls the CSG ArcGIS REST service directly. The service allows cross
      - SASSA pay points (1 385) mark where grants are paid, with beneficiary counts; they are public sites, not homes, but the counts show where cash is paid out.
    - **Currency:** health facilities 2019 (check status), power stations 2021 (later REIPPPP plants missing), GCCA 2022 (field names as published), schools Q2 2025, OSM 3 Dec 2026. REEA polygons are application sites, not built plants.
    - **Cleaning:** 120 islands in the 1:500 000 dam layer are dropped so they are not drawn as water. Dams in the 1:50 000 layer whose "name" is a DWS feature number get no name; the number stays as "DWS no". One SADC health facility plotted 1 565 km from any member state is dropped. Province features are checked against 50 km outside their province, SADC features against 300 km outside the member states (the Seychelles outer islands lie beyond the Natural Earth outline). Lines and areas are simplified to about 2 m (provinces) and 10 m (SADC).
-   - **Size:** 66,3 MB in `data/sa/` and 24,2 MB in `data/sadc/` (about 14,5 MB and 4,3 MB compressed), in 247 files. The largest are the Eastern Cape wards (5,2 MB) and the DR Congo health facilities (4,1 MB). A visitor downloads only the layers switched on, for the provinces or countries in view. The whole site stays well under GitHub Pages' 1 GB limit.
+   - **Size:** 54,4 MB in `data/sa/` and 23,6 MB in `data/sadc/` (about 15,1 MB and 5,2 MB compressed), in 4 600 files. The largest are point files that load whole for their province or country: the DR Congo health facilities (4,3 MB) and the Eastern Cape schools (2,9 MB). A visitor downloads only the layers switched on, for the area in view. The whole site stays well under GitHub Pages' 1 GB limit.
 10. **Elevation service.**
    - Open-Meteo's free API is for non-commercial use, with attribution, and has daily limits ([terms](https://open-meteo.com/en/terms)). Bheka is free and carries no advertising, so it qualifies today. Advertising, paid features or heavy traffic would need Open-Meteo's paid plan or a self-hosted DEM.
    - GLO-90 is a 90 m surface model: it smooths cuttings, embankments and small valleys and includes tree and building heights in places. The Data page says it is for planning only.
@@ -290,7 +298,7 @@ Then open http://127.0.0.1:8080/.
 npm test
 ```
 
-Unit tests cover the items below. They also check the published procurement files (totals to the cent, municipal codes, no ID numbers) and the project-site files (counts reconcile, every point in a South African municipality, no links, e-mail addresses, names or phone numbers), the KwaZulu-Natal layers (counts reconcile with the source, no mobile numbers or e-mail addresses, every feature in the province, styles, and what the property card finds at a Durban point), and the other provinces and SADC layers (counts reconcile with the source files and across parts, no mobile numbers or e-mail addresses, school landlines well formed, every feature inside its part and province, only the parts in view load, and what the card finds in Johannesburg).
+Unit tests cover the items below. They also check the published procurement files (totals to the cent, municipal codes, no ID numbers) and the project-site files (counts reconcile, every point in a South African municipality, no links, e-mail addresses, names or phone numbers), the KwaZulu-Natal layers (counts reconcile with the source, no mobile numbers or e-mail addresses, every feature in the province, styles, and what the property card finds at a Durban point), and the other provinces and SADC layers (counts reconcile with the source files and across parts, no mobile numbers or e-mail addresses, school landlines well formed, every feature inside its part and province, only the parts in view load, and what the card finds in Johannesburg), and the tiled layers (every listed file exists at its listed size, every feature is at full detail, cells hold only what lies in them, the drawing levels keep only the style, and coordinates decode).
 - projection against trig beacons, areas, directions and formatting
 - the search parser and SQL escaping
 - parcel descriptions and exports
@@ -315,9 +323,12 @@ node tests/e2e.cjs http://127.0.0.1:8080/ shots
 
 The browser tests need Playwright and Chromium.
 - They run against the live CSG service on desktop, iPhone and iPad viewports and save screenshots to `shots/`.
+- They check that the tiled layers load the right level and only the cells in view (the KZN overview at zoom 8, wards near Johannesburg at zoom 15, SADC main roads near Gaborone at zoom 9).
 - Basemap tiles, elevations and terrain tiles are stubbed. The terrain stub is a made-up hillside encoded as Terrarium PNGs by the test itself, so the project step checks the contour count, the clipped export and that a second interval loads no new tiles.
 
 GitHub Actions runs the unit tests on every push.
+
+The builds below tile the line and area layers when they finish. To tile a flat set again by hand: `python3 tools/tiles/tile.py data/<set> <decimals>` (5 for kzn and sa, 4 for sadc).
 
 To rebuild the KwaZulu-Natal layers from the theme files (needs shapely):
 
@@ -332,6 +343,7 @@ To rebuild the other provinces and SADC layers (needs shapely):
 python3 tools/sa/build.py sa "<folder with the 64 province .kmz files>"
 python3 tools/sa/build.py sadc "<folder with the 9 SADC .kmz files>"
 python3 -m unittest discover -s tools/sa
+python3 -m unittest discover -s tools/tiles
 ```
 
 ## Procurement data refresh

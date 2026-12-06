@@ -13,6 +13,9 @@ Output, in data/<set>/:
   <layer id>.json            a layer small enough for one file
   <layer id>/<part>.json     a larger layer, one file per province (sa) or country (sadc),
                              so the map loads only the parts in view
+Run from the command line, the build then hands the folder to tools/tiles/tile.py,
+which cuts the line and area layers into zoom levels and grid cells for the map;
+point layers keep the files above.
 
 Cleaning, beyond the KZN rules (mobile numbers and e-mail addresses removed, coordinates
 rounded, lines and areas simplified):
@@ -424,8 +427,9 @@ if __name__ == '__main__':
     if len(sys.argv) < 3 or sys.argv[1] not in SETS:
         sys.exit(__doc__)
     set_id = sys.argv[1]
+    out = sys.argv[3] if len(sys.argv) > 3 else os.path.join(ROOT, 'data', set_id)
     try:
-        cat = build(set_id, sys.argv[2], sys.argv[3] if len(sys.argv) > 3 else os.path.join(ROOT, 'data', set_id))
+        cat = build(set_id, sys.argv[2], out)
     except BuildError as e:
         sys.exit(f'build stopped: {e}')
     for m in cat['layers']:
@@ -434,3 +438,7 @@ if __name__ == '__main__':
     print('features', cat['features'], 'of', cat['source_features'], '| dropped outside', len(cat['dropped_outside']),
           '| islands', cat['islands_dropped'], '| contacts removed', cat['contacts_removed'],
           '| phones removed', cat['phones_removed'], '| placeholders', cat['placeholders_removed'])
+    sys.path.insert(0, os.path.join(ROOT, 'tools', 'tiles'))
+    import tile
+    tiled = tile.tile_set(out, SETS[set_id]['dp'])
+    print('tiled: version', tiled['version'], '| areas dropped', len(tiled['degenerate_dropped']))

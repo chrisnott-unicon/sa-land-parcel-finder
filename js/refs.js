@@ -1,19 +1,26 @@
 // Reference layer sets in the Layers tab: KwaZulu-Natal, the other eight provinces
-// and the SADC region. Point layers are clickable symbols. Lines and areas are drawn
-// without taking clicks, so a click still identifies the parcel; the property card
-// then lists the areas holding the spot and the nearest lines. A layer split by
-// province or country loads only the parts in view, and more as the map moves.
+// and the SADC region. Point layers are clickable symbols; a layer split by province
+// or country loads only the parts in view. Lines and areas are tiled: the map loads
+// only the cells in view, simplified to what the zoom can show, and drops what it
+// no longer needs. They are drawn without taking clicks, so a click still identifies
+// the parcel; the property card then lists the areas holding the spot and the nearest
+// lines, read from the full-detail cells around it.
 
 import { h, fill } from './dom.js';
 import { t } from './i18n.js';
 import { settings } from './store.js';
 import { fmtNum } from './geo.js';
 import {
-  indexUrl, partUrl, partsFor, padView, pathStyle, featureRows, prepareLayer, featuresAt, attributionFor, forTheme,
-  classLabel, classDashed,
+  indexUrl, partUrl, levelsUrl, fileUrl, levelFor, levelFiles, decodeFile, outlineOf, partsFor, padView, pathStyle,
+  featureRows, prepareLayer, featuresAt, attributionFor, forTheme, classLabel, classDashed, LINE_REACH_M,
 } from './refs-data.js';
 
 const LF = window.L;
+
+// Cells of a tiled layer kept in memory beyond those in view, so panning back is quick.
+const KEEP_FILES = 24;
+// Full-detail cells the property card keeps, for the same spot or one nearby.
+const CARD_FILES = 24;
 
 // Areas sit under the cadastre image, lines over it; neither takes pointer events.
 function panes(map) {
@@ -30,7 +37,9 @@ export function createRefSet({ map, isMobile, set }) {
     cat: null, loading: null, error: null,
     on: new Set(settings.get(set.settingsKey, [])),
     open: new Set(),
-    // id -> { status: 'loading' | 'ready' | 'error' | 'zoom', parts: Map(key -> 'loading' | 'ready' | 'error'), data: [], leaflet }
+    // Point layer: { status, parts: Map(key -> 'loading' | 'ready' | 'error'), leaflet }.
+    // Tiled layer: { status, levels, levelsLoad, level, want: Set(key), files: Map(key -> file), group }.
+    // status: 'loading' | 'ready' | 'error' | 'zoom'.
     layers: new Map(),
     card: null, // [lat, lon] of the property card
   };
@@ -42,9 +51,11 @@ export function createRefSet({ map, isMobile, set }) {
   const dark = () => document.documentElement.dataset.theme === 'dark';
   const meta = (id) => st.cat?.layers.find((l) => l.id === id);
   const label = (k, fallback) => { const s = t(k); return s === k ? fallback : s; };
+  const version = () => st.cat?.version || null;
+  const tiled = (m) => m.kind !== 'point';
 
-  async function getJSON(url) {
-    const r = await fetch(url, { credentials: 'omit' });
+  async function getJSON(url, signal) {
+    const r = await fetch(url, { credentials: 'omit', signal });
     if (!r.ok) throw new Error(`${url}: HTTP ${r.status}`);
     return r.json();
   }
@@ -102,18 +113,27 @@ export function createRefSet({ map, isMobile, set }) {
 
   // Thinner lines when zoomed out, so the road network does not bury the map.
   const thin = () => { const z = map.getZoom(); return z < 10 ? 0.55 : z < 12 ? 0.8 : 1; };
-  const styleFor = (m) => (f) => { const s = pathStyle(m, f.properties, dark()); return { ...s, weight: s.weight * thin() }; };
+  const lineStyle = (m) => (f) => { const s = pathStyle(m, f.properties, dark()); return { ...s, weight: s.weight * thin(), fill: false }; };
+  const fillStyle = (m) => (f) => ({ ...pathStyle(m, f.properties, dark()), stroke: false });
 
-  function vectorLayer(m) {
-    return LF.geoJSON(null, {
-      renderer: m.fill ? areaRenderer : lineRenderer,
-      interactive: false,
-      attribution: attributionFor(m, set),
-      style: styleFor(m),
-    });
+  /** A tiled file on the map: areas as a fill and an outline that skips the cell's sides. */
+  function drawFile(m, file, features) {
+    const group = LF.featureGroup();
+    if (m.kind === 'area') {
+      if (m.fill) LF.geoJSON(features, { renderer: areaRenderer, interactive: false, style: fillStyle(m) }).addTo(group);
+      const outlines = features.map((f) => ({ type: 'Feature', properties: f.properties, geometry: outlineOf(f.geometry, file.box) }));
+      LF.geoJSON(outlines, { renderer: m.fill ? areaRenderer : lineRenderer, interactive: false, style: lineStyle(m) }).addTo(group);
+    } else {
+      LF.geoJSON(features, { renderer: lineRenderer, interactive: false, style: lineStyle(m) }).addTo(group);
+    }
+    return group;
   }
 
-  const restyle = () => { for (const [id, L] of st.layers) if (L.leaflet && meta(id).kind !== 'point') L.leaflet.setStyle(styleFor(meta(id))); };
+  function restyle() {
+    for (const L of st.layers.values()) {
+      for (const F of L.files?.values() || []) F.layer?.eachLayer((g) => g.setStyle(g.options.style));
+    }
+  }
   let lastThin = thin();
   map.on('zoomend', () => { if (thin() !== lastThin) { lastThin = thin(); restyle(); } });
   // Dark outlines lighten on the dark map.
@@ -121,51 +141,162 @@ export function createRefSet({ map, isMobile, set }) {
 
   const view = () => { const b = map.getBounds(); return padView([b.getWest(), b.getSouth(), b.getEast(), b.getNorth()]); };
 
-  /** The layer's state from its parts: still loading, failed, waiting for the user to zoom in, or ready. */
-  function settle(m, L) {
+  function layerState(m) {
+    let L = st.layers.get(m.id);
+    if (!L) {
+      L = tiled(m)
+        ? { status: 'loading', levels: null, levelsLoad: null, level: null, want: new Set(), files: new Map(), group: LF.layerGroup([], { attribution: attributionFor(m, set) }), used: 0 }
+        : { status: 'loading', parts: new Map(), leaflet: pointLayer(m) };
+      st.layers.set(m.id, L);
+    }
+    return L;
+  }
+
+  /** Change a layer's status; true when it changed, so the Layers tab is redrawn only then. */
+  function setStatus(L, status) {
+    if (L.status === status) return false;
+    L.status = status;
+    return true;
+  }
+
+  // ---- point layers: one file, or one per province or country in view
+
+  function settlePoints(m, L) {
     const states = [...L.parts.values()];
-    L.status = states.includes('loading') ? 'loading'
+    return setStatus(L, states.includes('loading') ? 'loading'
       : states.includes('error') ? 'error'
-        : !states.length && m.min_zoom && map.getZoom() < m.min_zoom ? 'zoom' : 'ready';
+        : !states.length && m.min_zoom && map.getZoom() < m.min_zoom ? 'zoom' : 'ready');
   }
 
   async function loadPart(m, L, part) {
     L.parts.set(key(part), 'loading');
     try {
-      const features = prepareLayer(await getJSON(partUrl(set, m, part)));
-      if (m.kind === 'point') addPoints(m, L.leaflet, features);
-      else L.leaflet.addData({ type: 'FeatureCollection', features });
-      L.data.push(...features);
+      addPoints(m, L.leaflet, (await getJSON(partUrl(set, m, part, version()))).features);
       L.parts.set(key(part), 'ready');
     } catch {
       L.parts.set(key(part), 'error');
     }
   }
 
-  /** Bring a layer in line with its switch and the view: load the parts it lacks, show or hide it. */
-  async function apply(id) {
-    const m = meta(id);
-    let L = st.layers.get(id);
-    if (!st.on.has(id)) {
-      if (L?.leaflet && map.hasLayer(L.leaflet)) map.removeLayer(L.leaflet);
-      return;
-    }
-    if (!L) {
-      L = { status: 'loading', parts: new Map(), data: [], leaflet: m.kind === 'point' ? pointLayer(m) : vectorLayer(m) };
-      st.layers.set(id, L);
-    }
+  async function applyPoints(m, L) {
     // A failed part is tried again when the layer is switched on again or the map moves.
     for (const [k, s] of L.parts) if (s === 'error') L.parts.delete(k);
     const todo = partsFor(m, view(), map.getZoom()).filter((p) => !L.parts.has(key(p)));
     if (!map.hasLayer(L.leaflet)) L.leaflet.addTo(map);
     if (todo.length) {
       const loads = todo.map((p) => loadPart(m, L, p));
-      settle(m, L);
+      settlePoints(m, L);
       rerender();
       await Promise.all(loads);
     }
-    settle(m, L);
+    settlePoints(m, L);
     rerender();
+  }
+
+  // ---- tiled line and area layers
+
+  function levelsOf(m, L) {
+    if (L.levels) return Promise.resolve(L.levels);
+    if (!L.levelsLoad) {
+      L.levelsLoad = getJSON(levelsUrl(set, m, version()))
+        .then((x) => { L.levels = x.levels; return x.levels; })
+        .finally(() => { L.levelsLoad = null; });
+    }
+    return L.levelsLoad;
+  }
+
+  function settleTiled(L) {
+    const wanted = [...L.want].map((k) => L.files.get(k)).filter(Boolean);
+    return setStatus(L, !L.level ? 'zoom'
+      : wanted.some((F) => F.state === 'loading') ? 'loading'
+        : wanted.some((F) => F.state === 'error') ? 'error' : 'ready');
+  }
+
+  /**
+   * Draw the wanted cells of the current level. Cells of the level the map has just
+   * left stay until the new level's cells in view are in, so nothing blinks out; cells
+   * not wanted leave the map, and beyond KEEP_FILES the longest unused are forgotten.
+   */
+  function show(L) {
+    const pending = [...L.want].some((k) => L.files.get(k)?.state === 'loading');
+    for (const F of L.files.values()) {
+      if (!F.layer) continue;
+      const draw = L.want.has(F.key) || (pending && F.level !== L.level && L.group.hasLayer(F.layer));
+      if (draw && !L.group.hasLayer(F.layer)) L.group.addLayer(F.layer);
+      if (!draw && L.group.hasLayer(F.layer)) L.group.removeLayer(F.layer);
+    }
+    const spare = [...L.files.values()].filter((F) => !L.want.has(F.key) && !(F.layer && L.group.hasLayer(F.layer))).sort((a, b) => a.used - b.used);
+    for (const F of spare.slice(0, Math.max(0, spare.length - KEEP_FILES))) L.files.delete(F.key);
+  }
+
+  async function loadFile(m, L, F) {
+    try {
+      const features = decodeFile(await getJSON(fileUrl(set, m, F, version()), F.ctl.signal));
+      if (L.files.get(F.key) !== F) return;
+      F.layer = drawFile(m, F, features);
+      F.state = 'ready';
+    } catch (e) {
+      if (L.files.get(F.key) !== F) return;
+      if (e.name === 'AbortError') { L.files.delete(F.key); return; }
+      F.state = 'error';
+    }
+    show(L);
+    if (settleTiled(L)) rerender();
+  }
+
+  async function applyTiled(m, L) {
+    if (!map.hasLayer(L.group)) L.group.addTo(map);
+    if (!L.levels) {
+      if (setStatus(L, 'loading')) rerender();
+      try {
+        await levelsOf(m, L);
+      } catch {
+        if (setStatus(L, 'error')) rerender();
+        return;
+      }
+      if (!st.on.has(m.id)) return;
+    }
+    const level = levelFor(L.levels, map.getZoom());
+    const need = level ? levelFiles(level, view()) : [];
+    L.level = level?.id || null;
+    L.want = new Set(need.map((f) => f.key));
+    L.used += 1;
+    // Cells that left the view stop loading.
+    for (const F of [...L.files.values()]) {
+      if (F.state === 'loading' && !L.want.has(F.key)) { F.ctl.abort(); L.files.delete(F.key); }
+    }
+    const loads = [];
+    for (const f of need) {
+      let F = L.files.get(f.key);
+      // A failed cell is tried again when the map moves or the layer is switched on again.
+      if (F?.state === 'error') { L.files.delete(f.key); F = null; }
+      if (!F) {
+        F = { ...f, level: level.id, state: 'loading', ctl: new AbortController(), layer: null };
+        L.files.set(f.key, F);
+        loads.push(loadFile(m, L, F));
+      }
+      F.used = L.used;
+    }
+    show(L);
+    if (settleTiled(L)) rerender();
+    await Promise.all(loads);
+  }
+
+  function hideTiled(L) {
+    for (const F of [...L.files.values()]) if (F.state === 'loading') { F.ctl.abort(); L.files.delete(F.key); }
+    if (map.hasLayer(L.group)) map.removeLayer(L.group);
+  }
+
+  /** Bring a layer in line with its switch and the view: load what it lacks, show or hide it. */
+  async function apply(id) {
+    const m = meta(id);
+    const L = st.layers.get(id);
+    if (!st.on.has(id)) {
+      if (L?.files) hideTiled(L);
+      else if (L?.leaflet && map.hasLayer(L.leaflet)) map.removeLayer(L.leaflet);
+      return undefined;
+    }
+    return tiled(m) ? applyTiled(m, layerState(m)) : applyPoints(m, layerState(m));
   }
 
   function setOn(id, on) {
@@ -180,12 +311,13 @@ export function createRefSet({ map, isMobile, set }) {
     for (const id of [...st.on]) setOn(id, false);
   }
 
-  // Split layers fetch the provinces or countries that come into view.
+  // Tiled layers and split point layers follow the view; a fetch the view no longer
+  // needs is stopped, so a quick pan or zoom does not queue work.
   map.on('moveend', () => {
     if (!st.cat) return;
     for (const id of st.on) {
       const m = meta(id);
-      if (m && (m.parts || m.min_zoom)) apply(id);
+      if (m && (tiled(m) || m.parts || m.min_zoom)) apply(id);
     }
   });
 
@@ -254,18 +386,58 @@ export function createRefSet({ map, isMobile, set }) {
 
   // ------------------------------------------------------------ property card
 
+  const cardCache = new Map(); // url -> Promise of features with bounds
+  let cardRun = 0;
+
+  function cardFile(m, file) {
+    const url = fileUrl(set, m, file, version());
+    let p = cardCache.get(url);
+    if (!p) {
+      p = getJSON(url).then((x) => prepareLayer({ features: decodeFile(x) }));
+      p.catch(() => cardCache.delete(url));
+      cardCache.set(url, p);
+      if (cardCache.size > CARD_FILES) cardCache.delete(cardCache.keys().next().value);
+    }
+    return p;
+  }
+
+  /** The full-detail pieces of a layer within reach of a point; null if they cannot be read. */
+  async function cardFeatures(m, lon, lat) {
+    try {
+      const full = (await levelsOf(m, layerState(m))).at(-1);
+      const dLat = LINE_REACH_M / 111320;
+      const dLon = dLat / Math.cos((lat * Math.PI) / 180);
+      const files = levelFiles(full, [lon - dLon, lat - dLat, lon + dLon, lat + dLat]);
+      return (await Promise.all(files.map((f) => cardFile(m, f)))).flat();
+    } catch {
+      return null;
+    }
+  }
+
   /** Fill #<set>-here with what the switched-on line and area layers say about this point. */
-  function fillCard(lat, lon) {
+  async function fillCard(lat, lon) {
     st.card = [lat, lon];
-    const host = document.getElementById(`${set.id}-here`);
-    if (!host) return;
-    const loaded = st.cat ? st.cat.layers.filter((m) => m.kind !== 'point' && st.on.has(m.id) && st.layers.get(m.id)?.data.length) : [];
-    if (!loaded.length) { fill(host); return; }
-    const hits = featuresAt(lon, lat, loaded.map((m) => ({ meta: m, features: st.layers.get(m.id).data })));
+    const run = ++cardRun;
+    const host = () => document.getElementById(`${set.id}-here`);
+    if (!host()) return;
+    const on = st.cat ? st.cat.layers.filter((m) => tiled(m) && st.on.has(m.id)) : [];
+    const read = await Promise.all(on.map(async (m) => ({ meta: m, features: await cardFeatures(m, lon, lat) })));
+    const el = host();
+    if (run !== cardRun || !el) return;
+    const layers = read.filter((x) => x.features);
+    if (!layers.length) { fill(el); return; }
+    // A spot on a cell's side lies in two pieces of the same area; list it once.
+    const seen = new Set();
+    const hits = featuresAt(lon, lat, layers).filter((x) => {
+      const k = `${x.layer.id}:${x.feature.id}`;
+      if (seen.has(k)) return false;
+      seen.add(k);
+      return true;
+    });
     // A set covers only its own ground: say nothing about a point outside it.
-    if (!hits.length && set.id !== 'kzn') { fill(host); return; }
+    if (!hits.length && set.id !== 'kzn') { fill(el); return; }
     const show = (x) => LF.popup(popupOptions()).setLatLng([lat, lon]).setContent(popup(x.layer, x.feature.properties, x.distance)).openOn(map);
-    fill(host,
+    fill(el,
       h('h3', { class: 'section-title' }, t(`${set.id}Here`)),
       hits.length ? h('ul', { class: 'list-plain kzn-here' }, hits.map((x) => h('li', null,
         h('span', { class: 'muted' }, `${x.layer.name}: `),

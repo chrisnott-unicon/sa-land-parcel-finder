@@ -472,10 +472,16 @@ async function waitCsgImage(page) {
   });
 
   await step('other provinces and SADC: layers load by view, the card lists a Johannesburg ward and Botswana', async () => {
+    // A tiled layer: its level, cell size and the files the view wants; a point layer: its parts.
     const refState = (set, id) => d.page.evaluate(([s, l]) => {
       const L = window.__slpf.refs.find((r) => r.id === s).state.layers.get(l);
-      return L ? { status: L.status, parts: [...L.parts.keys()].sort(), n: L.data.length } : null;
+      if (!L) return null;
+      if (!L.files) return { status: L.status, parts: [...L.parts.keys()].sort() };
+      const level = L.levels.find((lv) => lv.id === L.level);
+      return { status: L.status, level: L.level, grid: level?.grid, want: [...L.want].sort(), drawn: [...L.files.values()].filter((F) => F.layer && L.group.hasLayer(F.layer)).length };
     }, [set, id]);
+    // [west, south] of each wanted cell.
+    const corners = (r) => r.want.map((k) => k.split('/')[1].split('_').map((n) => Number(n) * r.grid));
     await d.page.evaluate(() => { window.__slpf.map.setView([-26.2041, 28.0473], 8, { animate: false }); });
     await d.page.click('#tab-layers');
     await d.page.waitForSelector('#sa-layers details.kzn-theme');
@@ -493,14 +499,20 @@ async function waitCsgImage(page) {
     await d.page.check('#sa-main-roads');
     await d.page.waitForSelector('#sa-layers .kzn-classes');
     await d.page.waitForFunction(() => ['local-municipalities', 'main-roads'].every((id) => window.__slpf.refs[1].state.layers.get(id)?.status === 'ready'), null, { timeout: 60000 });
-    // Only the provinces in view: nothing from the Western or Eastern Cape.
-    const munis = (await refState('sa', 'local-municipalities')).parts;
-    assert.ok(munis.includes('gt') && !munis.includes('wc') && !munis.includes('ec'), munis.join());
+    // Zoomed out, the overview of the provinces in view only: nothing from the Western or Eastern Cape.
+    const munis = await refState('sa', 'local-municipalities');
+    assert.equal(munis.level, 'a');
+    assert.ok(munis.want.includes('a/gt') && !munis.want.includes('a/wc') && !munis.want.includes('a/ec'), munis.want.join());
+    assert.equal(munis.drawn, munis.want.length);
 
     await d.page.evaluate(() => { window.__slpf.map.setView([-26.2041, 28.0473], 15, { animate: false }); });
     await d.page.waitForFunction(() => window.__slpf.refs[1].state.layers.get('wards')?.status === 'ready', null, { timeout: 60000 });
+    // Zoomed in, a few full-detail cells around Johannesburg.
     const wards = await refState('sa', 'wards');
-    assert.ok(wards.parts.includes('gt') && !wards.parts.includes('wc') && !wards.parts.includes('ec'), wards.parts.join());
+    assert.equal(wards.level, 'c');
+    assert.ok(wards.want.length >= 1 && wards.want.length <= 6, wards.want.join());
+    for (const [x, y] of corners(wards)) assert.ok(x >= 27 && x <= 29 && y >= -27 && y <= -25.5, `${x} ${y}`);
+    assert.equal((await refState('sa', 'local-municipalities')).level, 'c');
     await d.page.evaluate(() => { window.__slpf.identifyAt(window.L.latLng(-26.2041, 28.0473)); });
     await d.page.waitForSelector('#sa-here li', { timeout: 60000 });
     const here = await d.page.textContent('#sa-here');
@@ -533,8 +545,10 @@ async function waitCsgImage(page) {
     await d.page.check('#sadc-main-roads');
     await d.page.evaluate(() => { window.__slpf.map.setView([-24.6541, 25.9087], 9, { animate: false }); });
     await d.page.waitForFunction(() => ['states', 'main-roads'].every((id) => window.__slpf.refs[2].state.layers.get(id)?.status === 'ready'), null, { timeout: 60000 });
+    // Medium detail around Gaborone, nothing from Tanzania.
     const roads = await refState('sadc', 'main-roads');
-    assert.ok(roads.parts.includes('bwa') && !roads.parts.includes('tza'), roads.parts.join());
+    assert.equal(roads.level, 'b');
+    for (const [x, y] of corners(roads)) assert.ok(y >= -32 && y <= -16 && x >= 16 && x <= 32, `${x} ${y}`);
     await d.page.evaluate(() => { window.__slpf.identifyAt(window.L.latLng(-24.6541, 25.9087)); });
     await d.page.waitForSelector('#sadc-here li', { timeout: 60000 });
     assert.match(await d.page.textContent('#sadc-here'), /Member states: Botswana/);

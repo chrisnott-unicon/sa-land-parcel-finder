@@ -1,13 +1,17 @@
 // Reference layer sets (KwaZulu-Natal, the other eight provinces, the SADC region):
-// where their files are, styles, popup rows, which parts of a layer the view needs,
-// and the geometry tests that tell the property card which areas and lines are at a point.
+// where their files are, which parts or cells of a layer the view needs and how to
+// decode them, styles, popup rows, and the geometry tests that tell the property card
+// which areas and lines are at a point.
 // Pure functions only, so they can be tested without a browser.
 
 import { pointInGeometry } from './procurement-data.js';
 
 /**
- * The sets, in the order the Layers tab shows them. A layer is one file, or, when
+ * The sets, in the order the Layers tab shows them. A point layer is one file, or, when
  * its catalogue entry lists parts (one per province or country), one file per part.
+ * Line and area layers are tiled (tools/tiles/tile.py): <layer>/index.json lists levels
+ * by map zoom, each either one file per part (level a) or a grid of cells, and the
+ * last level holds every feature at full detail with its attributes.
  */
 export const REF_SETS = [
   { id: 'kzn', dir: 'data/kzn', settingsKey: 'kzn.on' },
@@ -16,7 +20,103 @@ export const REF_SETS = [
 ];
 export const refSet = (id) => REF_SETS.find((s) => s.id === id);
 export const indexUrl = (set) => `${set.dir}/index.json`;
-export const partUrl = (set, layer, part = null) => (part ? `${set.dir}/${layer.id}/${part.id}.json` : `${set.dir}/${layer.id}.json`);
+// The catalogue's version goes on every other data URL, so a cached file is kept until it changes.
+const versioned = (url, version) => (version ? `${url}?v=${version}` : url);
+export const partUrl = (set, layer, part = null, version = null) => versioned(part ? `${set.dir}/${layer.id}/${part.id}.json` : `${set.dir}/${layer.id}.json`, version);
+export const levelsUrl = (set, layer, version = null) => versioned(`${set.dir}/${layer.id}/index.json`, version);
+export const fileUrl = (set, layer, file, version = null) => versioned(`${set.dir}/${layer.id}/${file.path}`, version);
+
+/** The level drawn at a zoom: the last one that starts at or below it; null below the first. */
+export const levelFor = (levels, zoom) => levels.filter((l) => l.zoom <= zoom).at(-1) || null;
+
+/** The files of a level that meet a [west, south, east, north] box: { key, path, box }, box null for a part. */
+export function levelFiles(level, view) {
+  if (level.parts) {
+    return level.parts.filter((p) => boxesMeet(p.bbox, view)).map((p) => ({ key: `${level.id}/${p.id}`, path: `${level.id}/${p.id}.json`, box: null }));
+  }
+  const g = level.grid;
+  const out = [];
+  for (const [x, y] of level.cells) {
+    const box = [x * g, y * g, (x + 1) * g, (y + 1) * g];
+    if (boxesMeet(box, view)) out.push({ key: `${level.id}/${x}_${y}`, path: `${level.id}/${x}_${y}.json`, box });
+  }
+  return out;
+}
+
+/** A tiled file's geometry, whose rings and lines are integer steps of 1/scale, as GeoJSON. */
+export function decodeGeometry({ type, coordinates }, scale) {
+  const line = (flat) => {
+    const out = new Array(flat.length / 2);
+    let x = 0; let y = 0;
+    for (let i = 0; i < flat.length; i += 2) {
+      x += flat[i]; y += flat[i + 1];
+      out[i / 2] = [x / scale, y / scale];
+    }
+    return out;
+  };
+  const walk = (c) => (!c.length || typeof c[0] === 'number' ? line(c) : c.map(walk));
+  return { type, coordinates: walk(coordinates) };
+}
+
+/** GeoJSON features of a tiled file. Pieces of one source feature share its id. */
+export const decodeFile = (file) => file.features.map((f) => ({
+  type: 'Feature', id: f.id, properties: f.properties, geometry: decodeGeometry(f, file.scale),
+}));
+
+/**
+ * The outline of an area as lines, leaving out the edges that the cut along a cell's
+ * sides made, which are not boundaries. `box` is the cell, null for an uncut part.
+ */
+export function outlineOf(geometry, box) {
+  const polys = geometry.type === 'Polygon' ? [geometry.coordinates] : geometry.type === 'MultiPolygon' ? geometry.coordinates : [];
+  const onSide = (a, b) => !!box && ((a[0] === b[0] && (a[0] === box[0] || a[0] === box[2])) || (a[1] === b[1] && (a[1] === box[1] || a[1] === box[3])));
+  const lines = [];
+  for (const rings of polys) {
+    for (const ring of rings) {
+      let run = [ring[0]];
+      for (let i = 1; i < ring.length; i++) {
+        if (onSide(ring[i - 1], ring[i])) {
+          if (run.length > 1) lines.push(run);
+          run = [ring[i]];
+        } else run.push(ring[i]);
+      }
+      if (run.length > 1) lines.push(run);
+    }
+  }
+  return { type: 'MultiLineString', coordinates: lines };
+}
+
+/**
+ * Whole features from the pieces of the full-detail level: one per id, its geometry
+ * every piece together (cells do not overlap, so areas and lengths add up).
+ */
+export function wholeFeatures(pieces) {
+  const byId = new Map();
+  for (const f of pieces) {
+    const w = byId.get(f.id);
+    if (w) w.parts.push(f.geometry); else byId.set(f.id, { id: f.id, properties: f.properties, parts: [f.geometry] });
+  }
+  return [...byId.values()].sort((a, b) => a.id - b.id).map(({ id, properties, parts }) => {
+    const area = parts[0].type.endsWith('Polygon');
+    const coords = parts.flatMap((g) => (g.type.startsWith('Multi') ? g.coordinates : [g.coordinates]));
+    const type = area ? (coords.length === 1 ? 'Polygon' : 'MultiPolygon') : (coords.length === 1 ? 'LineString' : 'MultiLineString');
+    return { type: 'Feature', id, properties, geometry: { type, coordinates: coords.length === 1 ? coords[0] : coords } };
+  });
+}
+
+/**
+ * Every feature of a layer, whole, read with `read(path)`, which returns parsed JSON
+ * at once: a point layer's files as they are, a tiled layer from its full-detail level.
+ * For the SEO page builder and the tests, which read files from disk.
+ */
+export function readLayer(read, set, layer) {
+  if (layer.kind === 'point') {
+    const files = layer.parts ? layer.parts.map((p) => partUrl(set, layer, p)) : [partUrl(set, layer)];
+    return files.flatMap((f) => read(f).features);
+  }
+  const full = read(levelsUrl(set, layer)).levels.at(-1);
+  return wholeFeatures(full.cells.flatMap(([x, y]) => decodeFile(read(fileUrl(set, layer, { path: `${full.id}/${x}_${y}.json` })))));
+}
 
 // Kept for the SEO page builder and the KZN tests.
 export const KZN_DATA = {

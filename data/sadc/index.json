@@ -76,12 +76,41 @@
    "dash": null,
    "fill": null,
    "fill_opacity": 0,
-   "bytes": 247627,
+   "bytes": 354978,
    "bbox": [
     11.6694,
     -46.9657,
     63.4939,
     5.3753
+   ],
+   "levels": [
+    {
+     "id": "a",
+     "zoom": 0,
+     "grid": null,
+     "files": 1,
+     "bytes": 85709,
+     "p95_bytes": 85709,
+     "max_bytes": 85709
+    },
+    {
+     "id": "b",
+     "zoom": 9,
+     "grid": 8,
+     "files": 30,
+     "bytes": 117501,
+     "p95_bytes": 9880,
+     "max_bytes": 12881
+    },
+    {
+     "id": "c",
+     "zoom": 12,
+     "grid": 4,
+     "files": 89,
+     "bytes": 151768,
+     "p95_bytes": 4087,
+     "max_bytes": 6055
+    }
    ]
   },
   {
@@ -106,7 +135,6 @@
      "id": "ago",
      "name": "Angola",
      "count": 18,
-     "bytes": 88173,
      "bbox": [
       11.6694,
       -18.0314,
@@ -118,7 +146,6 @@
      "id": "bwa",
      "name": "Botswana",
      "count": 15,
-     "bytes": 23087,
      "bbox": [
       19.9783,
       -26.8918,
@@ -130,7 +157,6 @@
      "id": "com",
      "name": "Comoros",
      "count": 3,
-     "bytes": 1979,
      "bbox": [
       43.2132,
       -12.3803,
@@ -142,7 +168,6 @@
      "id": "cod",
      "name": "DR Congo",
      "count": 11,
-     "bytes": 99034,
      "bbox": [
       12.2105,
       -13.4583,
@@ -154,7 +179,6 @@
      "id": "swz",
      "name": "Eswatini",
      "count": 4,
-     "bytes": 6431,
      "bbox": [
       30.7829,
       -27.3163,
@@ -166,7 +190,6 @@
      "id": "lso",
      "name": "Lesotho",
      "count": 10,
-     "bytes": 21973,
      "bbox": [
       27.0022,
       -30.6588,
@@ -178,7 +201,6 @@
      "id": "mdg",
      "name": "Madagascar",
      "count": 22,
-     "bytes": 77080,
      "bbox": [
       43.2229,
       -25.5986,
@@ -190,7 +212,6 @@
      "id": "mwi",
      "name": "Malawi",
      "count": 28,
-     "bytes": 40871,
      "bbox": [
       32.6633,
       -17.1353,
@@ -202,7 +223,6 @@
      "id": "mus",
      "name": "Mauritius",
      "count": 16,
-     "bytes": 8167,
      "bbox": [
       56.5242,
       -20.5174,
@@ -214,7 +234,6 @@
      "id": "moz",
      "name": "Mozambique",
      "count": 11,
-     "bytes": 69352,
      "bbox": [
       30.2145,
       -26.8603,
@@ -226,7 +245,6 @@
      "id": "nam",
      "name": "Namibia",
      "count": 13,
-     "bytes": 48081,
      "bbox": [
       11.7176,
       -28.9594,
@@ -238,7 +256,6 @@
      "id": "syc",
      "name": "Seychelles",
      "count": 26,
-     "bytes": 10963,
      "bbox": [
       46.2074,
       -9.7555,
@@ -250,7 +267,6 @@
      "id": "zaf",
      "name": "South Africa",
      "count": 9,
-     "bytes": 84739,
      "bbox": [
       16.47,
       -46.9657,
@@ -262,7 +278,6 @@
      "id": "tza",
      "name": "Tanzania",
      "count": 30,
-     "bytes": 85017,
      "bbox": [
       29.321,
       -11.7313,
@@ -274,7 +289,6 @@
      "id": "zmb",
      "name": "Zambia",
      "count": 10,
-     "bytes": 65460,
      "bbox": [
       21.9799,
       -18.0692,
@@ -286,7 +300,6 @@
      "id": "zwe",
      "name": "Zimbabwe",
      "count": 10,
-     "bytes": 54272,
      "bbox": [
       25.2194,
       -22.3973,
@@ -295,12 +308,41 @@
      ]
     }
    ],
-   "bytes": 784679,
+   "bytes": 1052345,
    "bbox": [
     11.6694,
     -46.9657,
     63.4939,
     5.3753
+   ],
+   "levels": [
+    {
+     "id": "a",
+     "zoom": 0,
+     "grid": null,
+     "files": 16,
+     "bytes": 265140,
+     "p95_bytes": 30314,
+     "max_bytes": 35617
+    },
+    {
+     "id": "b",
+     "zoom": 9,
+     "grid": 8,
+     "files": 30,
+     "bytes": 354086,
+     "p95_bytes": 30828,
+     "max_bytes": 36266
+    },
+    {
+     "id": "c",
+     "zoom": 12,
+     "grid": 4,
+     "files": 89,
+     "bytes": 433119,
+     "p95_bytes": 12025,
+     "max_bytes": 18113
+    }
    ]
   },
   {
@@ -370,7 +412,6 @@
      "id": "ago",
      "name": "Angola",
      "count": 553,
-     "bytes": 859911,
      "bbox": [
       11.7918,
       -18.0949,
@@ -382,7 +423,6 @@
      "id": "bwa",
      "name": "Botswana",
      "count": 81,
-     "bytes": 270641,
      "bbox": [
       18.9955,
       -26.9381,
@@ -394,7 +434,6 @@
      "id": "com",
      "name": "Comoros",
      "count": 34,
-     "bytes": 27952,
      "bbox": [
       43.2399,
       -12.1685,
@@ -406,7 +445,6 @@
      "id": "cod",
      "name": "DR Congo",
      "count": 415,
-     "bytes": 1924732,
      "bbox": [
       12.2511,
       -13.5547,
@@ -418,7 +456,6 @@
      "id": "swz",
      "name": "Eswatini",
      "count": 31,
-     "bytes": 114850,
      "bbox": [
       30.7713,
       -27.3453,
@@ -430,7 +467,6 @@
      "id": "lso",
      "name": "Lesotho",
      "count": 70,
-     "bytes": 221280,
      "bbox": [
       27.0615,
       -30.6802,
@@ -442,7 +478,6 @@
      "id": "mdg",
      "name": "Madagascar",
      "count": 185,
-     "bytes": 473665,
      "bbox": [
       43.6666,
       -25.3202,
@@ -454,7 +489,6 @@
      "id": "mwi",
      "name": "Malawi",
      "count": 79,
-     "bytes": 302357,
      "bbox": [
       32.7622,
       -17.1338,
@@ -466,7 +500,6 @@
      "id": "mus",
      "name": "Mauritius",
      "count": 446,
-     "bytes": 250627,
      "bbox": [
       57.3091,
       -20.5205,
@@ -478,7 +511,6 @@
      "id": "moz",
      "name": "Mozambique",
      "count": 199,
-     "bytes": 595719,
      "bbox": [
       30.1926,
       -27.0726,
@@ -490,7 +522,6 @@
      "id": "nam",
      "name": "Namibia",
      "count": 204,
-     "bytes": 742812,
      "bbox": [
       11.7918,
       -29.1253,
@@ -502,7 +533,6 @@
      "id": "syc",
      "name": "Seychelles",
      "count": 39,
-     "bytes": 26805,
      "bbox": [
       55.4007,
       -4.7814,
@@ -514,7 +544,6 @@
      "id": "zaf",
      "name": "South Africa",
      "count": 189,
-     "bytes": 799975,
      "bbox": [
       17.6166,
       -34.236,
@@ -526,7 +555,6 @@
      "id": "tza",
      "name": "Tanzania",
      "count": 366,
-     "bytes": 1108616,
      "bbox": [
       29.6294,
       -11.7744,
@@ -538,7 +566,6 @@
      "id": "zmb",
      "name": "Zambia",
      "count": 181,
-     "bytes": 313455,
      "bbox": [
       22.651,
       -17.9294,
@@ -550,7 +577,6 @@
      "id": "zwe",
      "name": "Zimbabwe",
      "count": 224,
-     "bytes": 535719,
      "bbox": [
       25.2125,
       -22.4015,
@@ -559,12 +585,41 @@
      ]
     }
    ],
-   "bytes": 8569116,
+   "bytes": 7140319,
    "bbox": [
     11.7918,
     -34.236,
     63.4955,
     5.4091
+   ],
+   "levels": [
+    {
+     "id": "a",
+     "zoom": 0,
+     "grid": null,
+     "files": 16,
+     "bytes": 736555,
+     "p95_bytes": 114806,
+     "max_bytes": 149993
+    },
+    {
+     "id": "b",
+     "zoom": 9,
+     "grid": 4,
+     "files": 79,
+     "bytes": 2402010,
+     "p95_bytes": 82636,
+     "max_bytes": 119249
+    },
+    {
+     "id": "c",
+     "zoom": 12,
+     "grid": 2,
+     "files": 254,
+     "bytes": 4001754,
+     "p95_bytes": 49121,
+     "max_bytes": 154568
+    }
    ]
   },
   {
@@ -589,7 +644,6 @@
      "id": "ago",
      "name": "Angola",
      "count": 9,
-     "bytes": 169523,
      "bbox": [
       12.1392,
       -17.6799,
@@ -601,7 +655,6 @@
      "id": "bwa",
      "name": "Botswana",
      "count": 2,
-     "bytes": 58659,
      "bbox": [
       25.262,
       -25.8656,
@@ -613,7 +666,6 @@
      "id": "cod",
      "name": "DR Congo",
      "count": 7,
-     "bytes": 294321,
      "bbox": [
       13.4321,
       -12.957,
@@ -625,7 +677,6 @@
      "id": "swz",
      "name": "Eswatini",
      "count": 1,
-     "bytes": 31696,
      "bbox": [
       31.0749,
       -27.3325,
@@ -637,7 +688,6 @@
      "id": "lso",
      "name": "Lesotho",
      "count": 2,
-     "bytes": 3502,
      "bbox": [
       27.423,
       -29.3072,
@@ -649,7 +699,6 @@
      "id": "mdg",
      "name": "Madagascar",
      "count": 17,
-     "bytes": 86862,
      "bbox": [
       47.0357,
       -22.1438,
@@ -661,7 +710,6 @@
      "id": "mwi",
      "name": "Malawi",
      "count": 3,
-     "bytes": 67062,
      "bbox": [
       32.6372,
       -17.1763,
@@ -673,7 +721,6 @@
      "id": "moz",
      "name": "Mozambique",
      "count": 13,
-     "bytes": 155275,
      "bbox": [
       31.6099,
       -26.4408,
@@ -685,7 +732,6 @@
      "id": "nam",
      "name": "Namibia",
      "count": 5,
-     "bytes": 123807,
      "bbox": [
       14.4818,
       -28.1475,
@@ -697,7 +743,6 @@
      "id": "zaf",
      "name": "South Africa",
      "count": 77,
-     "bytes": 2935773,
      "bbox": [
       17.941,
       -34.5275,
@@ -709,7 +754,6 @@
      "id": "tza",
      "name": "Tanzania",
      "count": 50,
-     "bytes": 217354,
      "bbox": [
       29.6224,
       -9.3241,
@@ -721,7 +765,6 @@
      "id": "zmb",
      "name": "Zambia",
      "count": 4,
-     "bytes": 147218,
      "bbox": [
       25.1702,
       -17.9297,
@@ -733,7 +776,6 @@
      "id": "zwe",
      "name": "Zimbabwe",
      "count": 2,
-     "bytes": 382202,
      "bbox": [
       25.262,
       -22.3103,
@@ -742,12 +784,41 @@
      ]
     }
    ],
-   "bytes": 4673254,
+   "bytes": 3902023,
    "bbox": [
     12.1392,
     -34.5275,
     49.4282,
     2.7768
+   ],
+   "levels": [
+    {
+     "id": "a",
+     "zoom": 0,
+     "grid": null,
+     "files": 13,
+     "bytes": 402639,
+     "p95_bytes": 31510,
+     "max_bytes": 256920
+    },
+    {
+     "id": "b",
+     "zoom": 9,
+     "grid": 4,
+     "files": 53,
+     "bytes": 1307880,
+     "p95_bytes": 72217,
+     "max_bytes": 289675
+    },
+    {
+     "id": "c",
+     "zoom": 12,
+     "grid": 2,
+     "files": 133,
+     "bytes": 2191504,
+     "p95_bytes": 47707,
+     "max_bytes": 246010
+    }
    ]
   },
   {
@@ -1287,12 +1358,41 @@
      "weight": 2.2
     }
    ],
-   "bytes": 270366,
+   "bytes": 287941,
    "bbox": [
     16.6001,
     -34.2755,
     32.1353,
     -21.5811
+   ],
+   "levels": [
+    {
+     "id": "a",
+     "zoom": 0,
+     "grid": null,
+     "files": 1,
+     "bytes": 47039,
+     "p95_bytes": 47039,
+     "max_bytes": 47039
+    },
+    {
+     "id": "b",
+     "zoom": 9,
+     "grid": 8,
+     "files": 6,
+     "bytes": 84245,
+     "p95_bytes": 8446,
+     "max_bytes": 60802
+    },
+    {
+     "id": "c",
+     "zoom": 12,
+     "grid": 8,
+     "files": 6,
+     "bytes": 156657,
+     "p95_bytes": 16753,
+     "max_bytes": 110889
+    }
    ]
   },
   {
@@ -1754,5 +1854,7 @@
  "islands_dropped": 0,
  "contacts_removed": 0,
  "phones_removed": 0,
- "placeholders_removed": 0
+ "placeholders_removed": 0,
+ "degenerate_dropped": [],
+ "version": "cfce4acfa8ef"
 }

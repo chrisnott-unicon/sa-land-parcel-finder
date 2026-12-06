@@ -19,3 +19,5 @@ jobs:
       - run: python3 -m unittest discover -s tools/procurement
       - run: python3 -m unittest discover -s tools/kzn
       - run: python3 -m unittest discover -s tools/sa
+      - run: pip install shapely==2.1.2
+      - run: python3 -m unittest discover -s tools/tiles

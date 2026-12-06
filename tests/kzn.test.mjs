@@ -2,15 +2,17 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import {
-  KZN_DATA, LINE_REACH_M, forTheme, pathStyle, roadClass, featureRows, bbox, prepareLayer, distanceToLine, featuresAt, attributionFor,
+  KZN_DATA, REF_SETS, LINE_REACH_M, forTheme, pathStyle, roadClass, featureRows, bbox, prepareLayer, distanceToLine, featuresAt, attributionFor,
+  readLayer,
 } from '../js/refs-data.js';
 
 const text = (f) => readFileSync(new URL(`../${f}`, import.meta.url), 'utf8');
 const CAT = JSON.parse(text(KZN_DATA.index));
 const meta = (id) => CAT.layers.find((l) => l.id === id);
 const cache = new Map();
+// Whole features: point layers as stored, line and area layers put together from their full-detail cells.
 const layer = (id) => {
-  if (!cache.has(id)) cache.set(id, JSON.parse(text(KZN_DATA.layer(id))));
+  if (!cache.has(id)) cache.set(id, { features: readLayer((f) => JSON.parse(text(f)), REF_SETS[0], meta(id)) });
   return cache.get(id);
 };
 
@@ -21,7 +23,7 @@ const EMAIL = /[\w.+-]+@[\w-]+(?:\.[\w-]+)*\.[A-Za-z]{2,}\b/;
 test('catalogue counts reconcile with the layer files and the source', () => {
   assert.equal(CAT.layers.length, 35);
   assert.equal(CAT.layers.reduce((s, l) => s + l.count, 0), CAT.features);
-  assert.equal(CAT.features + CAT.dropped_outside.length, CAT.source_features);
+  assert.equal(CAT.features + CAT.dropped_outside.length + CAT.degenerate_dropped.length, CAT.source_features);
   assert.equal(CAT.source_features, 39802);
   for (const l of CAT.layers) assert.equal(layer(l.id).features.length, l.count, l.id);
   const listed = CAT.themes.flatMap((th) => th.layers);

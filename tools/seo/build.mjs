@@ -12,7 +12,7 @@ import { fileURLToPath } from 'node:url';
 import { fmtNum, polygonArea } from '../../js/geo.js';
 import { PROVINCES, provinceName } from '../../js/parcel.js';
 import { fmtRand, fmtRandShort, fmtIsoDate, pointInGeometry } from '../../js/procurement-data.js';
-import { bbox } from '../../js/refs-data.js';
+import { bbox, readLayer, REF_SETS } from '../../js/refs-data.js';
 import { GUIDES, GUIDES_UPDATED } from './guides.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
@@ -96,7 +96,7 @@ function loadData(root) {
   const meta = readJSON(root, 'data/procurement/meta.json');
   const kzn = readJSON(root, 'data/kzn/index.json');
   const sa = readJSON(root, 'data/sa/index.json');
-  const layer = (id) => readJSON(root, `data/kzn/${id}.json`).features;
+  const layer = (id) => readLayer((f) => readJSON(root, f), REF_SETS[0], kzn.layers.find((l) => l.id === id));
 
   const munis = munisFC.features.map((f) => {
     const p = f.properties;

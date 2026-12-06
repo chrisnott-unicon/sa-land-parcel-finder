@@ -114,7 +114,36 @@
    "dash": null,
    "fill": null,
    "fill_opacity": 0,
-   "bytes": 105027
+   "bytes": 70984,
+   "levels": [
+    {
+     "id": "a",
+     "zoom": 0,
+     "grid": null,
+     "files": 1,
+     "bytes": 5618,
+     "p95_bytes": 5618,
+     "max_bytes": 5618
+    },
+    {
+     "id": "b",
+     "zoom": 9,
+     "grid": 8,
+     "files": 2,
+     "bytes": 23843,
+     "p95_bytes": 2542,
+     "max_bytes": 21301
+    },
+    {
+     "id": "c",
+     "zoom": 12,
+     "grid": 8,
+     "files": 2,
+     "bytes": 41523,
+     "p95_bytes": 4067,
+     "max_bytes": 37456
+    }
+   ]
   },
   {
    "id": "districts",
@@ -131,7 +160,36 @@
    "dash": null,
    "fill": null,
    "fill_opacity": 0,
-   "bytes": 361633
+   "bytes": 253853,
+   "levels": [
+    {
+     "id": "a",
+     "zoom": 0,
+     "grid": null,
+     "files": 1,
+     "bytes": 23597,
+     "p95_bytes": 23597,
+     "max_bytes": 23597
+    },
+    {
+     "id": "b",
+     "zoom": 9,
+     "grid": 8,
+     "files": 2,
+     "bytes": 86778,
+     "p95_bytes": 5372,
+     "max_bytes": 81406
+    },
+    {
+     "id": "c",
+     "zoom": 12,
+     "grid": 8,
+     "files": 2,
+     "bytes": 143478,
+     "p95_bytes": 8788,
+     "max_bytes": 134690
+    }
+   ]
   },
   {
    "id": "local-municipalities",
@@ -148,7 +206,36 @@
    "dash": null,
    "fill": null,
    "fill_opacity": 0,
-   "bytes": 1114539
+   "bytes": 654781,
+   "levels": [
+    {
+     "id": "a",
+     "zoom": 0,
+     "grid": null,
+     "files": 1,
+     "bytes": 49968,
+     "p95_bytes": 49968,
+     "max_bytes": 49968
+    },
+    {
+     "id": "b",
+     "zoom": 9,
+     "grid": 8,
+     "files": 2,
+     "bytes": 176685,
+     "p95_bytes": 20537,
+     "max_bytes": 156148
+    },
+    {
+     "id": "c",
+     "zoom": 12,
+     "grid": 2,
+     "files": 8,
+     "bytes": 428128,
+     "p95_bytes": 59762,
+     "max_bytes": 176744
+    }
+   ]
   },
   {
    "id": "wards",
@@ -165,7 +252,36 @@
    "dash": null,
    "fill": null,
    "fill_opacity": 0,
-   "bytes": 4904074
+   "bytes": 3051554,
+   "levels": [
+    {
+     "id": "a",
+     "zoom": 0,
+     "grid": null,
+     "files": 1,
+     "bytes": 203357,
+     "p95_bytes": 203357,
+     "max_bytes": 203357
+    },
+    {
+     "id": "b",
+     "zoom": 9,
+     "grid": 1,
+     "files": 17,
+     "bytes": 767005,
+     "p95_bytes": 112968,
+     "max_bytes": 126978
+    },
+    {
+     "id": "c",
+     "zoom": 12,
+     "grid": 0.5,
+     "files": 53,
+     "bytes": 2081192,
+     "p95_bytes": 90988,
+     "max_bytes": 158988
+    }
+   ]
   },
   {
    "id": "magisterial",
@@ -182,7 +298,36 @@
    "dash": "6 4",
    "fill": null,
    "fill_opacity": 0,
-   "bytes": 1375562
+   "bytes": 1029123,
+   "levels": [
+    {
+     "id": "a",
+     "zoom": 0,
+     "grid": null,
+     "files": 1,
+     "bytes": 94108,
+     "p95_bytes": 94108,
+     "max_bytes": 94108
+    },
+    {
+     "id": "b",
+     "zoom": 9,
+     "grid": 4,
+     "files": 4,
+     "bytes": 330692,
+     "p95_bytes": 47683,
+     "max_bytes": 249179
+    },
+    {
+     "id": "c",
+     "zoom": 12,
+     "grid": 1,
+     "files": 17,
+     "bytes": 604323,
+     "p95_bytes": 72238,
+     "max_bytes": 77034
+    }
+   ]
   },
   {
    "id": "roads",
@@ -227,7 +372,36 @@
      "weight": 1.2
     }
    ],
-   "bytes": 7052181
+   "bytes": 4700063,
+   "levels": [
+    {
+     "id": "a",
+     "zoom": 0,
+     "grid": null,
+     "files": 1,
+     "bytes": 220489,
+     "p95_bytes": 220489,
+     "max_bytes": 220489
+    },
+    {
+     "id": "b",
+     "zoom": 9,
+     "grid": 1,
+     "files": 17,
+     "bytes": 693786,
+     "p95_bytes": 92500,
+     "max_bytes": 117376
+    },
+    {
+     "id": "c",
+     "zoom": 12,
+     "grid": 0.25,
+     "files": 167,
+     "bytes": 3785788,
+     "p95_bytes": 54388,
+     "max_bytes": 89007
+    }
+   ]
   },
   {
    "id": "railway",
@@ -244,7 +418,36 @@
    "dash": "7 4",
    "fill": null,
    "fill_opacity": 0,
-   "bytes": 2219860
+   "bytes": 1958637,
+   "levels": [
+    {
+     "id": "a",
+     "zoom": 0,
+     "grid": null,
+     "files": 1,
+     "bytes": 50703,
+     "p95_bytes": 50703,
+     "max_bytes": 50703
+    },
+    {
+     "id": "b",
+     "zoom": 9,
+     "grid": 8,
+     "files": 2,
+     "bytes": 129640,
+     "p95_bytes": 16793,
+     "max_bytes": 112847
+    },
+    {
+     "id": "c",
+     "zoom": 12,
+     "grid": 0.25,
+     "files": 81,
+     "bytes": 1778294,
+     "p95_bytes": 74712,
+     "max_bytes": 311311
+    }
+   ]
   },
   {
    "id": "ports",
@@ -291,7 +494,36 @@
    "dash": null,
    "fill": "#257de0",
    "fill_opacity": 0.15,
-   "bytes": 52762
+   "bytes": 45584,
+   "levels": [
+    {
+     "id": "a",
+     "zoom": 0,
+     "grid": null,
+     "files": 1,
+     "bytes": 2842,
+     "p95_bytes": 2842,
+     "max_bytes": 2842
+    },
+    {
+     "id": "b",
+     "zoom": 9,
+     "grid": 8,
+     "files": 2,
+     "bytes": 6800,
+     "p95_bytes": 1382,
+     "max_bytes": 5418
+    },
+    {
+     "id": "c",
+     "zoom": 12,
+     "grid": 8,
+     "files": 2,
+     "bytes": 35942,
+     "p95_bytes": 7134,
+     "max_bytes": 28808
+    }
+   ]
   },
   {
    "id": "taxi-ranks",
@@ -353,7 +585,36 @@
    "dash": null,
    "fill": "#6aabf1",
    "fill_opacity": 0.55,
-   "bytes": 238115
+   "bytes": 142367,
+   "levels": [
+    {
+     "id": "a",
+     "zoom": 0,
+     "grid": null,
+     "files": 1,
+     "bytes": 9416,
+     "p95_bytes": 9416,
+     "max_bytes": 9416
+    },
+    {
+     "id": "b",
+     "zoom": 9,
+     "grid": 8,
+     "files": 2,
+     "bytes": 35967,
+     "p95_bytes": 17637,
+     "max_bytes": 18330
+    },
+    {
+     "id": "c",
+     "zoom": 12,
+     "grid": 8,
+     "files": 2,
+     "bytes": 96984,
+     "p95_bytes": 48391,
+     "max_bytes": 48593
+    }
+   ]
   },
   {
    "id": "estuaries",
@@ -385,7 +646,36 @@
    "dash": null,
    "fill": "#008a17",
    "fill_opacity": 0.15,
-   "bytes": 223154
+   "bytes": 179086,
+   "levels": [
+    {
+     "id": "a",
+     "zoom": 0,
+     "grid": null,
+     "files": 1,
+     "bytes": 17312,
+     "p95_bytes": 17312,
+     "max_bytes": 17312
+    },
+    {
+     "id": "b",
+     "zoom": 9,
+     "grid": 8,
+     "files": 2,
+     "bytes": 50610,
+     "p95_bytes": 17344,
+     "max_bytes": 33266
+    },
+    {
+     "id": "c",
+     "zoom": 12,
+     "grid": 8,
+     "files": 2,
+     "bytes": 111164,
+     "p95_bytes": 32202,
+     "max_bytes": 78962
+    }
+   ]
   },
   {
    "id": "protected-informal",
@@ -402,7 +692,36 @@
    "dash": "5 4",
    "fill": "#008a17",
    "fill_opacity": 0.08,
-   "bytes": 5481
+   "bytes": 5104,
+   "levels": [
+    {
+     "id": "a",
+     "zoom": 0,
+     "grid": null,
+     "files": 1,
+     "bytes": 603,
+     "p95_bytes": 603,
+     "max_bytes": 603
+    },
+    {
+     "id": "b",
+     "zoom": 9,
+     "grid": 8,
+     "files": 1,
+     "bytes": 1286,
+     "p95_bytes": 1286,
+     "max_bytes": 1286
+    },
+    {
+     "id": "c",
+     "zoom": 12,
+     "grid": 8,
+     "files": 1,
+     "bytes": 3215,
+     "p95_bytes": 3215,
+     "max_bytes": 3215
+    }
+   ]
   },
   {
    "id": "schools",
@@ -665,7 +984,7 @@
    "name": "Land reform redistribution parcels",
    "source_name": "Land reform redistribution parcels (to Oct 2022)",
    "kind": "area",
-   "count": 2456,
+   "count": 2455,
    "date": "to Oct 2022",
    "note": "Beneficiary and project names removed (POPIA)",
    "source_url": "https://gis.kznpidh.gov.za/hosting/rest/services/Hosted/Transferred_Redistribution_Projects_October_2022/FeatureServer/0",
@@ -674,11 +993,40 @@
    "dash": null,
    "fill": "#f2a600",
    "fill_opacity": 0.3,
-   "bytes": 1500499
+   "bytes": 1406095,
+   "levels": [
+    {
+     "id": "a",
+     "zoom": 0,
+     "grid": null,
+     "files": 1,
+     "bytes": 102795,
+     "p95_bytes": 102795,
+     "max_bytes": 102795
+    },
+    {
+     "id": "b",
+     "zoom": 9,
+     "grid": 8,
+     "files": 2,
+     "bytes": 181069,
+     "p95_bytes": 3710,
+     "max_bytes": 177359
+    },
+    {
+     "id": "c",
+     "zoom": 12,
+     "grid": 0.5,
+     "files": 45,
+     "bytes": 1122231,
+     "p95_bytes": 73152,
+     "max_bytes": 93159
+    }
+   ]
   }
  ],
  "source_features": 39802,
- "features": 39799,
+ "features": 39798,
  "dropped_outside": [
   {
    "layer": "bridges",
@@ -697,5 +1045,14 @@
   }
  ],
  "contacts_removed": 3449,
- "descriptions_cut": 1397
+ "descriptions_cut": 1397,
+ "degenerate_dropped": [
+  {
+   "layer": "land-reform",
+   "part": "all",
+   "name": "Parcel REM/1331",
+   "reason": "area without size"
+  }
+ ],
+ "version": "9b6d0a5c3ad4"
 }

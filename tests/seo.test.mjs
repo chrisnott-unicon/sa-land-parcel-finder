@@ -5,6 +5,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { build, esc, slug, mapLink } from '../tools/seo/build.mjs';
 import { GUIDES } from '../tools/seo/guides.mjs';
+import { readLayer, REF_SETS } from '../js/refs-data.js';
 
 const SITE = 'https://example.org/bheka/';
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'bheka-seo-'));
@@ -12,7 +13,9 @@ const { pages, urls } = build(dir, SITE);
 const read = (rel) => fs.readFileSync(path.join(dir, rel), 'utf8');
 const html = new Map(pages.map((p) => [p.loc, fs.readFileSync(p.file, 'utf8')]));
 const munis = JSON.parse(fs.readFileSync(new URL('../data/procurement/municipalities.json', import.meta.url), 'utf8')).features;
-const wards = JSON.parse(fs.readFileSync(new URL('../data/kzn/wards.json', import.meta.url), 'utf8')).features;
+const readData = (f) => JSON.parse(fs.readFileSync(new URL(`../${f}`, import.meta.url), 'utf8'));
+const KZN_CAT = readData('data/kzn/index.json');
+const wards = readLayer(readData, REF_SETS[0], KZN_CAT.layers.find((l) => l.id === 'wards'));
 
 test('helpers', () => {
   assert.equal(esc('<a href="x">&\'</a>'), '&lt;a href=&quot;x&quot;&gt;&amp;&#39;&lt;/a&gt;');

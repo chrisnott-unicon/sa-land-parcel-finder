@@ -7,6 +7,8 @@ attributes as a two-column HTML table, and their folders name the layers.
 Output, in data/kzn/:
   index.json        the catalogue: themes, layers, counts, styles, sources, dates
   <layer id>.json   one GeoJSON file per layer, attributes as plain properties
+Run from the command line, the build then hands the folder to tools/tiles/tile.py,
+which cuts the line and area layers into zoom levels and grid cells for the map.
 
 Cleaning: the "Source" row (the layer name) and any note shared by every
 feature of a layer move to the catalogue; mobile numbers and e-mail addresses are removed,
@@ -316,10 +318,15 @@ def build(src, out):
 if __name__ == '__main__':
     if len(sys.argv) < 2:
         sys.exit(__doc__)
+    out = sys.argv[2] if len(sys.argv) > 2 else os.path.join(ROOT, 'data', 'kzn')
     try:
-        cat = build(sys.argv[1], sys.argv[2] if len(sys.argv) > 2 else os.path.join(ROOT, 'data', 'kzn'))
+        cat = build(sys.argv[1], out)
     except BuildError as e:
         sys.exit(f'build stopped: {e}')
     for m in cat['layers']:
         print(f"{m['theme']:12} {m['id']:22} {m['kind']:5} {m['count']:6} {m['bytes']/1024:9.0f} KB")
     print('features', cat['features'], 'mobile numbers and e-mail addresses removed', cat['contacts_removed'])
+    sys.path.insert(0, os.path.join(ROOT, 'tools', 'tiles'))
+    import tile
+    tiled = tile.tile_set(out, 5)
+    print('tiled: version', tiled['version'], '| areas dropped', len(tiled['degenerate_dropped']))

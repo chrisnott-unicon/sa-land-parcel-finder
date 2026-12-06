@@ -2,24 +2,37 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, existsSync } from 'node:fs';
 import {
-  REF_SETS, refSet, indexUrl, partUrl, partsFor, padView, boxesMeet, roadClass, classLabel, pathStyle, featureRows,
+  REF_SETS, refSet, indexUrl, partUrl, levelsUrl, fileUrl, levelFor, levelFiles, decodeFile, decodeGeometry, outlineOf,
+  wholeFeatures, readLayer, partsFor, padView, boxesMeet, roadClass, classLabel, pathStyle, featureRows,
   bbox, prepareLayer, featuresAt, attributionFor,
 } from '../js/refs-data.js';
 
 const text = (f) => readFileSync(new URL(`../${f}`, import.meta.url), 'utf8');
+const exists = (f) => existsSync(new URL(`../${f}`, import.meta.url));
 const SA = refSet('sa');
 const SADC = refSet('sadc');
-const cat = { sa: JSON.parse(text(indexUrl(SA))), sadc: JSON.parse(text(indexUrl(SADC))) };
+const KZN = refSet('kzn');
+const cat = { kzn: JSON.parse(text(indexUrl(KZN))), sa: JSON.parse(text(indexUrl(SA))), sadc: JSON.parse(text(indexUrl(SADC))) };
 const meta = (set, id) => cat[set.id].layers.find((l) => l.id === id);
 const cache = new Map();
-const file = (set, layer, part) => {
-  const url = partUrl(set, layer, part);
+const read = (url) => {
   if (!cache.has(url)) cache.set(url, JSON.parse(text(url)));
   return cache.get(url);
 };
-/** Every [part, features] of a layer; part is null for a single file. */
-const filesOf = (set, l) => (l.parts || [null]).map((p) => [p, file(set, l, p).features]);
-const featuresOf = (set, l) => filesOf(set, l).flatMap(([, fs]) => fs);
+const levelsOf = (set, l) => read(levelsUrl(set, l)).levels;
+/** Every [part, features] of a point layer; part is null for a single file. */
+const pointFiles = (set, l) => (l.parts || [null]).map((p) => [p, read(partUrl(set, l, p)).features]);
+const wholeCache = new Map();
+/** Every feature of a layer, whole: point layers as stored, tiled layers from their full-detail cells. */
+const featuresOf = (set, l) => {
+  const k = `${set.id}/${l.id}`;
+  if (!wholeCache.has(k)) wholeCache.set(k, readLayer(read, set, l));
+  return wholeCache.get(k);
+};
+/** Full-detail pieces of a tiled layer near a point, as the property card reads them. */
+const near = (set, l, lon, lat, d = 0.003) => prepareLayer({
+  features: levelFiles(levelsOf(set, l).at(-1), [lon - d, lat - d, lon + d, lat + d]).flatMap((f) => decodeFile(read(fileUrl(set, l, f)))),
+});
 
 // The same patterns as tools/kzn/build.py.
 const MOBILE = /(?:\+27\s?|(?<!\d\s)(?<![\d.,])\b0)[6-8]\d[ -]?\d{3}[ -]?\d{4}\b/;
@@ -30,22 +43,25 @@ test('the Layers tab lists KwaZulu-Natal, the other provinces and SADC in that o
   assert.equal(new Set(REF_SETS.map((s) => s.settingsKey)).size, 3);
   assert.equal(partUrl(SA, { id: 'wards' }, { id: 'gt' }), 'data/sa/wards/gt.json');
   assert.equal(partUrl(SA, { id: 'ports' }), 'data/sa/ports.json');
+  assert.equal(partUrl(SA, { id: 'ports' }, null, 'abc123'), 'data/sa/ports.json?v=abc123');
+  assert.equal(fileUrl(SA, { id: 'wards' }, { path: 'c/56_-53.json' }, 'abc123'), 'data/sa/wards/c/56_-53.json?v=abc123');
 });
 
 for (const set of [SA, SADC]) {
   test(`${set.id}: catalogue counts reconcile with the layer files, parts and themes`, () => {
     const c = cat[set.id];
     assert.equal(c.layers.reduce((s, l) => s + l.count, 0), c.features);
-    assert.equal(c.features + c.dropped_outside.length + c.islands_dropped, c.source_features);
+    assert.equal(c.features + c.dropped_outside.length + c.islands_dropped + c.degenerate_dropped.length, c.source_features);
     for (const l of c.layers) {
       assert.equal(featuresOf(set, l).length, l.count, l.id);
       if (l.parts) {
         assert.equal(l.parts.reduce((s, p) => s + p.count, 0), l.count, `${l.id} parts`);
         assert.equal(new Set(l.parts.map((p) => p.id)).size, l.parts.length, `${l.id} part ids`);
-        for (const p of l.parts) assert.equal(file(set, l, p).features.length, p.count, `${l.id}/${p.id}`);
-        // No single file is left beside the parts.
-        assert.ok(!existsSync(new URL(`../${partUrl(set, l)}`, import.meta.url)), l.id);
+        if (l.kind === 'point') for (const p of l.parts) assert.equal(read(partUrl(set, l, p)).features.length, p.count, `${l.id}/${p.id}`);
       }
+      // A split point layer has no single file beside its parts; a tiled layer has neither.
+      if (l.parts || l.kind !== 'point') assert.ok(!exists(partUrl(set, l)), l.id);
+      if (l.kind !== 'point') for (const p of l.parts || []) assert.ok(!exists(partUrl(set, l, p)), `${l.id}/${p.id}`);
     }
     const listed = c.themes.flatMap((th) => th.layers);
     assert.deepEqual([...listed].sort(), c.layers.map((l) => l.id).sort());
@@ -62,15 +78,16 @@ for (const set of [SA, SADC]) {
     }
   });
 
-  test(`${set.id}: every feature has its layer's geometry and lies inside its part's bounds`, () => {
+  test(`${set.id}: every feature has its layer's geometry and lies inside its part's or layer's bounds`, () => {
     const kinds = { point: ['Point'], line: ['LineString', 'MultiLineString'], area: ['Polygon', 'MultiPolygon'] };
     for (const l of cat[set.id].layers) {
-      for (const [p, fs] of filesOf(set, l)) {
+      const files = l.kind === 'point' ? pointFiles(set, l) : [[null, featuresOf(set, l)]];
+      for (const [p, fs] of files) {
         const box = p ? p.bbox : l.bbox;
         for (const f of fs) {
           assert.ok(kinds[l.kind].includes(f.geometry.type), `${l.id}: ${f.geometry.type}`);
           const [w, s, e, n] = bbox(f.geometry);
-          // Part bounds are rounded to 4 decimals.
+          // Bounds are rounded to 4 decimals.
           assert.ok(w >= box[0] - 1e-4 && s >= box[1] - 1e-4 && e <= box[2] + 1e-4 && n <= box[3] + 1e-4, `${l.id}${p ? `/${p.id}` : ''}: ${f.properties.name}`);
         }
       }
@@ -110,18 +127,23 @@ test('sa: counts match the eight provinces’ source files', () => {
 test('sa: features are in or near their province', () => {
   const provinces = Object.fromEntries(meta(SA, 'provinces').parts.map((p) => [p.id, p.bbox]));
   const pad = 0.5; // about 50 km
+  const padded = (b) => [b[0] - pad, b[1] - pad, b[2] + pad, b[3] + pad];
   for (const l of cat.sa.layers) {
-    for (const [p, fs] of filesOf(SA, l)) {
-      const boxes = p ? [provinces[p.id]] : Object.values(provinces);
-      for (const f of fs) {
-        // A point lies within the padded province; a line or area (the Cradle of Humankind spans three provinces) reaches into it.
-        const fb = bbox(f.geometry);
-        const ok = (b) => (l.kind === 'point'
-          ? fb[0] >= b[0] - pad && fb[1] >= b[1] - pad && fb[2] <= b[2] + pad && fb[3] <= b[3] + pad
-          : boxesMeet(fb, [b[0] - pad, b[1] - pad, b[2] + pad, b[3] + pad]));
-        assert.ok(boxes.some(ok), `${l.id}: ${f.properties.name}`);
+    if (l.kind === 'point') {
+      for (const [p, fs] of pointFiles(SA, l)) {
+        const boxes = p ? [provinces[p.id]] : Object.values(provinces);
+        for (const f of fs) {
+          const [x, y] = f.geometry.coordinates;
+          assert.ok(boxes.some((b) => x >= b[0] - pad && y >= b[1] - pad && x <= b[2] + pad && y <= b[3] + pad), `${l.id}: ${f.properties.name}`);
+        }
       }
+      continue;
     }
+    // A line or area reaches into a province (the Cradle of Humankind spans three), and each
+    // part's overview into its own.
+    for (const f of featuresOf(SA, l)) assert.ok(Object.values(provinces).some((b) => boxesMeet(bbox(f.geometry), padded(b))), `${l.id}: ${f.properties.name}`);
+    const overview = levelsOf(SA, l).find((lv) => lv.parts);
+    for (const p of overview?.parts || []) if (p.id !== 'all') assert.ok(boxesMeet(p.bbox, padded(provinces[p.id])), `${l.id}/${p.id}`);
   }
 });
 
@@ -167,18 +189,28 @@ test('only the parts in view load, and dense layers wait for zoom', () => {
   const capeTown = [18.3, -34.1, 18.6, -33.8];
   assert.deepEqual(partsFor(schools, capeTown, 12).map((p) => p.id), ['wc']);
   assert.ok(partsFor(schools, [16, -35, 33, -22], 6).length === 8);
-  const wards = meta(SA, 'wards');
-  assert.equal(wards.min_zoom, 9);
-  assert.deepEqual(partsFor(wards, capeTown, 8), []);
-  assert.deepEqual(partsFor(wards, capeTown, 9).map((p) => p.id), ['wc']);
   assert.deepEqual(partsFor(meta(SA, 'ports'), capeTown, 12), [null]);
+  // Tiled: below the minimum zoom nothing, then the medium cells, then full detail in smaller cells.
+  const wards = levelsOf(SA, meta(SA, 'wards'));
+  assert.equal(meta(SA, 'wards').min_zoom, 9);
+  assert.equal(levelFor(wards, 8), null);
+  assert.equal(levelFor(wards, 9).id, 'b');
+  assert.equal(levelFor(wards, 11).id, 'b');
+  assert.equal(levelFor(wards, 12).id, 'c');
+  assert.equal(levelFor(wards, 18).id, 'c');
+  const atC = levelFiles(levelFor(wards, 14), capeTown);
+  assert.ok(atC.length >= 1 && atC.length <= 4, `${atC.length} cells`);
+  for (const f of atC) assert.match(f.path, /^c\/-?\d+_-?\d+\.json$/);
+  // The overview of a split layer is one file per province.
+  const provinces = levelsOf(SA, meta(SA, 'provinces'));
+  assert.deepEqual(levelFiles(levelFor(provinces, 6), capeTown).map((f) => f.path), ['a/wc.json']);
   assert.deepEqual(padView([18, -34, 19, -33], 0.25), [17.75, -34.25, 19.25, -32.75]);
   assert.equal(boxesMeet([0, 0, 1, 1], [1, 1, 2, 2]), true);
   assert.equal(boxesMeet([0, 0, 1, 1], [1.1, 0, 2, 1]), false);
 });
 
 test('the property card finds the Johannesburg municipality, ward and nearest main road', () => {
-  const load = (id) => ({ meta: meta(SA, id), features: prepareLayer(file(SA, meta(SA, id), meta(SA, id).parts?.find((p) => p.id === 'gt'))) });
+  const load = (id) => ({ meta: meta(SA, id), features: near(SA, meta(SA, id), 28.0473, -26.2041) });
   const hits = featuresAt(28.0473, -26.2041, ['provinces', 'districts', 'local-municipalities', 'wards', 'main-roads'].map(load));
   assert.deepEqual(hits.map((x) => [x.layer.id, x.feature.properties.name]), [
     ['provinces', 'Gauteng'], ['districts', 'City of Johannesburg Metro (JHB)'], ['local-municipalities', 'City of Johannesburg (JHB)'],
@@ -214,4 +246,63 @@ test('each national and SADC layer credits its source, and OpenStreetMap layers 
   for (const set of [SA, SADC]) {
     for (const l of cat[set.id].layers) assert.equal(l.osm, /OpenStreetMap/.test(l.credit), l.id);
   }
+});
+
+for (const set of REF_SETS) {
+  test(`${set.id}: every tiled level's files are there, at the sizes listed, and full detail holds every feature`, () => {
+    for (const l of cat[set.id].layers.filter((x) => x.kind !== 'point')) {
+      const levels = levelsOf(set, l);
+      assert.deepEqual(levels.map((lv) => lv.zoom), [...levels.map((lv) => lv.zoom)].sort((a, b) => a - b), l.id);
+      assert.equal(levels[0].zoom, l.min_zoom || 0, l.id);
+      assert.equal(levels.at(-1).zoom, 12, l.id);
+      assert.deepEqual(l.levels.map((lv) => lv.id), levels.map((lv) => lv.id), l.id);
+      for (const lv of levels) {
+        const files = lv.parts ? lv.parts.map((p) => [`${lv.id}/${p.id}.json`, p.bytes]) : lv.cells.map(([x, y, n]) => [`${lv.id}/${x}_${y}.json`, n]);
+        for (const [path, n] of files) assert.equal(Buffer.byteLength(text(fileUrl(set, l, { path }))), n, `${l.id}/${path}`);
+      }
+      const ids = new Set(levels.at(-1).cells.flatMap(([x, y]) => read(fileUrl(set, l, { path: `c/${x}_${y}.json` })).features.map((f) => f.id)));
+      assert.equal(ids.size, l.count, l.id);
+    }
+  });
+}
+
+test('cells hold only what lies in them, and drawing levels keep only the style', () => {
+  for (const [set, id] of [[SA, 'wards'], [KZN, 'roads'], [SADC, 'railway']]) {
+    const l = meta(set, id);
+    for (const lv of levelsOf(set, l).filter((x) => x.cells)) {
+      for (const [x, y] of lv.cells.slice(0, 40)) {
+        const g = lv.grid;
+        const fc = read(fileUrl(set, l, { path: `${lv.id}/${x}_${y}.json` }));
+        for (const f of decodeFile(fc)) {
+          const [w, s, e, n] = bbox(f.geometry);
+          const tol = 1.5 / fc.scale;
+          assert.ok(w >= x * g - tol && s >= y * g - tol && e <= (x + 1) * g + tol && n <= (y + 1) * g + tol, `${id} ${lv.id} ${x}_${y}`);
+          if (lv.id !== 'c') assert.deepEqual(Object.keys(f.properties), l.classed ? [l.classed] : [], `${id} ${lv.id}`);
+        }
+      }
+    }
+  }
+});
+
+test('tiled coordinates decode from steps, and cut edges are left out of outlines', () => {
+  assert.deepEqual(decodeGeometry({ type: 'LineString', coordinates: [2800000, -2600000, 2, -1, -1, 0] }, 1e5).coordinates,
+    [[28, -26], [28.00002, -26.00001], [28.00001, -26.00001]]);
+  const cut = { type: 'Polygon', coordinates: [[[0.25, 0.1], [0.5, 0.1], [0.5, 0.4], [0.3, 0.4], [0.25, 0.1]]] };
+  // The side on x = 0.5 is the cell's; the rest is the area's own boundary.
+  assert.deepEqual(outlineOf(cut, [0.25, 0, 0.5, 0.5]).coordinates, [[[0.25, 0.1], [0.5, 0.1]], [[0.5, 0.4], [0.3, 0.4], [0.25, 0.1]]]);
+  assert.deepEqual(outlineOf(cut, null).coordinates, [cut.coordinates[0]]);
+  const whole = wholeFeatures([
+    { id: 3, properties: { name: 'W' }, geometry: { type: 'Polygon', coordinates: [[[0, 0], [1, 0], [1, 1], [0, 0]]] } },
+    { id: 3, properties: { name: 'W' }, geometry: { type: 'Polygon', coordinates: [[[1, 0], [2, 0], [2, 1], [1, 0]]] } },
+  ]);
+  assert.equal(whole.length, 1);
+  assert.equal(whole[0].geometry.type, 'MultiPolygon');
+  assert.equal(whole[0].geometry.coordinates.length, 2);
+});
+
+test('the catalogues carry a version for the data URLs, and the tiler lists what it dropped', () => {
+  for (const set of REF_SETS) assert.match(cat[set.id].version, /^[0-9a-f]{12}$/, set.id);
+  assert.deepEqual(cat.kzn.degenerate_dropped.map((d) => [d.layer, d.name, d.reason]), [['land-reform', 'Parcel REM/1331', 'area without size']]);
+  assert.deepEqual(cat.sa.degenerate_dropped, []);
+  assert.deepEqual(cat.sadc.degenerate_dropped, []);
 });
