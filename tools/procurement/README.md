@@ -36,7 +36,7 @@ All sources are public.
 **Connections from GitHub**
 - From GitHub's runners most new connections to eTenders time out after about 2,5 minutes (6 Dec 2026). A fetcher that opens a connection per page spent 36 minutes on 28 pages.
 - `update.py` therefore keeps one connection open per host, connects with a 30 s limit and retries after 5–60 s.
-- With that, a 100-row page took 9–47 s on GitHub, and a daily run with 8 pages took 2 min 40 s in all.
+- With that, a daily run with 8 pages took 2 min 40 s on GitHub, and a weekly run with all 75 pages took 13 min 07 s (10 s a page, no retries).
 
 **Merging**
 - A fresh eTenders record replaces the stored record with the same eTenders id.
