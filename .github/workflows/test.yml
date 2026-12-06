@@ -15,5 +15,5 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - run: node --test tests/unit.test.mjs tests/procurement.test.mjs
+      - run: node --test tests/unit.test.mjs tests/procurement.test.mjs tests/tender-sites.test.mjs
       - run: python3 -m unittest discover -s tools/procurement

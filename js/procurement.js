@@ -6,6 +6,7 @@ import { t } from './i18n.js';
 import { settings } from './store.js';
 import { fmtNum } from './geo.js';
 import { PROVINCES } from './parcel.js';
+import { createTenderSites } from './tender-sites.js';
 import {
   PROC_DATA, ETYPES, RESTRICTED_COLOR, METRICS, fmtRand, fmtRandShort, fmtIsoDate, fmtPct,
   indexMunicipalities, prepareAwards, emptyFilter, filterAwards, isFiltered, summarise, shade, legendRows,
@@ -18,6 +19,7 @@ const LF = window.L;
 const PARCEL_ZOOM = 13;
 const VALUE_STEPS = [0, 1e5, 5e5, 1e6, 5e6, 1e7, 5e7, 1e8, 5e8, 1e9];
 const ETYPE_COLOR = Object.fromEntries(ETYPES.map((e) => [e.id, e.color]));
+const PROC_LAYERS = ['awards', 'munis', 'restricted'];
 
 export const PROC_ATTRIBUTION = 'Procurement: <a href="https://www.etenders.gov.za" rel="noopener">eTenders</a>, '
   + '<a href="https://ocpo.treasury.gov.za" rel="noopener">OCPO</a>, <a href="https://municipalmoney.gov.za" rel="noopener">Municipal Money</a> (National Treasury); '
@@ -69,6 +71,20 @@ export function createProcurement({ map, pane, showTab, focusMap, isMobile }) {
   let muniLayer = null;
   const rsLayer = LF.layerGroup([], { attribution: PROC_ATTRIBUTION });
   const layerOf = (name) => ({ awards: cluster, munis: muniLayer, restricted: rsLayer }[name]);
+  const procOn = () => PROC_LAYERS.some((k) => st.on?.[k]);
+
+  // Project sites load on their own, so the tab and the procurement layers do not wait for them.
+  const ts = createTenderSites({
+    map,
+    focusMap,
+    isMobile,
+    requestOn: () => { setLayer('sites', true); return ts.state.showing; },
+    onLoad: () => {
+      renderLegend();
+      const host = document.getElementById('ts-host');
+      if (host) fill(host, ts.section());
+    },
+  });
 
   function awardMarker(r) {
     const m = LF.circleMarker([r.lat, r.lon], {
@@ -147,12 +163,13 @@ export function createProcurement({ map, pane, showTab, focusMap, isMobile }) {
     const open = legendEl.querySelector('details')?.open ?? !isMobile();
     fill(legendEl,
       h('details', { open: open || null }, h('summary', null, t('legend')), legendBlocks()),
-      h('p', { class: 'lg-updated' }, t('dataUpdated', { date: fmtIsoDate(updatedOn()) })));
+      st.loaded && procOn() ? h('p', { class: 'lg-updated' }, t('dataUpdated', { date: fmtIsoDate(updatedOn()) })) : null);
   };
   const updatedOn = () => st.meta?.updated || st.meta?.published || st.meta?.built;
 
   function legendBlocks() {
     const blocks = [];
+    if (!st.loaded) return [ts.legendBlock()].filter(Boolean);
     if (st.on?.munis) {
       blocks.push(h('div', { class: 'lg-block' },
         h('div', { class: 'lg-title' }, t(metric().key)),
@@ -169,11 +186,13 @@ export function createProcurement({ map, pane, showTab, focusMap, isMobile }) {
     if (st.on?.restricted) {
       blocks.push(h('div', { class: 'lg-block' }, h('div', { class: 'lg-row' }, h('span', { class: 'lg-rs' }, 'n'), t('legendRsMarker'))));
     }
+    const sites = ts.legendBlock();
+    if (sites) blocks.push(sites);
     return blocks;
   }
 
   function renderLegend() {
-    const show = st.loaded && st.on && Object.values(st.on).some(Boolean);
+    const show = (st.loaded && procOn()) || !!ts.legendBlock();
     const onMap = !!legendEl?.parentNode;
     if (!show) { if (onMap) legend.remove(); return; }
     if (onMap) fillLegend(); else legend.addTo(map);
@@ -278,7 +297,8 @@ export function createProcurement({ map, pane, showTab, focusMap, isMobile }) {
   }
 
   function applyLayers() {
-    for (const name of ['awards', 'munis', 'restricted']) {
+    ts.setVisible(!!st.on?.sites).then(renderLegend);
+    for (const name of PROC_LAYERS) {
       const layer = layerOf(name);
       if (!layer) continue;
       const on = !!st.on?.[name];
@@ -562,10 +582,12 @@ export function createProcurement({ map, pane, showTab, focusMap, isMobile }) {
             }),
             h('div', { id: 'proc-shade-legend' }, shadeLegend())),
           layerRow('restricted', 'procLayerRestricted'),
+          layerRow('sites', 'procLayerSites'),
           h('p', { class: 'note' }, t('clickMuniHint')),
         ),
         h('div', { id: 'proc-filter-host' }, filterForm()),
         h('div', { id: 'proc-results' }),
+        h('div', { id: 'ts-host' }, ts.section()),
         h('details', { id: 'proc-register' },
           h('summary', null, t('registerTitle', { n: st.rs.groups.reduce((n, g) => n + g.items.length, 0) + st.rs.unplaced.length })),
           h('div', { class: 'inner' },
@@ -604,11 +626,12 @@ export function createProcurement({ map, pane, showTab, focusMap, isMobile }) {
 
   /** Called when the Tenders tab opens. Layers default to on the first time. */
   async function open() {
-    if (st.on === null) {
-      st.on = { awards: true, munis: true, restricted: true };
+    if (st.on === null || st.on.sites === undefined) {
+      st.on = { awards: true, munis: true, restricted: true, ...(st.on || {}), sites: true };
       settings.set('proc.on', st.on);
     }
     render();
+    ts.ensureLoaded().catch(() => {});
     try {
       await ensureLoaded();
     } catch {
@@ -621,7 +644,8 @@ export function createProcurement({ map, pane, showTab, focusMap, isMobile }) {
 
   /** Restore layers the user left on, without opening the tab. */
   function restore() {
-    if (st.on && Object.values(st.on).some(Boolean)) ensureLoaded().then(applyLayers).catch(() => {});
+    if (procOn()) ensureLoaded().then(applyLayers).catch(() => {});
+    else if (st.on?.sites) ts.setVisible(true).then(renderLegend);
   }
 
   return {

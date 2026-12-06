@@ -355,6 +355,26 @@ fieldset.etypes legend { margin-bottom: 4px; }
 .proc-legend .lg-title { font-weight: 600; }
 .proc-legend .lg-note { color: var(--muted); }
 .proc-legend .lg-updated { margin: 4px 0 0; color: var(--muted); font-size: 11px; }
+
+/* project sites from tender documents: diamonds for projects, squares for their points
+   (award markers are circles), so shape tells the layers apart as well as colour */
+.ts-site, .ts-cluster { position: relative; }
+.ts-site::before, .lg-site::before { content: ''; position: absolute; inset: 3px; transform: rotate(45deg); border-radius: 2px;
+  background: #2b2b2b; border: 2px solid #fff; box-shadow: 0 1px 4px rgba(0, 0, 0, .35); }
+.ts-site.approx::before, .lg-site.approx::before { background: #fff; border: 2px dashed #2b2b2b; }
+.ts-cluster { display: grid !important; place-items: center; color: #fff; font: 700 12px var(--font); }
+.ts-cluster::before { content: ''; position: absolute; inset: 14%; transform: rotate(45deg); border-radius: 5px;
+  background: rgba(43, 43, 43, .9); box-shadow: 0 0 0 2px #fff, 0 2px 6px rgba(0, 0, 0, .3); }
+.ts-cluster span { position: relative; }
+.ts-cluster.points::before { inset: 10%; transform: none; border-radius: 6px; }
+.ts-pt { box-sizing: border-box; border: 1.5px solid #fff; border-radius: 3px; box-shadow: 0 0 0 1px rgba(0, 0, 0, .35); overflow: hidden; }
+.ts-pt i { display: block; width: 100%; height: 100%; }
+.ts-pt.hollow { border: 2px solid #5c5f5e; box-shadow: 0 0 0 1.5px #fff; }
+.ts-pt.hollow i { background: #fff; }
+.lg-site { width: 14px; height: 14px; position: relative; flex: none; display: inline-block; }
+.lg-site::before { inset: 2px; border-width: 1.5px; box-shadow: 0 0 0 1px rgba(0, 0, 0, .2); }
+.lg-sq { box-sizing: border-box; width: 12px; height: 12px; border-radius: 3px; flex: none; display: inline-block; border: 1.5px solid #fff; box-shadow: 0 0 0 1px rgba(0, 0, 0, .25); }
+.lg-sq.hollow { background: #fff; border: 2px solid #5c5f5e; box-shadow: none; }
 .proc-popup .leaflet-popup-content-wrapper, .proc-popup .leaflet-popup-tip { background: var(--surface); color: var(--text); }
 .proc-popup .leaflet-popup-content { margin: 12px 14px; font: .85rem/1.4 var(--font); }
 .proc-pop h3 { margin: 2px 0 8px; font-size: .92rem; line-height: 1.3; max-height: 7.8em; overflow: auto; }

@@ -70,6 +70,11 @@ It is a static site with no server, no database, no sign-in and no tracking. It 
   - It also lists the 15 largest awards, and the filtered awards can be downloaded as CSV.
 - **Restricted suppliers:** the National Treasury register, searchable, with companies only.
 - **Data notes:** awards that could not be placed are listed with their value and offered as a CSV.
+- **Project sites from tender documents:** where 309 public-sector construction tenders are to be built, read from their own drawings, specifications, site notices and reports (compiled 6 Dec 2026).
+  - 145 projects are located from coordinates in their documents, with 1 243 points; 148 are placed approximately at a place name; 16 are not located.
+  - Zoomed out, each project is a diamond; an approximate one is hollow. From zoom 11, each located project's points show as squares, coloured by type: setting-out and survey control, chainages and bridges, water works, and buildings and power. Site, meeting and unclassified points are hollow.
+  - Popups give the coordinate as published, the coordinate system, a confidence grade and the source document and page. They warn when the Lo zone was inferred, the reading is low-confidence or from a scanned page, or the points fall outside the tender's province.
+  - The project list can be searched and filtered by type of work. Points (CSV, GeoJSON) and all 309 projects with their status (CSV) can be downloaded.
 
 **For everyone**
 - The layout adapts to phone, tablet, desktop and print. On phones the panel becomes a bottom sheet.
@@ -96,6 +101,7 @@ The browser calls the CSG ArcGIS REST service directly. The service allows cross
 | Data date and counts | CSG portal item `db1a5440826e4b87a636efcbc80fbbba` |
 | Place search (on request only) | OpenStreetMap Nominatim |
 | Basemaps | OpenStreetMap, Esri World Imagery, OpenTopoMap |
+| Project sites (Tenders tab) | `data/tender_sites/`, built by `tools/tender_sites/build.py` from a bundle of coordinates read from the tender documents. Not refreshed automatically. |
 | Procurement (Tenders tab) | `data/procurement/`, built from eTenders, the National Treasury Restricted Suppliers report and Municipal Money. Boundaries come from MDB via geoBoundaries (CC BY 3.0 IGO); towns from GeoNames (CC BY 4.0) and Nominatim (ODbL). See `tools/procurement/README.md`. |
 
 **Calculations**
@@ -135,7 +141,12 @@ The browser calls the CSG ArcGIS REST service directly. The service allows cross
    - **Left out:** award lines that eTenders marks as deleted, and lines that repeat the tender number, supplier and value of an earlier line.
    - Naming companies as restricted carries reputational risk. Keep the disclaimer prominent.
    - The data is refreshed by a scheduled GitHub Action (see below). The map shows the date of the last change.
-7. **No warranty.** The Disclaimer page says so. Do not let users rely on it for transfers, building plans or boundary disputes. They should use a land surveyor and the SG diagram for those.
+7. **Project sites from tender documents.**
+   - **What the layer reveals:** the layer shows which 309 tenders were in the library it was compiled from. Decide whether that is acceptable before the repository goes public.
+   - **Removed before publishing:** the bundle linked every project to a folder on a private shared drive and named the source files there. The folder links and folder ids are dropped; projects get a hashed id instead. Two point labels held a contact's name, one with a cell number, and are cut back to the point type. The build stops if a link, e-mail address or phone number is left, and the unit tests check the published files again.
+   - **Accuracy:** points are as published. 213 points were Lo coordinates whose zone the documents did not state; the zone was inferred from the province, and a wrong zone moves a point about 200 km. 41 points are graded low confidence. Setting-out tables printed in columns can pair a Y with the wrong X. For display and planning only, not for setting out.
+   - **Bundle check:** the bundle's notes say 14 projects carry a province flag; its data carries 13 (12 with every point outside the stated province, 1 with some).
+8. **No warranty.** The Disclaimer page says so. Do not let users rely on it for transfers, building plans or boundary disputes. They should use a land surveyor and the SG diagram for those.
 
 ## Go live on GitHub Pages
 
@@ -167,7 +178,7 @@ Then open http://127.0.0.1:8080/.
 npm test
 ```
 
-Unit tests cover the items below. They also check the published procurement files: totals to the cent, municipal codes, and no ID numbers.
+Unit tests cover the items below. They also check the published procurement files (totals to the cent, municipal codes, no ID numbers) and the project-site files (counts reconcile, every point in a South African municipality, no links, e-mail addresses, names or phone numbers).
 - projection against trig beacons, areas, directions and formatting
 - the search parser and SQL escaping
 - parcel descriptions and exports
@@ -203,6 +214,7 @@ GitHub Actions runs the unit tests on every push.
 - **Leaflet:** BSD-2-Clause. See `vendor/leaflet/LICENSE`.
 - **Leaflet.markercluster:** MIT. See `vendor/leaflet.markercluster/LICENSE`.
 - **Procurement and municipal data:** National Treasury. The eTenders site states no licence; its OCDS feed is published under the PDDL 1.0. Boundaries CC BY 3.0 IGO, GeoNames CC BY 4.0, OpenStreetMap ODbL.
+- **Project sites:** coordinates as published in public-sector tender documents; the documents state no licence.
 - **Build tools (not part of the site):** shapely (BSD-3-Clause), and poppler's `pdftotext` (GPL), which the workflow installs and runs as a separate program.
 - **Cadastral data:** © Chief Surveyor-General, DLRRD. It is not covered by this licence.
 - **Map tiles:** © their respective providers.

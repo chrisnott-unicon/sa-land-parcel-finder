@@ -11,6 +11,7 @@ const fs = require('fs');
 const BASE = process.argv[2] || 'http://127.0.0.1:8080/';
 // The procurement data is refreshed on a schedule, so expected figures come from its meta.json.
 const META = JSON.parse(fs.readFileSync(require('path').join(__dirname, '..', 'data', 'procurement', 'meta.json'), 'utf8'));
+const SITES = JSON.parse(fs.readFileSync(require('path').join(__dirname, '..', 'data', 'tender_sites', 'sites.json'), 'utf8'));
 const group = (n, sep = ' ') => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, sep);
 const dateText = (iso) => { const [y, m, d] = iso.split('-').map(Number); return `${d} ${'Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec'.split(' ')[m - 1]} ${y}`; };
 const rand = (v) => { const [i, c] = v.toFixed(2).split('.'); return `R ${group(i)},${c}`; };
@@ -209,8 +210,9 @@ async function waitCsgImage(page) {
   });
 
   await step('clicking a municipality opens its figures', async () => {
-    // Award points sit on top of the shading; switch them off so the click lands on the municipality.
+    // Award points and project sites sit on top of the shading; switch them off so the click lands on the municipality.
     await d.page.uncheck('#proc-layer-awards');
+    await d.page.uncheck('#proc-layer-sites');
     await d.page.evaluate(() => { const m = window.__slpf.map; m.closePopup(); m.setView([-29.62, 30.38], 9, { animate: false }); });
     await d.page.waitForTimeout(500);
     const p = await d.page.evaluate(() => window.__slpf.map.latLngToContainerPoint([-29.75, 30.25]));
@@ -222,6 +224,7 @@ async function waitCsgImage(page) {
     assert.equal(await d.page.locator('#proc-muni-card .bar-chart text.lbl').count(), 3); // one label per financial year
     assert.match(await d.page.getAttribute('#proc-muni-card .bar-chart', 'aria-label'), /2023\/24 R/);
     await d.page.check('#proc-layer-awards');
+    await d.page.check('#proc-layer-sites');
     await d.page.waitForTimeout(500);
     await shot(d.page, 'desktop-municipality');
   });
@@ -230,6 +233,44 @@ async function waitCsgImage(page) {
     await d.page.click('#proc-register summary');
     await d.page.fill('#proc-register-q', 'ALUOGY');
     await d.page.waitForFunction(() => document.querySelectorAll('#proc-register-list li').length === 1);
+  });
+
+  await step('project sites: anchors, project list, points and popups', async () => {
+    const TS = SITES.meta;
+    assert.ok(await d.page.isChecked('#proc-layer-sites'));
+    await d.page.evaluate(() => { const m = window.__slpf.map; m.closePopup(); m.setView([-29.0, 25.0], 6, { animate: false }); });
+    await d.page.waitForSelector('.ts-cluster');
+    assert.match(await d.page.textContent('.proc-legend'), /Project sites.*Located from its documents.*Approximate/);
+    await d.page.click('#ts-section summary');
+    await d.page.waitForSelector('#ts-list .result');
+    const intro = (await d.page.textContent('#ts-inner')).replace(/\u00a0/g, ' ');
+    assert.ok(intro.includes(`${group(TS.located)} projects located from coordinates in the documents, with ${group(TS.points)} points`), intro.slice(0, 300));
+    assert.ok(intro.includes(`Showing ${group(TS.located + TS.approximate)} of ${group(TS.located + TS.approximate)} projects`));
+
+    const big = SITES.features.map((f) => f.properties).filter((p) => p.located).sort((a, b) => b.points - a.points)[0];
+    await d.page.fill('#ts-q', big.project);
+    await d.page.waitForFunction(() => document.querySelectorAll('#ts-list .result').length >= 1 && document.querySelectorAll('#ts-list .result').length < 5);
+    await d.page.locator('#ts-list .result', { hasText: big.project }).first().click();
+    await d.page.waitForFunction(() => window.__slpf.map.getZoom() >= 11);
+    await d.page.waitForSelector('.ts-pt');
+    await d.page.waitForTimeout(600);
+    await shot(d.page, 'desktop-project-points');
+    await d.page.locator('.ts-pt').first().click();
+    await d.page.waitForSelector('.proc-pop');
+    const pop = (await d.page.textContent('.proc-pop')).replace(/\u00a0/g, ' ');
+    assert.ok(pop.includes(big.project) && pop.includes('As published') && pop.includes('Coordinate system') && pop.includes('Source'), pop);
+    assert.doesNotMatch(pop, /drive\.google/);
+    await d.page.waitForTimeout(400);
+    await shot(d.page, 'desktop-project-point-popup');
+
+    const approx = SITES.features.map((f) => f.properties).find((p) => !p.located);
+    await d.page.fill('#ts-q', approx.project);
+    await d.page.waitForFunction(() => document.querySelectorAll('#ts-list .result').length >= 1 && document.querySelectorAll('#ts-list .result').length < 5);
+    await d.page.locator('#ts-list .result', { hasText: approx.project }).first().click();
+    await d.page.waitForFunction(() => (document.querySelector('.proc-pop .pop-kicker')?.textContent || '') === 'Project site, approximate', null, { timeout: 15000 });
+    assert.match(await d.page.textContent('.proc-pop'), /the documents give no coordinates/);
+    await d.page.fill('#ts-q', '');
+    await d.page.evaluate(() => window.__slpf.map.closePopup());
   });
 
   await step('zoomed in, a click still identifies the parcel under the shading', async () => {

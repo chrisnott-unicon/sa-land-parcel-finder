@@ -6,7 +6,7 @@
   "type": "module",
   "license": "MIT",
   "scripts": {
-    "test": "node --test tests/unit.test.mjs tests/procurement.test.mjs",
+    "test": "node --test tests/unit.test.mjs tests/procurement.test.mjs tests/tender-sites.test.mjs",
     "e2e": "node tests/e2e.cjs",
     "serve": "python3 -m http.server 8080"
   }

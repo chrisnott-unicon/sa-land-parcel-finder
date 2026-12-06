@@ -28,7 +28,7 @@ jobs:
         with:
           node-version: 22
       - name: Unit tests
-        run: node --test tests/unit.test.mjs tests/procurement.test.mjs
+        run: node --test tests/unit.test.mjs tests/procurement.test.mjs tests/tender-sites.test.mjs
       - name: Assemble site
         run: |
           mkdir _site
