@@ -1,3 +1,4 @@
 date,job,tenders_fetched,added,removed,date_check,value_check,unplaced,awards_placed,awards_value_placed,restricted_companies
 2026-12-06,backfill,7486,1,255,6,7,200,4494,242086921049.42,165
 2026-12-06,daily,800,1,0,6,7,200,4495,242090410204.42,165
+2026-12-07,weekly,7494,3,0,6,7,200,4498,242174168791.42,165
