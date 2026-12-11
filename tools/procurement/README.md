@@ -178,6 +178,42 @@ cd ../.. && npm test && python3 -m unittest discover -s tools/procurement
 - The deleted lines were checked one by one against eTenders on 6 Dec 2026.
 - Most deleted lines were wrong captures that the organ of state replaced. For example, ZNTL03564W had two deleted lines of R 5 581 248,00 and one live line.
 
+## Municipal infrastructure finance: `muni_finance.json`
+
+`muni_finance.py` writes `data/procurement/muni_finance.json`: capital spending, conditional grants, repairs and maintenance, and contact details for every municipality, from the Municipal Money API (`municipaldata.treasury.gov.za/api/cubes`). It covers 257 municipalities, keyed by demarcation code: the 8 metros and 205 local municipalities on the map, and the 44 districts. The site does not read it yet.
+
+**Refresh.** The quarterly job in `update.py` runs it after fetching the other cubes. It is written only when something other than the build date changed, and then the workflow commits it with the layers. If it fails, for any reason, the run notes it in the summary, keeps the published file and carries on; the exit code does not change. By hand:
+
+```bash
+python3 muni_finance.py
+```
+
+**Sources and fields.** Years and amount types are read from the cubes, not from the calendar. On 11 Dec 2026 they were:
+
+| Field | Cube | What |
+|---|---|---|
+| `capital` | `capital_v2` | Per year: `original` (ORGB), `adjusted` (ADJB), `actual` (AUDA) or `actual_ytd` (monthly ACT summed, with `ytd_to` the last month reported), and `spent_pct_adjusted`, or `spent_pct_original` where the cube has no adjusted budget. Capital types new + renewal + upgrading, as in the A5 total; the cube's depreciation and repairs types are left out. Years: 2023/24, the latest audited year with adjusted budgets; 2024/25, the latest audited year, which has no adjusted budgets in the cube; and 2026/27, the budget year, to Sep 2026. |
+| `capital_by_function` | `capital_v2` | The audited actual by function class: the subcategory of the cube's function table, such as Road transport, Water management, Waste water management, Energy sources, Housing. `capital_v2` gives only the function code; the classes come from `incexp_v2`, which uses the same table. 2024/25, or 2023/24 where 2024/25 is flagged. The asset-class items have no grouping in the cube, so they are not used. |
+| `grants` | `grants_v2` | Per grant, by the cube's code: `allocation` (ADJB), `transferred` (TRFR), `spent` (ACT, 12 months) and `unspent_pct` = (transferred − spent) / transferred. 2025/26, the latest year with all 12 months; 2024/25 is missing from the cube. The equitable share is left out. Names are in `meta.grant_names`. |
+| `repairs` | `repmaint_v2`, `financial_position_v2` | The audited amount in the municipality's latest audited year (2024/25 for 246), and `pct_of_ppe` against audited PPE (item 0230) of the same year. Not Treasury's 8 % norm, which also counts investment property. |
+| `contact` | `municipalities` | Switchboard, website, street and postal address. |
+| `name`, `category` | `municipalities` | A metro, B local, C district. |
+
+`meta` gives the build date, the source URLs, the years and amount-type labels used, the checks and the notes.
+
+**Checks.** Values are published as received. A value that cannot be right gets a `check` with the reason, and no percentage is worked out from it; `meta.notes` lists them.
+- Capital: an actual below zero, or more than 3 times its budget, is flagged. eThekwini's 2024/25 audited capital is R 149 bn against a R 7,7 bn budget, more than twice its whole PPE, so it cannot be a year's spending. 36 of the 2023/24 and 27 of the 2024/25 audited totals are more than 3 times the budget; with the negative ones, 90 year rows were flagged.
+- Capital by function: the classes must add up to the capital total within R 1, or the split is left out. All 229 did.
+- Grants: spending above the transfer by more than R 1, spending with no transfer in the cube, and negative values are flagged: 347 grant lines. Spending above the transfer can include roll-overs from earlier years. USDG and UDFG, among others, have no transfers in the cube for any municipality.
+- Repairs: `pct_of_ppe` is given only when audited PPE is between half and twice the budgeted year-end PPE. For some municipalities and years the cube holds the year's movement in PPE instead of the balance; eThekwini's 2023/24 audited PPE is R 4,0 bn against R 62,3 bn budgeted. 228 of 253 have the share. As a cross-check, `repmaint_v2` agrees with `capital_v2`'s own repairs type within 1 % for 247 of 252.
+
+**Privacy.** Contact details come from the `municipalities` cube only. The `officials` cube, which names staff, is not used.
+- Switchboard numbers that match the mobile pattern 06x, 07x or 08x are not published. That withheld two numbers, both 086 and 087 lines (DC2, EC136).
+- Websites with an obvious capture error are repaired and listed in the notes, for example `http://http://…` and `http://koukamma@koukamma.gov.za`.
+- The build fails, writing nothing, if any output text holds an e-mail address whose mailbox is not a generic office word such as `info`, or a number that matches the mobile pattern.
+
+**Terms.** The API documentation (`municipaldata.treasury.gov.za/docs`) says use is subject to National Treasury's Terms of Use and that, "subject to certain limitations", the data may be used "freely and flexibly, for both commercial and non-commercial purposes, at no cost". The full terms at `municipalmoney.gov.za/terms` could not be read on 11 Dec 2026, so the limitations have not been checked. Credit: Municipal Money, National Treasury.
+
 ## Not done yet
 
 - **Geocoding.** Placing awards at the tender town is the weakest part of the data. Geocoding the place names in tender descriptions would improve it.

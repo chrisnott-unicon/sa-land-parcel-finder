@@ -2,7 +2,8 @@
 
     python3 update.py daily       awarded construction tenders on eTenders, recent ones
     python3 update.py weekly      Restricted Suppliers report, plus a full eTenders sweep
-    python3 update.py quarterly   Municipal Money cubes (municipalities, uifwexp, audit_opinions)
+    python3 update.py quarterly   Municipal Money cubes (municipalities, uifwexp, audit_opinions),
+                                  and data/procurement/muni_finance.json (muni_finance.py)
     python3 update.py backfill    full eTenders sweep; use it to create or rebuild src/st2.json
 
 The scheduled workflow .github/workflows/refresh-procurement.yml runs it. Paths are
@@ -18,6 +19,8 @@ When the published layers change it writes:
   data/procurement/*      the layers, with meta.json "updated" set to today
   data/update_log.csv     one row for the run
   tools/procurement/src/  the refreshed inputs (st2.json, nom.json, restricted.json, ...)
+The quarterly job also rebuilds data/procurement/muni_finance.json. If that fails, the run notes it,
+keeps the published file and carries on: it never changes the exit code.
 Every run, changed or not, writes its summary to GITHUB_STEP_SUMMARY and changed=true|false to GITHUB_OUTPUT.
 """
 import csv, datetime as dt, filecmp, html, http.client, json, os, re, shutil, subprocess, sys, tempfile, time
@@ -361,6 +364,27 @@ def fetch_cubes():
     return out
 
 
+FINANCE = 'muni_finance.json'
+
+
+def build_finance(work, fetch=None):
+    """Build muni_finance.json into the work folder. Returns its path if it differs from the published
+    file, else None. Any failure is noted and the published file kept, so it cannot stop the layers."""
+    try:
+        import muni_finance
+        fetch = fetch or (lambda url, params: get_json(url, params, timeout=180, tries=3))
+        doc = muni_finance.build(muni_finance.fetch_all(fetch), TODAY)
+        path = os.path.join(work, FINANCE)
+        if not muni_finance.write(doc, path, previous=os.path.join(SITE, FINANCE)):
+            note(f'{FINANCE} unchanged')
+            return None
+    except Exception as e:                # a bug as much as a bad source: either way keep the published file
+        note(f'{FINANCE} not rebuilt, the published file is kept: {e!r}'[:500])
+        return None
+    note(muni_finance.summary(doc))
+    return path
+
+
 # ------------------------------------------------------------------ build and compare
 
 def run(cmd):
@@ -458,6 +482,7 @@ def refresh(mode, work):
         else:
             note('Restricted Suppliers report unchanged')
 
+    finance = None
     if mode == 'quarterly':
         for name, rows in fetch_cubes().items():
             if rows != load(os.path.join(SRC, name)):
@@ -465,6 +490,7 @@ def refresh(mode, work):
                 note(f'Municipal Money {name} changed: {len(rows)} rows')
         if not inputs:
             note('Municipal Money cubes unchanged')
+        finance = build_finance(work)
 
     for name, content in inputs.items():
         path = os.path.join(wsrc, name)
@@ -505,6 +531,10 @@ def refresh(mode, work):
             if new_log:
                 w.writeheader()
             w.writerow(row)
+    if finance:
+        # After the layers, so that meta.json "updated" and the update log keep to the procurement layers.
+        shutil.copy(finance, os.path.join(SITE, FINANCE))
+        changed.append(FINANCE)
     summary(mode, row, changed, written)
 
 
