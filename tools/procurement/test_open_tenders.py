@@ -183,8 +183,25 @@ class Scope(unittest.TestCase):
                      'REPAIRS AND MAINTENANCE OF MUNICIPAL OFFICES',
                      'Request for Proposals: upgrade the HVAC system, replace the Building Management System']:
             self.assertIsNone(rules.open_out_of_scope(desc), desc)
-        # The award rules are unchanged.
-        self.assertIsNone(rules.out_of_scope('Annual service to the 640kVA custom built-up generator', ''))
+        # Awards use the same rules.
+        self.assertEqual(rules.out_of_scope('Annual service to the 640kVA custom built-up generator', ''), 'equipment maintenance')
+
+    def test_studies_design_and_plant_rules_keep_building_work_in(self):
+        # Award lines the first draft of these rules took out by mistake.
+        for desc in ['REQUEST FOR PROPOSAL FOR THE DESIGN AND BUILD OF A MULTI-STOREY PARKADE FOR THE 96 RISSIK STREET BUILDING',
+                     'Request for proposals for the design and construction of TradeZone ii warehouse 2 top structure (turnkey project)',
+                     'THE APPOINTMENT A CONTRACTOR FOR THE INSTALLATION OF BULK WATER & SEWAGE CONNECTION FOR DRIFTSANDS RELOCATION, INCLUDING RELEVANT STUDIES',
+                     'Supply, service, install and repair Electrical services and electrical consumables at the Sasolburg sites: Engineering studies campus',
+                     'ELECTRICAL, MECHANICAL MAINTENANCE AND REFURBISHMENT OF WATER AND SEWER PUMP STATIONS AND WASTEWATER TREATMENT WORKS',
+                     'Condition assessment and rehabilitation of bridges on the R61']:
+            self.assertIsNone(rules.out_of_scope(desc, ''), desc)
+        for desc, rule in {
+            'Appointment of a service provider to conduct visual condition assessments of 3000 kms of paved roads in accordance with TMH9': 'professional or other services',
+            'RENTABLE OFFICE ACCOMMODATION FOR THE GAUTENG PARTNERSHIP FUND HEAD OFFICE FOR A PERIOD OF THREE (3) YEARS': 'operations, not construction',
+            'PRETORIA: MAINTENANCE, REPAIRS AND REFURBISHMENT OF LIFTS AT VARIOUS GOVERNMENT BUILDINGS FOLLOW ON CONTRACT': 'equipment maintenance',
+            'THE APPOINTMENT OF A SERVICE PROVIDER/S TO RENDER MECHANICAL MAINTENANCE SUPPORTING SERVICES TO ERWAT': 'equipment maintenance',
+        }.items():
+            self.assertEqual(rules.out_of_scope(desc, ''), rule, desc)
 
 
 class Privacy(unittest.TestCase):

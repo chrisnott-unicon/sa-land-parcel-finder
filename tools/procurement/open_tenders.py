@@ -259,7 +259,7 @@ def build(listed, now, places):
         'source': 'eTenders (National Treasury), tenders advertised in the construction categories',
         'listed': len(listed), 'listed_other_category': other, 'listed_not_open': not_open,
         'open': len(feats) + len(unplaced), 'placed': len(feats), 'unplaced': len(unplaced),
-        'excluded': len(rows), 'excluded_by_rule': {name: sum(e['rule'] == name for e in rows) for name in dict.fromkeys(n for n, _ in rules.SCOPE + rules.OPEN_SCOPE)},
+        'excluded': len(rows), 'excluded_by_rule': {name: sum(e['rule'] == name for e in rows) for name, _ in rules.SCOPE},
         'closing_earliest': closings[0] if closings else None, 'closing_latest': closings[-1] if closings else None,
         'briefing_venues_withheld': withheld,
     }

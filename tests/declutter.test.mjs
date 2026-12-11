@@ -35,3 +35,26 @@ test('without an award, the open-tender pin keeps the point and the site steps a
   assert.deepEqual([out[1].dx, out[1].dy], [0, 0]);
   assert.ok(out[0].dx >= 34 / 2 + GAP_PX + 32 / 2 - 1);
 });
+
+test('zoomed out, clusters that only overlap their neighbours stay put instead of chaining into a row', () => {
+  // A coast of award clusters with open-tender pins and sites between them, each 30 px from the next.
+  const items = [];
+  for (let k = 0; k < 12; k++) items.push([award, pin, square][k % 3](100 + k * 30, 300));
+  const out = rowOffsets(items);
+  assert.deepEqual(out.map((o) => o.dx), items.map(() => 0));
+  assert.deepEqual(out.map((o) => o.dy), items.map(() => 0));
+});
+
+test('a row holds only the symbols on its own point, however many rows sit side by side', () => {
+  const items = [award(100, 100), pin(100, 100), award(140, 100), pin(141, 100), square(142, 101)];
+  const out = rowOffsets(items);
+  // Same-layer awards never move; each pin joins the award on its point, not a longer row.
+  assert.equal(out[0].dx, 0);
+  assert.equal(out[2].dx, 0);
+  assert.equal(out[1].group, out[0].group);
+  assert.equal(out[3].group, out[2].group);
+  assert.equal(out[4].group, out[2].group);
+  assert.notEqual(out[0].group, out[2].group);
+  assert.equal(out[3].dx, 140 + 24 + GAP_PX + 17 - 141);
+  assert.ok(Math.max(...out.map((o) => Math.abs(o.dx))) <= 48 / 2 + GAP_PX + 34 + GAP_PX + 32);
+});

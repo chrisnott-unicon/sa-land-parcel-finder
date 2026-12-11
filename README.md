@@ -57,7 +57,7 @@ It is a static site with no server, no database, no sign-in and no tracking. It 
 - Share link, print/PDF report, directions, and save to the device. A link pasted into an open tab opens its parcel, and Back and Forward step through the parcels opened.
 
 **Public procurement (Tenders tab)**
-- **Construction awards:** awards published on eTenders since 1 Dec 2023. On 11 Dec 2026 the map placed 4 304 awards worth R 232 983 276 313,39. 8 of those values, worth R 27 409 820 281,64, are flagged as probable capture errors and left out of the totals, shading and largest awards, which leaves R 205 573 456 031,75.
+- **Construction awards:** awards published on eTenders since 1 Dec 2023. On 11 Dec 2026 the map placed 4 253 awards worth R 231 074 482 313,24. 8 of those values, worth R 27 409 820 281,64, are flagged as probable capture errors and left out of the totals, shading and largest awards, which leaves R 203 664 662 031,60.
   - Shown as clustered points. Each cluster label gives the count and total value.
   - Point colour shows the enterprise type: EME, QSE, generic or not stated.
   - A red ring marks a supplier now on the restricted list. A dashed outline at the smallest size marks a value that is probably a capture error.
@@ -223,7 +223,7 @@ The browser calls the CSG ArcGIS REST service directly. The service allows cross
    - **Capture errors:** some values and dates are capture errors. On 11 Dec 2026:
      - 8 placed awards worth R 27 409 820 281,64 are flagged as probable value errors (far above the CIDB grade the tender asks for, or R 1 bn or more for repairs or a small asset such as a school). The site leaves them out of every total;
      - 5 placed awards carry a doubtful date.
-   - **Not construction:** 1 054 award lines worth R 34 314 137 154,41 are left out by the scope rules in `tools/procurement/rules.py`.
+   - **Not construction:** 1 108 award lines worth R 36 234 815 203,91 are left out by the scope rules in `tools/procurement/rules.py`: professional services and studies, supply only, radar equipment, operations such as office leases, equipment maintenance (generators, lifts, air-conditioning, CCTV) and consulting firms that name no construction. Open tenders use the same rules.
    - **CIDB grade limits** in `rules.py` are not yet checked against the gazette.
    - **Left out:** award lines that eTenders marks as deleted, and lines that repeat the tender number, supplier and value of an earlier line.
    - Naming companies as restricted carries reputational risk. Keep the disclaimer prominent.

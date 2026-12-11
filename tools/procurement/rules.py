@@ -16,34 +16,38 @@ SUPPLY = re.compile(r'\bsupply,? (and|&) deliver|\bsupply, deliver|^\W*(the )?(s
 # consulting firm's line goes only when its description names no construction at all.
 BUILT = re.compile(WORK.pattern + r'|cons?truction|maint|road|hous|units?\b|toilet|sanit|borehole|drill|pipe|reservoir|'
                    r'water|electrif|\bbuild|gravel|earthworks|infrastructure|reticulation|tiles|storage', re.I)
-# Award lines that are not construction work. The first rule that matches is the reason recorded.
+# Work that eTenders lists under the construction categories but a contractor would not build.
+NOT_BUILT = re.compile(r'cons?truct|\bbuild\b|\bbuilding\b|civil|\binsta(ll|la)', re.I)
+STUDIES = re.compile(r'condition assessments?|\bconduct an? (\w+ ){0,2}assessment|\bvaluations?\b|\bstud(y|ies)\b', re.I)
+# Design proposals are professional work unless the contractor also builds ("design and build", "design and construction").
+DESIGN = re.compile(r'proposals? for the design', re.I)
+OPERATIONS = re.compile(r'cargo handling|handling services|office accommodation|vending system|\blease of\b|\bleasing\b', re.I)
+PLANT = re.compile(r'\b(maint|servic|repair)\w*\b.{0,80}\b(generators?|ups|uninterruptible|lifts?|escalators?|air[- ]?condition\w*|'
+                   r'instrumentation|cctv|diesel engines?|telemetry|compressors?)\b', re.I)
+PLANT_LABOUR = re.compile(r'(mechanical|c ?& ?i) maintenance|maintenance labour', re.I)
+RENEWAL = re.compile(r'rehabilitat|upgrad|refurbish', re.I)
+
+# Award lines and open tenders that are not construction work. The first rule that matches is the reason recorded.
 SCOPE = [
-    ('professional or other services', lambda d, s: EXCL.search(d)),
+    # A study or design that is part of building work stays in: "design and build", "installation ... including studies".
+    ('professional or other services', lambda d, s: EXCL.search(d) or (STUDIES.search(d) and not NOT_BUILT.search(d)
+                                                                       and not RENEWAL.search(d))
+                                                    or (DESIGN.search(d) and not re.search(r'cons?truct|\bbuild\b', d, re.I))),
     ('supply and delivery only', lambda d, s: SUPPLY.search(d) and not WORK.search(d)),
     ('radar equipment', lambda d, s: re.search(r'\bradars?\b', d, re.I) and not re.search(r'tower|cons?truct', d, re.I)),
-    ('equipment maintenance', lambda d, s: re.search(r'\b(maint|servic|repair)\w*\b.{0,60}\b(transformers?|switch ?gears?|'
-                                                     r'locomotives?)\b', d, re.I) and not re.search(r'cons?truct|\bbuild|civil', d, re.I)),
+    ('operations, not construction', lambda d, s: OPERATIONS.search(d) and not WORK.search(d)),
+    ('equipment maintenance', lambda d, s: (re.search(r'\b(maint|servic|repair)\w*\b.{0,60}\b(transformers?|switch ?gears?|'
+                                                      r'locomotives?)\b', d, re.I) and not re.search(r'cons?truct|\bbuild|civil', d, re.I))
+                                           or (PLANT.search(d) and not NOT_BUILT.search(d))
+                                           # "mechanical maintenance and refurbishment of pump stations and treatment works" is works
+                                           or (PLANT_LABOUR.search(d) and not NOT_BUILT.search(d) and not WORK.search(d))),
     ('consulting firm, no construction named', lambda d, s: re.search(r'consult', s, re.I) and not BUILT.search(d)),
 ]
 def out_of_scope(desc, supplier):
     return next((name for name, test in SCOPE if test(desc, supplier)), None)
 
-# Open tenders: more kinds of work that eTenders lists under the construction categories but a contractor
-# would not build. Kept apart from SCOPE so that the published award figures do not change with them.
-NOT_BUILT = re.compile(r'cons?truct|\bbuild\b|\bbuilding\b|civil|\binsta(ll|la)', re.I)
-OPEN_SCOPE = [
-    ('professional or other services', lambda d: re.search(r'condition assessments?|\bconduct an? (\w+ ){0,2}assessment|\bvaluations?\b|'
-                                                         r'\bstud(y|ies)\b|proposals? for the design', d, re.I)),
-    ('operations, not construction', lambda d: re.search(r'cargo handling|handling services|office accommodation|'
-                                                        r'vending system|\blease of\b|\bleasing\b', d, re.I) and not WORK.search(d)),
-    ('equipment maintenance', lambda d: (re.search(r'\b(maint|servic|repair)\w*\b.{0,80}\b(generators?|ups|uninterruptible|lifts?|'
-                                                   r'escalators?|air[- ]?condition\w*|instrumentation|cctv|diesel engines?|telemetry|'
-                                                   r'compressors?)\b', d, re.I)
-                                         or re.search(r'(mechanical|c ?& ?i) maintenance|maintenance labour', d, re.I))
-                                        and not NOT_BUILT.search(d)),
-]
 def open_out_of_scope(desc):
-    return out_of_scope(desc, '') or next((name for name, test in OPEN_SCOPE if test(desc)), None)
+    return out_of_scope(desc, '')     # no supplier yet, so the consulting-firm rule never applies
 
 # ---------- checks for capture errors ----------
 # Upper tender value limit of each CIDB contractor grade, in rand (grade 9: none). Believed to be the limits of the

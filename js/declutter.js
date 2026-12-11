@@ -1,57 +1,52 @@
 // Awards, open tenders and project sites are often placed at the same town point, each by its own
-// cluster layer, so their symbols stack. After every redraw, symbols of different layers that overlap
+// cluster layer, so their symbols stack. After every redraw, symbols of different layers on one point
 // step aside into a row: the first layer's symbol keeps the point, the others line up to its right.
 // Only the drawing moves (CSS translate); positions, popups and clustering are untouched.
 // While one cluster is fanned out, the other layers' symbols on its point fade out of the way.
 
 export const GAP_PX = 4;
+// Symbols whose points are this close share a point. Overlap alone is not enough: zoomed out, clusters
+// along a coast all overlap their neighbours, and grouping by overlap chained them into one long row.
+export const SAME_POINT_PX = 12;
 
 /**
  * items: { rank, x, y, w, h, vy, fixed } in screen pixels. x, y is the point the symbol marks;
  * x, y + vy the centre of what is drawn; w, h its size. fixed items cannot move.
- * Returns, per item, { dx, dy, group } with group the index of its overlap set, or -1 if it overlaps
- * nothing of another layer.
+ * Each row has one seed, taken in order (fixed first, then rank); it gathers the overlapping symbols of
+ * other layers whose points are within `near` of its own, so a row never grows by chaining.
+ * Returns, per item, { dx, dy, group } with group the index of its row, or -1 if it is in none.
  */
-export function rowOffsets(items, gap = GAP_PX) {
-  const n = items.length;
-  const parent = items.map((_, i) => i);
-  const root = (i) => (parent[i] === i ? i : (parent[i] = root(parent[i])));
+export function rowOffsets(items, gap = GAP_PX, near = SAME_POINT_PX) {
   const cy = (it) => it.y + (it.vy || 0);
-  for (let i = 0; i < n; i++) {
-    for (let j = i + 1; j < n; j++) {
-      const a = items[i];
-      const b = items[j];
-      if (Math.abs(a.x - b.x) < (a.w + b.w) / 2 && Math.abs(cy(a) - cy(b)) < (a.h + b.h) / 2) parent[root(i)] = root(j);
-    }
-  }
-  const sets = new Map();
-  items.forEach((_, i) => {
-    const r = root(i);
-    if (!sets.has(r)) sets.set(r, []);
-    sets.get(r).push(i);
-  });
+  const overlap = (a, b) => Math.abs(a.x - b.x) < (a.w + b.w) / 2 && Math.abs(cy(a) - cy(b)) < (a.h + b.h) / 2;
+  const order = items.map((_, i) => i).sort((i, j) => (items[j].fixed ? 1 : 0) - (items[i].fixed ? 1 : 0)
+    || items[i].rank - items[j].rank || items[i].x - items[j].x || items[i].y - items[j].y);
+  const taken = new Array(items.length).fill(false);
   const out = items.map(() => ({ dx: 0, dy: 0, group: -1 }));
   let g = 0;
-  for (const idx of sets.values()) {
-    if (idx.length < 2 || new Set(idx.map((i) => items[i].rank)).size < 2) continue;
-    idx.sort((i, j) => (items[j].fixed ? 1 : 0) - (items[i].fixed ? 1 : 0) || items[i].rank - items[j].rank || items[i].x - items[j].x);
-    const first = items[idx[0]];
-    let right = first.x + first.w / 2;
-    const midY = cy(first);
-    for (const i of idx) {
+  order.forEach((s, pos) => {
+    if (taken[s]) return;
+    const seed = items[s];
+    const row = order.slice(pos + 1).filter((i) => {
       const it = items[i];
+      return !taken[i] && !it.fixed && it.rank !== seed.rank && Math.hypot(it.x - seed.x, it.y - seed.y) <= near && overlap(seed, it);
+    });
+    if (!row.length) return;
+    taken[s] = true;
+    out[s].group = g;
+    let right = seed.x + seed.w / 2;
+    const midY = cy(seed);
+    for (const i of row) {
+      const it = items[i];
+      taken[i] = true;
       out[i].group = g;
-      if (i === idx[0] || it.fixed) {
-        right = Math.max(right, it.x + it.w / 2);
-        continue;
-      }
       const x = right + gap + it.w / 2;
       out[i].dx = Math.round(x - it.x);
       out[i].dy = Math.round(midY - cy(it));
       right = x + it.w / 2;
     }
     g++;
-  }
+  });
   return out;
 }
 
