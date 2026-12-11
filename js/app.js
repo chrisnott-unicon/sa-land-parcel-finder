@@ -1,5 +1,5 @@
 import { CSG, LYR, PARCEL_LAYERS, LAYER_GROUPS, BASEMAPS, CSG_CREDIT, OSM_CREDIT, SA_BOUNDS, NOMINATIM } from './config.js';
-import { queryAtPoint, queryWhere, queryByPolygon, extentOf, suggest, findCandidate, serviceHealth, nationalMetadata } from './arcgis.js';
+import { queryAtPoint, queryWhere, queryByPolygon, extentOf, countWhere, outlinesOf, suggest, findCandidate, serviceHealth, nationalMetadata } from './arcgis.js';
 import { parseQuery, buildQueries, describeIntent } from './search.js';
 import { describeParcel, legalStatusKey, fmtDate, areaMismatch, titleCase } from './parcel.js';
 import { toLo, toUtm, loZone, polygonArea, boundarySchedule, fmtNum, fmtArea, fmtLength, fmtDms, fmtAngle, centroidOfRing } from './geo.js';
@@ -116,15 +116,22 @@ translateDom();
 langSelect.addEventListener('change', () => {
   settings.set('lang', setLang(langSelect.value));
   translateDom();
+  markTabOverflow();
+  showSelectedTab();
   renderLayersPane();
   renderHelpPane();
   renderSavedPane();
+  if (state.selected?.attributes) {
+    state.selected.desc = describeParcel(state.selected.attributes, state.selected.layer, getLang());
+    state.selected.title = state.selected.desc.title;
+  }
   if (state.selected) renderProperty(state.selected);
   else renderWelcome();
   if (state.lastResults) renderResults(state.lastResults);
   proc.render();
   session.render();
   updateServiceStatus();
+  showDataDate();
 });
 
 // ---------------------------------------------------------------- map
@@ -216,6 +223,8 @@ if (state.water) waterLayer.addTo(map);
 const highlight = LF.featureGroup().addTo(map);
 const labels = LF.layerGroup().addTo(map);
 const marks = LF.layerGroup().addTo(map);
+// Where the listed search results are, so the map shows them as the list does.
+const resultMarks = LF.featureGroup().addTo(map);
 
 const measure = createMeasure(map, {
   onChange: ({ distanceText, areaText }) => {
@@ -241,7 +250,10 @@ function readHash() {
   return out;
 }
 
-function writeHash() {
+// Choosing a parcel adds a history entry, so Back and Forward step between parcels; moving the map
+// only updates the current entry.
+let shownHash = location.hash;
+function writeHash({ push = false } = {}) {
   const c = map.getCenter();
   const p = new URLSearchParams();
   p.set('map', `${map.getZoom()}/${c.lat.toFixed(5)}/${c.lng.toFixed(5)}`);
@@ -249,8 +261,44 @@ function writeHash() {
   if (s?.attributes.ID) p.set('p', s.attributes.ID);
   else if (s) p.set('pt', `${s.lat.toFixed(6)},${s.lon.toFixed(6)}`);
   if (state.basemap !== 'streets') p.set('b', state.basemap);
-  history.replaceState(null, '', `#${p.toString().replace(/%2F/g, '/').replace(/%2C/g, ',')}`);
+  const next = `#${p.toString().replace(/%2F/g, '/').replace(/%2C/g, ',')}`;
+  const was = new URLSearchParams(location.hash.slice(1));
+  if (push && (was.get('p') || was.get('pt') || '') !== (p.get('p') || p.get('pt') || '')) history.pushState(null, '', next);
+  else history.replaceState(null, '', next);
+  shownHash = location.hash;
 }
+
+/** Show what the address names: at start, for a link pasted into an open tab, and on Back or Forward. */
+function applyHash(hash, { initial = false } = {}) {
+  // At start the basemap and view are set before the panes are drawn.
+  if (!initial) {
+    const b = BASEMAPS.some((x) => x.id === hash.basemap) ? hash.basemap : 'streets';
+    if (state.basemap !== b) { setBasemap(b); renderLayersPane(); }
+    if (hash.view) map.setView([hash.view.lat, hash.view.lon], hash.view.zoom);
+  }
+  if (hash.tab) showPanel(hash.tab);
+  if (hash.code) {
+    if (state.selected?.attributes?.ID === hash.code) return;
+    runSgSearch(hash.code).then((hits) => {
+      if (hits.length) selectParcel(hits[0].layer, hits[0].feature, { zoom: !hash.view, history: 'replace' });
+    });
+  } else if (hash.point) {
+    identifyAt(LF.latLng(hash.point.lat, hash.point.lon), { history: 'replace' });
+  } else if (!initial && state.selected) {
+    state.selected = null;
+    highlight.clearLayers();
+    labels.clearLayers();
+    renderWelcome();
+  }
+}
+
+function onAddressChange() {
+  if (location.hash === shownHash) return;
+  shownHash = location.hash;
+  applyHash(readHash());
+}
+window.addEventListener('hashchange', onAddressChange);
+window.addEventListener('popstate', onAddressChange);
 map.on('moveend', debounce(() => {
   writeHash();
   settings.set('view', { lat: map.getCenter().lat, lon: map.getCenter().lng, zoom: map.getZoom() });
@@ -291,11 +339,14 @@ window.addEventListener('online', () => { updateServiceStatus(); checkService();
 window.addEventListener('offline', updateServiceStatus);
 
 let dataInfo = null;
+// The date of the CSG's national summary, not a cut-off: parcels loaded after it are already on the map.
+function showDataDate() {
+  if (dataInfo?.date) $('#data-date').textContent = t('dataDate', { date: dataInfo.dateMs !== null ? fmtDate(dataInfo.dateMs) : dataInfo.date });
+}
 nationalMetadata()
   .then((info) => {
     dataInfo = info;
-    // The date of the CSG's national summary, not a cut-off: parcels loaded after it are already on the map.
-    if (info.date) $('#data-date').textContent = t('dataDate', { date: info.dateMs !== null ? fmtDate(info.dateMs) : info.date });
+    showDataDate();
   })
   .catch(() => {});
 
@@ -315,8 +366,31 @@ function setTab(name, { focus = false } = {}) {
   }
   $('.panes').scrollTop = 0;
   if (focus) $(`#tab-${name}`).focus();
+  showSelectedTab();
   if (opening) proc.open();
 }
+
+// Long labels (isiZulu, narrow phones) make the tab bar scroll; mark the cut edges so the hidden tabs are not missed.
+const tabbar = $('.tabbar');
+const tabList = $('.tabs');
+function markTabOverflow() {
+  const max = tabList.scrollWidth - tabList.clientWidth;
+  tabbar.classList.toggle('more-prev', max > 1 && tabList.scrollLeft > 1);
+  tabbar.classList.toggle('more-next', max > 1 && tabList.scrollLeft < max - 1);
+}
+function showSelectedTab() {
+  const tab = $('.tabs [aria-selected="true"]');
+  if (!tab || tabList.scrollWidth <= tabList.clientWidth) return;
+  const edge = 30;
+  const left = tab.offsetLeft - tabList.offsetLeft;
+  if (left - edge < tabList.scrollLeft) tabList.scrollLeft = Math.max(0, left - edge);
+  else if (left + tab.offsetWidth + edge > tabList.scrollLeft + tabList.clientWidth) tabList.scrollLeft = left + tab.offsetWidth + edge - tabList.clientWidth;
+}
+tabList.addEventListener('scroll', markTabOverflow, { passive: true });
+new ResizeObserver(() => { markTabOverflow(); showSelectedTab(); }).observe(tabList);
+$$('.tab-more').forEach((b) => b.addEventListener('click', () => {
+  tabList.scrollBy({ left: (b.classList.contains('next') ? 1 : -1) * Math.round(tabList.clientWidth * 0.6) });
+}));
 $$('.tabs [role="tab"]').forEach((tab, i, all) => {
   tab.addEventListener('click', () => {
     setTab(tab.id.slice(4));
@@ -417,7 +491,7 @@ async function parcelsInArea(ring) {
       const key = a.ID ? `${a.ID}` : `${layer}/${parcels.length}`;
       if (seen.has(key)) continue;
       seen.add(key);
-      parcels.push({ name: describeParcel(a, layer).title, code: a.ID || '', geometry: ringsToGeoJSON(f.geometry.rings) });
+      parcels.push({ name: describeParcel(a, layer, getLang()).title, code: a.ID || '', geometry: ringsToGeoJSON(f.geometry.rings) });
     }
   }
   if (parcels.length > MAX_PARCELS) truncated = true;
@@ -473,7 +547,7 @@ async function fillDataCounts(el) {
 
 // ---------------------------------------------------------------- welcome pane
 
-const EXAMPLES = ['Erf 648 Hilton', 'Portion 2 of farm 878 FT', 'N0FT01400000064800000', 'Elands Kop', '-29.5550, 30.3050', 'Lo31 Y 61536.9 X 3269652.31'];
+const EXAMPLES = ['Erf 648 Hilton', 'Portion 2 of farm 878 FT', 'N0FT01400000064800000', 'Elands Kop', '-29.5550, 30.3050', 'Lo31 Y 67360.91 X 3270981.73'];
 
 function exampleButtons() {
   return h('div', { class: 'examples' }, EXAMPLES.map((ex) => h('button', { type: 'button', onclick: () => { $('#search-input').value = ex; syncClear(); runSearch(ex); } }, ex)));
@@ -681,7 +755,7 @@ function fillContext(p) {
     fill(also, 
       h('h3', { class: 'section-title' }, t('alsoHere')),
       c.others.map((o) => h('button', { type: 'button', class: 'result', onclick: () => selectFeature(o.layer, o.attributes.OBJECTID, { zoom: true }) },
-        h('span', { class: 't' }, describeParcel(o.attributes, o.layer).title),
+        h('span', { class: 't' }, describeParcel(o.attributes, o.layer, getLang()).title),
         h('span', { class: 's' }, [t(describeParcel(o.attributes, o.layer).kindKey), o.attributes.ID].filter(Boolean).join(' · ')))),
     );
   }
@@ -776,12 +850,12 @@ function pulseAt(latlng) {
   LF.marker(latlng, { interactive: false, keyboard: false, icon: LF.divIcon({ className: '', html: '<div class="pulse"></div>', iconSize: null }) }).addTo(marks);
 }
 
-function selectParcel(layer, feature, { zoom = true, others } = {}) {
+function selectParcel(layer, feature, { zoom = true, others, history: hist = 'push' } = {}) {
   identifyCtl?.abort();
   identifyCtl = new AbortController();
   const a = feature.attributes;
   const rings = feature.geometry?.rings || [];
-  const desc = describeParcel(a, layer);
+  const desc = describeParcel(a, layer, getLang());
   const centre = Number.isFinite(a.TAG_X) && Number.isFinite(a.TAG_Y) && a.TAG_X !== 0 ? [a.TAG_X, a.TAG_Y] : rings.length ? centroidOfRing(rings[0]) : [0, 0];
   const p = {
     layer, attributes: a, rings, desc, title: desc.title,
@@ -795,7 +869,7 @@ function selectParcel(layer, feature, { zoom = true, others } = {}) {
   renderProperty(p);
   showPanel('property');
   if (zoom) zoomToSelected();
-  writeHash();
+  writeHash({ push: hist === 'push' });
   $('#prop-title')?.focus({ preventScroll: true });
   loadContext(p, identifyCtl.signal).catch(() => {});
   return p;
@@ -817,7 +891,7 @@ async function selectFeature(layer, objectId, opts = {}) {
 }
 
 /** What is at this point? Picks the smallest parcel; the rest are listed as "also here". */
-async function identifyAt(latlng, { zoom = false, preferLayer = null } = {}) {
+async function identifyAt(latlng, { zoom = false, preferLayer = null, history: hist = 'push' } = {}) {
   identifyCtl?.abort();
   identifyCtl = new AbortController();
   const signal = identifyCtl.signal;
@@ -838,7 +912,7 @@ async function identifyAt(latlng, { zoom = false, preferLayer = null } = {}) {
   const rank = (x) => (preferLayer !== null && x.layer === preferLayer ? -1 : 0);
   hits.sort((x, y) => rank(x) - rank(y) || (x.attributes.GEOM_AREA ?? Infinity) - (y.attributes.GEOM_AREA ?? Infinity) || PARCEL_LAYERS.indexOf(x.layer) - PARCEL_LAYERS.indexOf(y.layer));
   const [best, ...others] = hits;
-  await selectFeature(best.layer, best.attributes.OBJECTID, { zoom, others });
+  await selectFeature(best.layer, best.attributes.OBJECTID, { zoom, others, history: hist });
 }
 
 async function renderPointInfo(lat, lon, signal) {
@@ -958,7 +1032,7 @@ const updateSuggestions = debounce(async () => {
     return;
   }
   const intents = parseQuery(q, { loZone: loZone(map.getCenter().lng) });
-  const local = intents.filter((i) => i.kind !== 'hint').slice(0, 3).map((i) => ({ label: t('suggestSearch', { q: describeIntent(i) }), action: () => runSearch(q) }));
+  const local = intents.filter((i) => i.kind !== 'hint').slice(0, 3).map((i) => ({ label: t('suggestSearch', { q: describeIntent(i, getLang()) }), action: () => runSearch(q) }));
   const hints = intents.filter((i) => i.kind === 'hint').map((i) => ({ hint: true, label: t(i.key) }));
   const placeItem = { label: t('suggestPlaces', { q }), action: () => runPlaceSearch(q) };
   const base = [{ items: [...local, ...hints] }];
@@ -989,30 +1063,118 @@ $('#search-form').addEventListener('submit', (e) => {
 });
 
 function parcelItem(layer, attributes) {
-  const d = describeParcel(attributes, layer);
-  const sub = [t(d.kindKey), d.divisionIsCode ? d.division : titleCase(d.division), d.province, Number.isFinite(attributes.GEOM_AREA) ? fmtArea(attributes.GEOM_AREA) : null].filter(Boolean).join(' · ');
-  return { title: d.title, sub, select: () => selectFeature(layer, attributes.OBJECTID, { zoom: true }) };
+  // Worded when drawn, so a list on screen follows a change of language.
+  const d = () => describeParcel(attributes, layer, getLang());
+  return {
+    get title() { return d().title; },
+    get sub() {
+      const x = d();
+      return [t(x.kindKey), x.divisionIsCode ? x.division : titleCase(x.division), x.province, Number.isFinite(attributes.GEOM_AREA) ? fmtArea(attributes.GEOM_AREA) : null].filter(Boolean).join(' · ');
+    },
+    layer, oid: attributes.OBJECTID, select: () => selectFeature(layer, attributes.OBJECTID, { zoom: true }),
+  };
+}
+
+// The CSG answers a search 50 rows at a time per layer. A list that stops there says so, gives the full
+// count where the CSG can count it, and offers the next 50.
+const PAGE = 50;
+
+async function countTotals(res, signal) {
+  for (const g of res.groups.filter((x) => x.paged?.length)) {
+    const counts = await Promise.all(g.paged.map((pg) => countWhere(pg.x.layer, pg.x.where, { signal }).catch(() => null)));
+    if (signal.aborted) return;
+    if (counts.every(Number.isFinite)) g.total = g.items.length + counts.reduce((a, c, i) => a + c - g.paged[i].offset, 0);
+  }
+  if (state.lastResults === res) renderResults(res);
+}
+
+async function showMore(res, g) {
+  const signal = searchCtl?.signal;
+  g.loadingMore = true;
+  renderResults(res);
+  const rs = await Promise.allSettled(g.paged.map((pg) => queryWhere(pg.x.layer, pg.x.where, { orderBy: pg.x.orderBy, count: PAGE, offset: pg.offset, opts: { signal } })));
+  if (signal?.aborted) return;
+  const added = [];
+  rs.forEach((r, i) => {
+    const pg = g.paged[i];
+    if (r.status !== 'fulfilled') return;
+    const feats = r.value.features || [];
+    for (const f of feats) added.push(parcelItem(pg.x.layer, f.attributes));
+    pg.offset += feats.length;
+    pg.done = !r.value.exceededTransferLimit || !feats.length;
+  });
+  g.items.push(...added);
+  g.paged = g.paged.filter((pg) => !pg.done);
+  g.loadingMore = false;
+  renderResults(res);
+  showResultsOnMap(res, added, signal, { fit: false });
+}
+
+/** Marks the listed parcels and farms on the map and, if asked, frames them. */
+async function showResultsOnMap(res, items, signal, { fit = true } = {}) {
+  const byLayer = new Map();
+  for (const it of items) {
+    if (it.layer === undefined || !Number.isFinite(it.oid)) continue;
+    if (!byLayer.has(it.layer)) byLayer.set(it.layer, new Map());
+    byLayer.get(it.layer).set(it.oid, it);
+  }
+  const bounds = LF.latLngBounds([]);
+  for (const it of items) if (it.latlng) bounds.extend(it.latlng);
+  const jobs = [];
+  for (const [layer, its] of byLayer) {
+    const ids = [...its.keys()];
+    for (let i = 0; i < ids.length; i += 100) jobs.push(outlinesOf(layer, ids.slice(i, i + 100), { signal }).then((json) => ({ its, json })));
+  }
+  const rs = await Promise.allSettled(jobs);
+  if (signal?.aborted || state.lastResults !== res) return;
+  for (const r of rs) {
+    if (r.status !== 'fulfilled') continue;
+    for (const f of r.value.json.features || []) {
+      const it = r.value.its.get(f.attributes.OBJECTID);
+      const b = LF.latLngBounds([]);
+      for (const ring of f.geometry?.rings || []) for (const [x, y] of ring) b.extend([y, x]);
+      if (!it || !b.isValid()) continue;
+      bounds.extend(b);
+      LF.circleMarker(b.getCenter(), { pane: 'highlight', radius: 6, color: '#ffffff', weight: 2, fillColor: '#e0115f', fillOpacity: 0.9 })
+        .bindTooltip(it.title, { direction: 'top', offset: [0, -6] })
+        .on('click', () => it.select())
+        .addTo(resultMarks);
+    }
+  }
+  for (const it of items) {
+    if (!it.latlng) continue;
+    LF.circleMarker(it.latlng, { pane: 'highlight', radius: 6, color: '#ffffff', weight: 2, fillColor: '#e0115f', fillOpacity: 0.9 })
+      .bindTooltip(it.title, { direction: 'top', offset: [0, -6] }).on('click', () => it.select()).addTo(resultMarks);
+  }
+  if (fit && bounds.isValid() && state.lastResults === res && !state.selected) map.fitBounds(bounds, fitOptions(16));
 }
 
 function renderResults(res) {
   state.lastResults = res;
   const pane = $('#pane-results');
   const total = res.groups.reduce((s, g) => s + g.items.length, 0);
+  const capped = res.groups.some((g) => g.paged?.length || g.more);
+  const known = res.groups.every((g) => !g.paged?.length || Number.isFinite(g.total));
+  const all = res.groups.reduce((s, g) => s + (g.paged?.length ? g.total || 0 : g.items.length), 0);
   const tab = $('#tab-results span');
-  fill(tab, t('tabResults'), total ? h('span', { class: 'count' }, total > 99 ? '99+' : total) : null);
+  fill(tab, t('tabResults'), total ? h('span', { class: 'count' }, total > 99 ? '99+' : capped ? `${total}+` : total) : null);
   fill(pane, 
     h('h2', { class: 'section-title', style: 'margin-top:0' }, t('resultsFor', { q: `“${res.query}”` })),
-    res.intentText ? h('p', { class: 'note' }, t('interpretedAs', { v: res.intentText })) : null,
+    res.intent ? h('p', { class: 'note' }, t('interpretedAs', { v: describeIntent(res.intent, getLang()) })) : null,
     res.loading ? h('p', { class: 'skeleton', role: 'status', id: 'search-status' }, searchingText(res)) : null,
     !res.loading && !total && res.stopped ? [
       h('p', { role: 'status' }, t(res.stopped === 'timeout' ? 'searchTimedOut' : 'searchFailed')),
       h('button', { type: 'button', class: 'btn small', onclick: () => runSearch(res.query) }, t('retry'))] : null,
     !res.loading && !total && !res.stopped ? [h('p', { role: 'status' }, t('noResults')), h('p', { class: 'note' }, t('noResultsTips')), exampleButtons()] : null,
-    !res.loading && total ? h('p', { class: 'note', role: 'status' }, t('resultsCount', { n: total })) : null,
+    !res.loading && total && !capped ? h('p', { class: 'note', role: 'status' }, t('resultsCount', { n: total })) : null,
+    !res.loading && total && capped ? h('p', { class: 'note warn-note', role: 'status' },
+      known && all > total ? t('resultsCountOf', { n: fmtNum(total, 0), all: fmtNum(all, 0) }) : t('resultsCountPlus', { n: fmtNum(total, 0) })) : null,
     res.groups.filter((g) => g.items.length).map((g) => h('div', { class: 'result-group' },
       h('h3', null, t(g.titleKey)),
       g.items.map((it) => h('button', { type: 'button', class: 'result', onclick: it.select }, h('span', { class: 't' }, it.title), it.sub ? h('span', { class: 's' }, it.sub) : null)),
       g.more ? h('p', { class: 'note' }, t('resultsMore', { n: g.items.length })) : null,
+      g.paged?.length ? h('button', { type: 'button', class: 'btn small', disabled: g.loadingMore || null, onclick: () => showMore(res, g) },
+        g.loadingMore ? t('loading') : t('resultsShowMore', { n: PAGE })) : null,
     )),
   );
 }
@@ -1073,6 +1235,7 @@ async function placeItems(q, signal) {
     return json.map((p) => ({
       title: p.name || p.display_name.split(',')[0],
       sub: p.display_name,
+      latlng: LF.latLng(Number(p.lat), Number(p.lon)),
       select: () => {
         const bb = p.boundingbox?.map(Number);
         const latlng = LF.latLng(Number(p.lat), Number(p.lon));
@@ -1091,13 +1254,14 @@ async function runSearch(q) {
   recent.add(q);
   searchCtl?.abort();
   searchCtl = new AbortController();
+  resultMarks.clearLayers();
   const signal = searchCtl.signal;
   const intents = parseQuery(q, { loZone: loZone(map.getCenter().lng) });
   if (!intents.length) return;
   const first = intents[0];
 
   if (first.kind === 'hint') {
-    renderResults({ query: q, intentText: null, groups: [], loading: false });
+    renderResults({ query: q, intent: null, groups: [], loading: false });
     showPanel('results');
     toast(t(first.key));
     return;
@@ -1107,13 +1271,13 @@ async function runSearch(q) {
     const go = () => { map.setView(latlng, Math.max(17, map.getZoom())); identifyAt(latlng); };
     const where = `${fmtDms(first.lat, 'N', 'S')} ${fmtDms(first.lon, 'E', 'W')}`;
     // The Results tab shows the point too, so its count never speaks for an earlier search.
-    renderResults({ query: q, intentText: describeIntent(first), loading: false, groups: [{ titleKey: 'groupPoint', items: [{ title: where, sub: first.lo ? `Lo${first.lo.cm} Y ${fmtNum(first.lo.y, 2)} · X ${fmtNum(first.lo.x, 2)}` : null, select: go }] }] });
+    renderResults({ query: q, intent: first, loading: false, groups: [{ titleKey: 'groupPoint', items: [{ title: where, sub: first.lo ? `Lo${first.lo.cm} Y ${fmtNum(first.lo.y, 2)} · X ${fmtNum(first.lo.x, 2)}` : null, select: go }] }] });
     go();
     toast(first.zoneAssumed ? t('loZoneAssumed', { lo: first.lo.cm, v: where }) : t('interpretedAs', { v: where }));
     return;
   }
 
-  const res = { query: q, intentText: describeIntent(first), groups: [], loading: true };
+  const res = { query: q, intent: first, groups: [], loading: true };
   showPanel('results');
   renderResults(res);
   watchSearch(res, searchCtl);
@@ -1129,18 +1293,23 @@ async function runSearch(q) {
   }
 
   const parcels = [], townships = [], farms = [];
-  let more = false;
+  const paged = []; // result sets that stopped at a page: { x, into, offset }
+  let townMore = false;
   let failed = 0;
   const seenTown = new Set();
   for (const intent of intents) {
     const qs = buildQueries(intent);
-    const rs = await Promise.allSettled(qs.map((x) => queryWhere(x.layer, x.where, { orderBy: x.orderBy, count: 50, opts: { signal } }).then((r) => ({ q: x, r }))));
+    const rs = await Promise.allSettled(qs.map((x) => queryWhere(x.layer, x.where, { orderBy: x.orderBy, count: PAGE, opts: { signal } }).then((r) => ({ q: x, r }))));
     if (signal.aborted) return;
     for (const r of rs) {
       if (r.status !== 'fulfilled') { failed++; continue; }
       const { q: x, r: json } = r.value;
-      if (json.exceededTransferLimit) more = true;
-      for (const f of json.features || []) {
+      const feats = json.features || [];
+      if (json.exceededTransferLimit) {
+        if (x.township) townMore = true;
+        else paged.push({ x, into: intent.kind === 'name' ? farms : parcels, offset: feats.length });
+      }
+      for (const f of feats) {
         if (x.township) {
           const code = f.attributes.TOWN_CODE;
           if (seenTown.has(code)) continue;
@@ -1189,14 +1358,17 @@ async function runSearch(q) {
   // No match only means something when the CSG answered every query.
   if (failed) res.stopped = 'failed';
   res.groups = [
-    { titleKey: 'groupParcels', items: parcels, more: more && parcels.length >= 50 },
-    { titleKey: 'groupTownships', items: townships },
-    { titleKey: 'groupFarms', items: farms, more: more && farms.length >= 50 },
+    { titleKey: 'groupParcels', items: parcels, paged: paged.filter((pg) => pg.into === parcels) },
+    { titleKey: 'groupTownships', items: townships, more: townMore },
+    { titleKey: 'groupFarms', items: farms, paged: paged.filter((pg) => pg.into === farms) },
     { titleKey: 'groupPlaces', items: places },
   ];
+  resultMarks.clearLayers();
   renderResults(res);
   const total = parcels.length + townships.length + farms.length + places.length;
-  if (total === 1) (parcels[0] || townships[0] || farms[0] || places[0]).select();
+  if (total === 1) { (parcels[0] || townships[0] || farms[0] || places[0]).select(); return; }
+  if (paged.length) countTotals(res, signal);
+  showResultsOnMap(res, [...parcels, ...farms, ...places], signal);
 }
 
 // ---------------------------------------------------------------- layers pane
@@ -1333,7 +1505,7 @@ function renderHelpPane() {
         ex('21-digit SG code', 'N0FT01400000064800000'),
         ex('Latitude, longitude', '-29.5550, 30.3050'),
         ex('Degrees, minutes, seconds', `29°33'18"S 30°18'18"E`),
-        ex('Lo coordinates', 'Lo31 Y 61536.9 X 3269652.31'),
+        ex('Lo coordinates', 'Lo31 Y 67360.91 X 3270981.73'),
       ),
       h('p', null, 'Suggestions from the CSG\'s own search appear as you type. Street addresses and place names are searched in OpenStreetMap when you choose "Search places and addresses".'),
       h('h3', null, 'On the map'),
@@ -1358,7 +1530,7 @@ function renderHelpPane() {
         : h('p', null, installPrompt ? h('button', { type: 'button', class: 'btn primary', onclick: install }, icon('i-install'), t('installApp')) : null, ' ',
           h('button', { type: 'button', class: 'link', 'data-page': 'install' }, t('installHow'))),
       h('div', { class: 'mobile-footer' },
-        h('h3', null, 'About this site'),
+        h('h3', null, t('aboutSite')),
         h('p', { class: 'credits' }),
         h('p', null, ['about', 'data', 'privacy', 'accessibility', 'disclaimer'].map((pg, i) => [i ? ' · ' : '', h('button', { type: 'button', class: 'link', 'data-page': pg }, t({ about: 'footerAbout', data: 'footerData', privacy: 'footerPrivacy', accessibility: 'footerAccess', disclaimer: 'footerDisclaimer' }[pg]))])),
       ),
@@ -1472,18 +1644,10 @@ function start() {
   renderHelpPane();
   updateInstall();
   setSheet('peek');
-  if (hash.tab) showPanel(hash.tab);
   checkService();
   proc.restore();
   refs.forEach((r) => r.restore());
-
-  if (hash.code) {
-    runSgSearch(hash.code).then((hits) => {
-      if (hits.length) selectParcel(hits[0].layer, hits[0].feature, { zoom: !hash.view });
-    });
-  } else if (hash.point) {
-    identifyAt(LF.latLng(hash.point.lat, hash.point.lon));
-  }
+  applyHash(hash, { initial: true });
 
   if ('serviceWorker' in navigator && location.protocol === 'https:') {
     navigator.serviceWorker.register('sw.js').catch(() => {});

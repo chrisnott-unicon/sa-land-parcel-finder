@@ -16,9 +16,11 @@ It is a static site with no server, no database, no sign-in and no tracking. It 
 - **Coordinates:**
   - decimal ("-29.5549, 30.3049")
   - degrees, minutes and seconds
-  - Lo system ("Lo31 Y 61536.9 X 3269652.31")
+  - Lo system ("Lo31 Y 67360.91 X 3270981.73")
 - **Place names**, via OpenStreetMap Nominatim, only when the user asks for a place search.
 - Typeahead suggestions from the CSG geocoders and recent searches.
+- Results are marked on the map and the map moves to show them. A single match opens directly.
+- The CSG returns 50 rows a layer at a time. A longer list says so ("Showing 52 of 512"), gives the full count where the CSG can count it, and offers the next 50.
 
 **Map**
 - Click or tap any parcel to identify it. The smallest parcel under the pointer wins, so an erf is chosen before the farm it lies in.
@@ -52,7 +54,7 @@ It is a static site with no server, no database, no sign-in and no tracking. It 
   - GeoJSON
   - DXF R12 in Lo coordinates for CAD
   - CSV of corners and sides
-- Share link, print/PDF report, directions, and save to the device.
+- Share link, print/PDF report, directions, and save to the device. A link pasted into an open tab opens its parcel, and Back and Forward step through the parcels opened.
 
 **Public procurement (Tenders tab)**
 - **Construction awards:** awards published on eTenders since 1 Dec 2023. On 11 Dec 2026 the map placed 4 304 awards worth R 232 983 276 313,39. 8 of those values, worth R 27 409 820 281,64, are flagged as probable capture errors and left out of the totals, shading and largest awards, which leaves R 205 573 456 031,75.
@@ -71,7 +73,7 @@ It is a static site with no server, no database, no sign-in and no tracking. It 
 - **Municipality panel:** click a municipality to see its audit outcome, its own awards, a three-year irregular expenditure chart, the suppliers it has restricted and a link to Municipal Money.
   - **Infrastructure finance:** capital budget against spending by year, capital spending by function, conditional infrastructure grants (allocation, spent, unspent), repairs and maintenance against the 8 % of PPE norm (MFMA Circular 71), and the municipal switchboard and website, with a copy button.
 - **Shared town points:** where awards, open tenders and project sites sit on the same town point, their symbols line up side by side, with the award on the point. When a cluster fans out, the other layers' symbols on that point fade until it closes.
-- **Open tenders:** construction tenders open for bids on eTenders, refreshed daily. Pins are coloured by days to closing; the list filters by text, province, closing window and CIDB grade, and the shown tenders download as CSV. Each popup copies the details, tender number or closing date. Contact names, e-mail addresses and phone numbers are never read or published.
+- **Open tenders:** construction tenders open for bids on eTenders, refreshed daily. Pins are coloured by days to closing; the list filters by text, province, closing window and CIDB grade, and the shown tenders download as CSV. Each popup copies the details, tender number or closing date. The list and popups give the closing time, and a tender drops off an open page once it closes. Services that are not building work are left out: professional services (condition assessments, studies, valuations, design proposals), operations (cargo handling, leases, office accommodation) and equipment maintenance (generators, UPS, lifts, air-conditioning, CCTV). Contact names, e-mail addresses and phone numbers are never read or published.
 - **Filters:** province, municipality, client, supplier, value range, date range, enterprise type and restricted suppliers only.
   - The summary gives totals, the EME share and the largest supplier.
   - It also lists the 15 largest awards, and the filtered awards can be downloaded as CSV.
@@ -157,6 +159,8 @@ It is a static site with no server, no database, no sign-in and no tracking. It 
   - English
   - Afrikaans
   - isiZulu, partial: untranslated text falls back to English
+  - parcel descriptions follow the language in the card, copies and downloads: "Restant van Erf 648 Hilton", "Insalela ye-Erf 648 Hilton".
+  - where the tab labels do not fit (isiZulu, narrow phones), the tab bar scrolls, with a fade and an arrow at the cut edge.
 - Accessibility to WCAG 2.2 AA as the aim:
   - keyboard operation throughout
   - screen-reader labels, live regions and visible focus

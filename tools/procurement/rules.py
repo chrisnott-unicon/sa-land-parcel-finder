@@ -28,6 +28,23 @@ SCOPE = [
 def out_of_scope(desc, supplier):
     return next((name for name, test in SCOPE if test(desc, supplier)), None)
 
+# Open tenders: more kinds of work that eTenders lists under the construction categories but a contractor
+# would not build. Kept apart from SCOPE so that the published award figures do not change with them.
+NOT_BUILT = re.compile(r'cons?truct|\bbuild\b|\bbuilding\b|civil|\binsta(ll|la)', re.I)
+OPEN_SCOPE = [
+    ('professional or other services', lambda d: re.search(r'condition assessments?|\bconduct an? (\w+ ){0,2}assessment|\bvaluations?\b|'
+                                                         r'\bstud(y|ies)\b|proposals? for the design', d, re.I)),
+    ('operations, not construction', lambda d: re.search(r'cargo handling|handling services|office accommodation|'
+                                                        r'vending system|\blease of\b|\bleasing\b', d, re.I) and not WORK.search(d)),
+    ('equipment maintenance', lambda d: (re.search(r'\b(maint|servic|repair)\w*\b.{0,80}\b(generators?|ups|uninterruptible|lifts?|'
+                                                   r'escalators?|air[- ]?condition\w*|instrumentation|cctv|diesel engines?|telemetry|'
+                                                   r'compressors?)\b', d, re.I)
+                                         or re.search(r'(mechanical|c ?& ?i) maintenance|maintenance labour', d, re.I))
+                                        and not NOT_BUILT.search(d)),
+]
+def open_out_of_scope(desc):
+    return out_of_scope(desc, '') or next((name for name, test in OPEN_SCOPE if test(desc)), None)
+
 # ---------- checks for capture errors ----------
 # Upper tender value limit of each CIDB contractor grade, in rand (grade 9: none). Believed to be the limits of the
 # 2019 adjustment of the Construction Industry Development Regulations (Government Gazette 42561, 5 July 2019,

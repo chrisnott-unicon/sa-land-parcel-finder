@@ -14,6 +14,7 @@ test('township labels are asked for once per name, with a halo; other layers kee
   assert.equal(lab.removeDuplicates, 'all');
   assert.equal(lab.deconflictionStrategy, 'dynamic');
   assert.equal(lab.symbol.haloSize, 1);
+  assert.equal(lab.maxScale, 8000); // not drawn on top of a single erf when zoomed right in
   assert.equal(town.minScale, 100000);
   for (const l of dl.filter((x) => x.id !== 1)) assert.equal(l.drawingInfo, undefined);
   assert.equal(dl.find((l) => l.id === 2).minScale, 30000);

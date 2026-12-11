@@ -63,7 +63,7 @@ export const GUIDES = [
 <h2>Datum</h2>
 <p>Since 1999 Lo coordinates use the <strong>Hartebeesthoek94</strong> datum, on the WGS84 ellipsoid, within a metre of GPS (WGS84) positions. Older plans may use the Cape datum on the Clarke 1880 ellipsoid; those coordinates differ by up to about 300 m and need converting before use.</p>
 <h2>Convert Lo to latitude and longitude</h2>
-<p>Type the coordinate into the search box on <a href="{rel}">the Bheka map</a>, for example <code>Lo31 Y 61536.9 X 3269652.31</code>. The map goes to the point and shows it in decimal degrees, degrees-minutes-seconds and UTM. Tap any point to see its Lo coordinates; the parcel card lists every corner in Lo, and the DXF download is drawn in Lo for CAD.</p>`,
+<p>Type the coordinate into the search box on <a href="{rel}">the Bheka map</a>, for example <code>Lo31 Y 67360.91 X 3270981.73</code>. The map goes to the point and shows it in decimal degrees, degrees-minutes-seconds and UTM. Tap any point to see its Lo coordinates; the parcel card lists every corner in Lo, and the DXF download is drawn in Lo for CAD.</p>`,
     related: ['measure-and-export', 'sg-code'],
   },
   {

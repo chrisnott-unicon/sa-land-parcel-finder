@@ -54,3 +54,22 @@ test('open tenders: CSV quotes text and keeps the briefing', () => {
   assert.ok(lines[1].startsWith('E5,"Upgrade, ""phase 2""",'), lines[1]);
   assert.match(lines[1], /,2026-12-15T10:00:00\+02:00,yes,Howick Civic Centre,/);
 });
+
+test('an open page drops tenders at their closing time and moves the rest on at midnight', async () => {
+  const { refreshOpen, prepareOpen, closingTime } = await import('../js/open-tenders-data.js');
+  const fc = { features: [
+    { geometry: { coordinates: [31, -29.8] }, properties: { tender_no: 'A', closing: '2026-12-11T23:30:00+02:00' } },
+    { geometry: { coordinates: [31, -29.8] }, properties: { tender_no: 'B', closing: '2026-12-15T11:00:00+02:00' } },
+  ] };
+  const at = (iso) => Date.parse(iso);
+  const recs = prepareOpen(fc, at('2026-12-11T18:10:00+02:00'));
+  assert.deepEqual(recs.map((r) => [r.tender_no, r.days, r.urgency]), [['A', 0, 'soon'], ['B', 4, 'week']]);
+  assert.equal(closingTime(recs[0].closing), '23:30');
+  // Still open at 23:29, gone at 23:30.
+  assert.equal(refreshOpen(recs, at('2026-12-11T23:29:00+02:00')).dropped, 0);
+  const late = refreshOpen(recs, at('2026-12-11T23:30:00+02:00'));
+  assert.deepEqual([late.dropped, late.recs.map((r) => r.tender_no)], [1, ['B']]);
+  // Past midnight SAST, B has three days left and turns "soon".
+  const next = refreshOpen(late.recs, at('2026-12-12T00:05:00+02:00'));
+  assert.deepEqual([next.recs[0].days, next.recs[0].urgency, next.changed], [3, 'soon', [late.recs[0].i]]);
+});

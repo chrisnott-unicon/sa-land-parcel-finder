@@ -3,6 +3,7 @@ import copy, datetime as dt, json, os, tempfile, unittest
 from unittest import mock
 
 import open_tenders as ot
+import rules
 import update
 
 try:
@@ -160,6 +161,30 @@ class Scope(unittest.TestCase):
         self.assertEqual(m['excluded_by_rule']['supply and delivery only'], 1)
         self.assertEqual(m['excluded_by_rule']['consulting firm, no construction named'], 0)
         self.assertEqual(list(excluded[0]), ot.EXCLUDED_COLS)
+
+    def test_open_tenders_also_leave_out_services_that_are_not_building_work(self):
+        out = {
+            'PROVISION OF THE TRANSPORTATION AND CARGO HANDLING SERVICES OF MANGANESE ORE (TRAIN OFF-LOADING)': 'operations, not construction',
+            'Execution of Bridge Condition Assessments on the North West Provincial Road Network': 'professional or other services',
+            'Annual service to the 640kVA custom built-up generator Site briefing on request': 'equipment maintenance',
+            'Re-Advertised RFQ for Service Maintenance of the Uninterruptible Power Supply (UPS) for four (4 ) Years': 'equipment maintenance',
+            'PROVISION OF PROPOSALS FOR THE DESIGN AND INSTALLATION OF A PACKAGED WASTEWATER TREATMENT PLANT': 'professional or other services',
+            'KBP PROPERTY VALUATION SERVICES': 'professional or other services',
+            'MONTHLY PREVENTATIVE MAINTENANCE, SERVICING AND 24-HOUR EMERGENCY CALL-OUT OF LIFTS': 'equipment maintenance',
+            'ACQUISITION OF OFFICE ACCOMMODATION OF 463.80M2 AND 12 PARKING BAYS': 'operations, not construction',
+        }
+        for desc, rule in out.items():
+            self.assertEqual(rules.open_out_of_scope(desc), rule, desc)
+        for desc in ['Matimba Power Station – Upgrading of Emergency Ash Offloading Facility.',
+                     'Harding and Highflats Magistrate Court: Installation of Generators.',
+                     'PROVISION OF ROUTINE ROAD MAINTENANCE CONSTRUCTION SERVICES FOR THE PROJECTS IN THE NORTHERN CAPE PROVINCE',
+                     'THE PERIODIC MAINTENANCE OF THE NATIONAL ROUTE N6, SECTION 7',
+                     'STRUCTURAL MAINTENANCE OF THE CLOAK ROOM BEHIND AUDITORIUM BUILDING',
+                     'REPAIRS AND MAINTENANCE OF MUNICIPAL OFFICES',
+                     'Request for Proposals: upgrade the HVAC system, replace the Building Management System']:
+            self.assertIsNone(rules.open_out_of_scope(desc), desc)
+        # The award rules are unchanged.
+        self.assertIsNone(rules.out_of_scope('Annual service to the 640kVA custom built-up generator', ''))
 
 
 class Privacy(unittest.TestCase):

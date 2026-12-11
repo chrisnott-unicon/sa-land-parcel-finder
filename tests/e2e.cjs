@@ -191,6 +191,17 @@ async function waitCsgImage(page) {
     assert.match(d.page.url(), /p=N0FT00000000087800002/);
   });
 
+  await step('Back and Forward move between parcels, and a pasted link opens its parcel', async () => {
+    const title = (x) => d.page.waitForFunction((x) => document.querySelector('#prop-title')?.textContent.startsWith(x), x, { timeout: 60000 });
+    await d.page.goBack();
+    await title('Remainder of Erf 648 Hilton');
+    await d.page.goForward();
+    await title('Portion 2 of the Farm Stocklands');
+    await d.page.evaluate(() => { location.hash = '#p=N0FT01400000064800000'; });
+    await title('Remainder of Erf 648 Hilton');
+    assert.match(d.page.url(), /p=N0FT01400000064800000/);
+  });
+
   await step('farm portion search by division', async () => {
     await search(d.page, 'Portion 23 of farm 878 FT');
     await d.page.waitForFunction(() => document.querySelector('#prop-title')?.textContent.startsWith('Portion 23 of the Farm'), null, { timeout: 60000 });
@@ -248,10 +259,12 @@ async function waitCsgImage(page) {
   });
 
   await step('coordinates and Lo search', async () => {
-    await search(d.page, 'Lo31 Y 61536.9 X 3269652.31');
+    await search(d.page, 'Lo31 Y 67360.91 X 3270981.73');
     await d.page.waitForFunction(() => document.querySelector('#prop-title'), null, { timeout: 60000 });
     const c = await d.page.evaluate(() => window.__slpf.map.getCenter());
-    assert.ok(Math.abs(c.lat + 29.54326) < 0.001 && Math.abs(c.lng - 30.36512) < 0.001, JSON.stringify(c));
+    assert.ok(Math.abs(c.lat + 29.55495) < 0.002 && Math.abs(c.lng - 30.30495) < 0.002, JSON.stringify(c));
+    // The help example lands on a surveyed parcel, not on open ground.
+    await d.page.waitForFunction(() => /Erf 648 Hilton/.test(document.querySelector('#prop-title')?.textContent || ''), null, { timeout: 60000 });
   });
 
   await step('measure tool gives a distance', async () => {
@@ -277,6 +290,10 @@ async function waitCsgImage(page) {
   await step('Afrikaans interface', async () => {
     await d.page.selectOption('#lang-select', 'af');
     assert.equal(await d.page.textContent('#tab-layers span'), 'Lae');
+    assert.equal(await d.page.textContent('#prop-title'), 'Restant van Erf 648 Hilton');
+    assert.match(await d.page.textContent('#data-date'), /^(LG nasionale opsomming|$)/);
+    const guides = d.page.locator('.footer-links a[data-i18n="footerGuides"]');
+    if (await guides.count()) assert.equal(await guides.textContent(), 'Gidse');
     await d.page.selectOption('#lang-select', 'en');
   });
 
@@ -764,6 +781,19 @@ async function waitCsgImage(page) {
     assert.ok(over <= 0, `overflow ${over}px`);
     await m.page.waitForTimeout(600);
     await shot(m.page, 'phone-tenders');
+  });
+  await step('phone: isiZulu tabs scroll, with an arrow to show there are more', async () => {
+    await m.page.selectOption('#lang-select', 'zu');
+    await m.page.waitForSelector('.tabbar.more-next .tab-more.next', { state: 'visible' });
+    await m.page.click('.tab-more.next');
+    await m.page.waitForFunction(() => document.querySelector('.tabs').scrollLeft > 0);
+    await m.page.waitForSelector('.tabbar.more-prev .tab-more.prev', { state: 'visible' });
+    await m.page.click('#tab-help');
+    const inView = await m.page.evaluate(() => { const t = document.querySelector('.tabs').getBoundingClientRect(), h = document.querySelector('#tab-help').getBoundingClientRect(); return h.left >= t.left - 1 && h.right <= t.right + 1; });
+    assert.ok(inView, 'Help tab not scrolled into view');
+    await shot(m.page, 'phone-zu-tabs');
+    await m.page.selectOption('#lang-select', 'en');
+    await m.page.click('#tab-property');
   });
   await step('phone: install steps for iPhone, and the My map shortcut', async () => {
     assert.equal(await m.page.isVisible('#install-btn'), true);

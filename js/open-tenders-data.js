@@ -26,6 +26,29 @@ export function fmtClosing(iso) {
   return m ? `${fmtIsoDate(m[1])}, ${m[2]}:${m[3]}` : fmtIsoDate(iso);
 }
 
+/**
+ * The same tenders as time passes on an open page: those past their closing time drop out, and the days
+ * left and urgency of the rest are worked out again. changed lists the indexes whose urgency changed.
+ */
+export function refreshOpen(recs, now = Date.now()) {
+  const out = [];
+  const changed = [];
+  for (const r of recs) {
+    if (r.closesAt <= now) continue;
+    const days = daysLeft(r.closing, now);
+    const u = urgency(days);
+    if (u !== r.urgency) changed.push(r.i);
+    out.push(days === r.days && u === r.urgency ? r : { ...r, days, urgency: u });
+  }
+  return { recs: out, dropped: recs.length - out.length, changed };
+}
+
+/** "23:30" from a SAST ISO time. */
+export function closingTime(iso) {
+  const m = /T(\d{2}):(\d{2})/.exec(iso || '');
+  return m ? `${m[1]}:${m[2]}` : '';
+}
+
 // Closing within three days needs a bid already in hand; within a week is still workable.
 export function urgency(days) {
   if (days === null || days === undefined) return 'later';

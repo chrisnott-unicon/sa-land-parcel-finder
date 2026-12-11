@@ -5,7 +5,7 @@ import {
   toLo, fromLo, toUtm, loZone, polygonArea, boundarySchedule, fmtNum, fmtArea, fmtLength, fmtDms, fmtAngle,
   parseAngle, geodesicDistance, vertexLabel, loDirection, gridBearing,
 } from '../js/geo.js';
-import { parseQuery, buildQueries, normaliseSgCode, sqlText } from '../js/search.js';
+import { parseQuery, buildQueries, normaliseSgCode, sqlText, describeIntent } from '../js/search.js';
 import { describeParcel, provinceName, cleanFarmName, parseTag, splitSgCode, fmtDate, titleCase } from '../js/parcel.js';
 import { toGeoJSON, toKML, toDXF, toCSV, ringsToGeoJSON, safeFileName } from '../js/export.js';
 
@@ -198,6 +198,24 @@ test('parcel descriptions follow deeds-office style', () => {
   assert.equal(describeParcel(pf, 5).province, 'Northern Cape');
 });
 
+test('parcel descriptions and the search reading follow the chosen language', () => {
+  assert.equal(describeParcel(erf648.attributes, 2, 'af').title, 'Restant van Erf 648 Hilton');
+  assert.equal(describeParcel(erf648.attributes, 2, 'zu').title, 'Insalela ye-Erf 648 Hilton');
+  const fp = { TAG_VALUE: '2/878', PORTION: 2, PARCEL_NO: 878, MAJ_REGION: 'FT', FARM_NAME: 'STOCKLANDS AND OATLANDS 878  FT', PROVINCE: 'KWAZULU' };
+  assert.equal(describeParcel(fp, 3, 'af').title, 'Gedeelte 2 van die plaas Stocklands and Oatlands No. 878');
+  assert.equal(describeParcel(fp, 3, 'zu').title, 'Ingxenye 2 yepulazi i-Stocklands and Oatlands No. 878');
+  const re = { TAG_VALUE: 'RE/8/950', PORTION: 8, PARCEL_NO: 950, MAJ_REGION: 'FT', FARM_NAME: 'FARM 950', PROVINCE: 'KWAZULU' };
+  assert.equal(describeParcel(re, 3, 'af').title, 'Restant van Gedeelte 8 van Plaas No. 950');
+  assert.equal(describeParcel(re, 3, 'zu').title, 'Insalela yengxenye 8 yepulazi No. 950');
+  assert.equal(describeParcel(erf648.attributes, 2, 'xx').title, 'Remainder of Erf 648 Hilton');
+  const [erf] = parseQuery('RE/648 Hilton');
+  assert.equal(describeIntent(erf), 'Remainder of Erf 648, township starting “HILTON”');
+  assert.equal(describeIntent(erf, 'af'), 'Restant van Erf 648, dorp wat begin met “HILTON”');
+  const farm = parseQuery('Portion 2 of farm 878 FT').find((i) => i.kind === 'farm');
+  assert.equal(describeIntent(farm), 'Portion 2 of Farm No. 878 FT');
+  assert.equal(describeIntent(farm, 'zu'), 'Ingxenye 2 yepulazi No. 878 FT');
+});
+
 test('parcel helpers', () => {
   assert.equal(provinceName('KWAZULU-NATA'), 'KwaZulu-Natal');
   assert.equal(provinceName('FREE ST'), 'Free State');
@@ -205,6 +223,11 @@ test('parcel helpers', () => {
   assert.equal(cleanFarmName('GOEDGEDACHT 878 KS', 878, 'KS'), 'Goedgedacht');
   assert.equal(cleanFarmName('BIESJESFONTEIN III No. 878', 878, 'X'), 'Biesjesfontein III');
   assert.equal(titleCase('VAN DER MERWESKRAAL'), 'Van der Merweskraal');
+  assert.equal(titleCase('SOSHANGUVE-AA'), 'Soshanguve-AA');
+  assert.equal(titleCase('SOSHANGUVE AA'), 'Soshanguve AA');
+  assert.equal(titleCase('MABOPANE-U'), 'Mabopane-U');
+  assert.equal(titleCase('GA-RANKUWA UNIT 1'), 'Ga-Rankuwa Unit 1');
+  assert.equal(titleCase('KWA-THEMA'), 'Kwa-Thema');
   assert.deepEqual(parseTag('RE/648'), { remainder: true, portion: 0 });
   assert.deepEqual(splitSgCode('N0FT01400000064800001'), { office: 'N', division: '0FT', township: '0140', parcel: 648, portion: 1 });
   assert.equal(fmtDate(1795737600000), '27 Nov 2026');

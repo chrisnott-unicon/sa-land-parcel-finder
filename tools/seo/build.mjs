@@ -422,7 +422,7 @@ export function build(siteDir, siteUrl, { root = ROOT } = {}) {
       },
     ]).replace(/</g, '\\u003c')}</script>`,
   ].join('\n  ');
-  const links = '<a class="link" href="guides/">Guides</a>\n      <a class="link" href="municipalities/">Municipalities</a>';
+  const links = '<a class="link" href="guides/" data-i18n="footerGuides">Guides</a>\n      <a class="link" href="municipalities/" data-i18n="footerMunicipalities">Municipalities</a>';
   fs.writeFileSync(path.join(siteDir, 'index.html'), indexIn.replace(/<!-- seo:head[^>]*-->/, head).replace('<!-- seo:links -->', links));
 
   // 404, robots and sitemap

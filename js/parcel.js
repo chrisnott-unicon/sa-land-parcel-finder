@@ -32,9 +32,13 @@ export function titleCase(raw) {
       if (i > 0 && SMALL.has(u)) return u.toLowerCase();
       if (i > 0 && /^[IVX]{1,4}$/.test(u) && ROMAN.test(u)) return u;
       if (/^\d/.test(w)) return u;
+      // Township extension letters stay capitals: Soshanguve-AA, Soshanguve AA, Mabopane-U.
+      if (i > 0 && /^([A-Z])\1$/.test(u)) return u;
+      const tail = u.match(/-([A-Z])\1?$/);
       return u
         .toLowerCase()
-        .replace(/(^|[-'’(])([a-zà-ÿ])/g, (m, p, c) => p + c.toUpperCase());
+        .replace(/(^|[-'’(])([a-zà-ÿ])/g, (m, p, c) => p + c.toUpperCase())
+        .replace(/-[a-z]+$/i, (m) => (tail ? m.toUpperCase() : m));
     })
     .join(' ');
 }
@@ -96,12 +100,48 @@ export function parseTag(tag) {
 /** Is the MAJ_REGION a two-letter registration division (FT, JR) rather than a district name? */
 const isDivisionCode = (s) => /^[A-Z]{2}$/.test(String(s || '').trim());
 
+// isiZulu "of": the possessive joins onto the noun that follows (ya + ipulazi → yepulazi; ye-Erf for loanwords).
+const zuOf = (b) => (b.startsWith('ipulazi') ? `yepulazi${b.slice(7)}` : `ye-${b}`);
+
+/** The words of a parcel description, per language. English and Afrikaans follow deeds-office style. */
+const DEED = {
+  en: {
+    rem: (b) => `Remainder of ${b}`,
+    por: (n, b) => `Portion ${n} of ${b}`,
+    remPor: (n, b) => `Remainder of Portion ${n} of ${b}`,
+    farm: (name, no) => (name ? `the Farm ${name} No. ${no}` : `Farm No. ${no}`),
+    farmQ: (name, no) => `Farm ${name ? name + ' ' : ''}No. ${no}`,
+    erf: 'Erf', holding: 'Holding', street: 'Street', publicPlace: ' (public place)', stateLand: 'Unalienated State land', parcel: 'Land parcel',
+    sg: 'SG code', townStarts: (t) => `township starting “${t}”`,
+  },
+  af: {
+    rem: (b) => `Restant van ${b}`,
+    por: (n, b) => `Gedeelte ${n} van ${b}`,
+    remPor: (n, b) => `Restant van Gedeelte ${n} van ${b}`,
+    farm: (name, no) => (name ? `die plaas ${name} No. ${no}` : `Plaas No. ${no}`),
+    farmQ: (name, no) => `Plaas ${name ? name + ' ' : ''}No. ${no}`,
+    erf: 'Erf', holding: 'Hoewe', street: 'Straat', publicPlace: ' (openbare plek)', stateLand: 'Onvervreemde staatsgrond', parcel: 'Grondperseel',
+    sg: 'LG-kode', townStarts: (t) => `dorp wat begin met “${t}”`,
+  },
+  zu: {
+    rem: (b) => `Insalela ${zuOf(b)}`,
+    por: (n, b) => `Ingxenye ${n} ${zuOf(b)}`,
+    remPor: (n, b) => `Insalela yengxenye ${n} ${zuOf(b)}`,
+    farm: (name, no) => (name ? `ipulazi i-${name} No. ${no}` : `ipulazi No. ${no}`),
+    farmQ: (name, no) => `ipulazi ${name ? 'i-' + name + ' ' : ''}No. ${no}`,
+    erf: 'Erf', holding: 'Holding', street: 'Umgwaqo', publicPlace: ' (indawo yomphakathi)', stateLand: 'Umhlaba kahulumeni ongakabiwa', parcel: 'Isiqephu somhlaba',
+    sg: 'Ikhodi ye-SG', townStarts: (t) => `ilokishi eliqala ngo-“${t}”`,
+  },
+};
+export const deedWords = (lang) => DEED[lang] || DEED.en;
+
 /**
  * Plain-language description of a parcel, following deeds-office style:
  * "Remainder of Portion 8 of the Farm Langkloof No. 950".
  * Returns { title, kindKey, place, division, province }.
  */
-export function describeParcel(a, layerId) {
+export function describeParcel(a, layerId, lang = 'en') {
+  const w = deedWords(lang);
   const kindKey = LAYER_KIND[layerId] || PARCEL_KIND[a.PRCL_TYPE] || 'kindParcel';
   const tag = parseTag(a.TAG_VALUE);
   const portion = Number.isFinite(a.PORTION) && a.PORTION > 0 ? a.PORTION : tag.portion;
@@ -111,9 +151,9 @@ export function describeParcel(a, layerId) {
   const division = String(a.MAJ_REGION || '').trim();
   const town = titleCase(a.MIN_REGION);
   const prefix = (base) => {
-    if (remainder && portion) return `Remainder of Portion ${portion} of ${base}`;
-    if (remainder) return `Remainder of ${base}`;
-    if (portion) return `Portion ${portion} of ${base}`;
+    if (remainder && portion) return w.remPor(portion, base);
+    if (remainder) return w.rem(base);
+    if (portion) return w.por(portion, base);
     return base;
   };
   let title;
@@ -122,25 +162,25 @@ export function describeParcel(a, layerId) {
     case LYR.FARM_PORTION:
     case LYR.PARENT_FARM: {
       const name = layerId === LYR.PARENT_FARM ? cleanFarmName(a.TAG_VALUE, no, division) : cleanFarmName(a.FARM_NAME, no, division);
-      const farm = name ? `the Farm ${name} No. ${no}` : `Farm No. ${no}`;
+      const farm = w.farm(name, no);
       title = layerId === LYR.PARENT_FARM ? capitalise(farm) : capitalise(prefix(farm));
       place = name;
       break;
     }
     case LYR.HOLDING:
-      title = prefix(`Holding ${no}${town ? ' ' + town : ''}`);
+      title = prefix(`${w.holding} ${no}${town ? ' ' + town : ''}`);
       break;
     case LYR.STREET:
-      title = `Street ${a.TAG_VALUE || no || ''}${town ? ', ' + town : ''}`.trim();
+      title = `${w.street} ${a.TAG_VALUE || no || ''}${town ? ', ' + town : ''}`.trim();
       break;
     case LYR.PUBLIC_PLACE:
-      title = prefix(`Erf ${no}${town ? ' ' + town : ''}`) + ' (public place)';
+      title = prefix(`${w.erf} ${no}${town ? ' ' + town : ''}`) + w.publicPlace;
       break;
     case LYR.STATE_LAND:
-      title = `Unalienated State land${a.TAG_VALUE && a.TAG_VALUE.trim() ? ' ' + a.TAG_VALUE.trim() : ''}`;
+      title = `${w.stateLand}${a.TAG_VALUE && a.TAG_VALUE.trim() ? ' ' + a.TAG_VALUE.trim() : ''}`;
       break;
     default:
-      title = no ? prefix(`Erf ${no}${town ? ' ' + town : ''}`) : a.TAG_VALUE || 'Land parcel';
+      title = no ? prefix(`${w.erf} ${no}${town ? ' ' + town : ''}`) : a.TAG_VALUE || w.parcel;
   }
   return {
     title,

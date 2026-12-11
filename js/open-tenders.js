@@ -7,7 +7,7 @@ import { fmtNum } from './geo.js';
 import { summaryText, bareTenderNo } from './copy-text.js';
 import { PROVINCES } from './parcel.js';
 import { fmtIsoDate } from './procurement-data.js';
-import { OT_DATA, URGENCY, prepareOpen, emptyOpenFilter, filterOpen, openOrder, fmtClosing, openToCSV } from './open-tenders-data.js';
+import { OT_DATA, URGENCY, prepareOpen, emptyOpenFilter, filterOpen, openOrder, fmtClosing, openToCSV, refreshOpen, closingTime } from './open-tenders-data.js';
 
 const LF = window.L;
 const LIST_MAX = 40;
@@ -44,6 +44,8 @@ export function createOpenTenders({ map, focusMap, isMobile, requestOn, onLoad }
   const popupOptions = () => ({ maxWidth: 330, minWidth: 240, maxHeight: isMobile() ? Math.round(window.innerHeight * 0.42) : null, className: 'proc-popup', autoPanPaddingTopLeft: [16, 70], autoPanPaddingBottomRight: [16, isMobile() ? 160 : 40] });
 
   const closesIn = (r) => (r.days <= 0 ? t('otClosesToday') : r.days === 1 ? t('otClosesTomorrow') : t('otClosesIn', { n: fmtNum(r.days, 0) }));
+  // With the time: "closes today, 23:30"; further out, the date too.
+  const closesWhen = (r) => (r.days <= 1 ? `${closesIn(r)}, ${closingTime(r.closing)}` : `${closesIn(r)} · ${fmtClosing(r.closing)}`);
   const briefingText = (b) => (b ? [b.date ? fmtClosing(b.date) : null, b.date && Date.parse(b.date) < Date.now() ? t('otBriefingHeld') : null,
     b.compulsory ? t('otBriefingCompulsory') : t('otBriefingOptional'), b.venue].filter(Boolean).join(' · ') : null);
   const gradeText = (g) => (g ? t('otGradeValue', { g }) : null);
@@ -56,7 +58,7 @@ export function createOpenTenders({ map, focusMap, isMobile, requestOn, onLoad }
       riseOnHover: true,
       alt: bareTenderNo(r.tender_no) || r.client,
     });
-    m.bindTooltip(() => `${bareTenderNo(r.tender_no) || r.client} · ${closesIn(r)}`, { direction: 'top', offset: [0, -2] });
+    m.bindTooltip(() => `${bareTenderNo(r.tender_no) || r.client} · ${closesWhen(r)}`, { direction: 'top', offset: [0, -2] });
     m.bindPopup(() => popup(r), popupOptions());
     return m;
   }
@@ -80,7 +82,7 @@ export function createOpenTenders({ map, focusMap, isMobile, requestOn, onLoad }
 
   function popup(r) {
     return h('div', { class: 'proc-pop' },
-      h('p', { class: `pop-kicker ot-kicker ${r.urgency}` }, `${t('otKicker')} · ${closesIn(r)}`),
+      h('p', { class: `pop-kicker ot-kicker ${r.urgency}` }, `${t('otKicker')} · ${closesWhen(r)}`),
       h('h3', null, r.description),
       h('dl', null,
         row(t('popTender'), bareTenderNo(r.tender_no)),
@@ -116,10 +118,22 @@ export function createOpenTenders({ map, focusMap, isMobile, requestOn, onLoad }
         for (const r of st.recs) markers[r.i] = marker(r);
         st.loaded = true;
         fillCluster();
+        setInterval(tick, 60000);
       })
       .catch((e) => { st.error = e; throw e; })
       .finally(() => { st.loading = null; onLoad?.(); });
     return st.loading;
+  }
+
+  // A page left open drops tenders as they close, and moves the rest on a day at midnight.
+  function tick() {
+    const { recs, dropped, changed } = refreshOpen(st.recs);
+    if (!dropped && !changed.length) return;
+    st.recs = recs;
+    const byI = new Map(recs.map((r) => [r.i, r]));
+    for (const i of changed) markers[i] = marker(byI.get(i));
+    fillCluster();
+    onLoad?.();
   }
 
   function fillCluster() {
@@ -164,8 +178,8 @@ export function createOpenTenders({ map, focusMap, isMobile, requestOn, onLoad }
       h('p', { class: 'note', role: 'status' }, t('otCount', { n: fmtNum(rows.length, 0), total: fmtNum(st.recs.length, 0) })),
       rows.slice(0, LIST_MAX).map((r) => h('button', { type: 'button', class: 'result', onclick: () => openTender(r) },
         h('span', { class: 't' }, r.description),
-        h('span', { class: 's' }, h('span', { class: `ot-due ${r.urgency}` }, closesIn(r)), ' · ',
-          [bareTenderNo(r.tender_no), r.client, r.town, gradeText(r.cidb_grade)].filter(Boolean).join(' · ')))),
+        h('span', { class: 's' }, h('span', { class: `ot-due ${r.urgency}` }, closesWhen(r)), ' · ',
+          [bareTenderNo(r.tender_no), r.client, r.town, r.cidb_grade ? t('otGradeShort', { g: r.cidb_grade }) : null].filter(Boolean).join(' · ')))),
       rows.length > LIST_MAX ? h('p', { class: 'note' }, t('otMore', { n: fmtNum(rows.length - LIST_MAX, 0) })) : null,
     ];
   }

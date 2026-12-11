@@ -77,10 +77,24 @@ export function queryByPolygon(layer, rings, params = {}, opts) {
   }, opts);
 }
 
-export function queryWhere(layer, where, { orderBy, count = 50, geometry = false, opts } = {}) {
+export function queryWhere(layer, where, { orderBy, count = 50, offset = 0, geometry = false, opts } = {}) {
   const p = { where, resultRecordCount: count, returnGeometry: String(geometry), outSR: 4326, geometryPrecision: 8 };
   if (orderBy) p.orderByFields = orderBy;
+  if (offset) p.resultOffset = offset;
   return queryLayer(layer, p, opts);
+}
+
+export async function countWhere(layer, where, opts) {
+  const json = await queryLayer(layer, { where, returnCountOnly: 'true' }, opts);
+  return Number.isFinite(json.count) ? json.count : null;
+}
+
+/** Rough outlines, enough to place and frame search results. */
+export function outlinesOf(layer, objectIds, opts) {
+  return queryLayer(layer, {
+    objectIds: objectIds.join(','), outFields: 'OBJECTID', returnGeometry: 'true', outSR: 4326,
+    maxAllowableOffset: 0.0002, geometryPrecision: 5,
+  }, opts);
 }
 
 export function extentOf(layer, where, opts) {
@@ -103,9 +117,10 @@ export async function findCandidate(geocoder, text, magicKey, opts) {
 // The service labels every part of a township, so one town can read "HOWICK" four times in a view, with
 // labels free to overlap. Asked for as a dynamic layer, the township layer labels each name once, with a
 // halo. Every other layer keeps the service's own symbols and labels.
+// Township names stop at 1:8 000 (zoom 17 and closer): there the one label lands on a single erf and reads as that erf's name.
 const TOWNSHIP_LABELS = [{
   labelExpression: '[TAG_VALUE]', labelPlacement: 'esriServerPolygonPlacementAlwaysHorizontal', useCodedValues: true,
-  deconflictionStrategy: 'dynamic', removeDuplicates: 'all', removeDuplicatesDistance: 0, multiPart: 'labelLargest', minScale: 0, maxScale: 0,
+  deconflictionStrategy: 'dynamic', removeDuplicates: 'all', removeDuplicatesDistance: 0, multiPart: 'labelLargest', minScale: 0, maxScale: 8000,
   symbol: { type: 'esriTS', color: [0, 0, 0, 255], haloColor: [255, 255, 255, 230], haloSize: 1,
     font: { family: 'Arial', size: 8, style: 'normal', weight: 'normal', decoration: 'none' } },
 }];

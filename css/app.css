@@ -151,7 +151,18 @@ a { color: var(--brand-strong); }
 #map:focus-visible { outline-offset: -3px; }
 .sheet-handle { display: none; }
 
-.tabs { display: flex; border-bottom: 1px solid var(--border); padding: 0 6px; gap: 2px; flex: none; overflow-x: auto; scrollbar-width: none; }
+.tabbar { position: relative; flex: none; border-bottom: 1px solid var(--border); }
+.tabs { display: flex; padding: 0 6px; gap: 2px; overflow-x: auto; scrollbar-width: none; scroll-behavior: smooth; }
+.tabs::-webkit-scrollbar { display: none; }
+/* When the labels do not fit (isiZulu, narrow phones) the bar scrolls: fade the cut edge and show an arrow so it is plain there is more. */
+.tabbar.more-next .tabs { -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 44px), transparent calc(100% - 8px)); mask-image: linear-gradient(to right, #000 calc(100% - 44px), transparent calc(100% - 8px)); }
+.tabbar.more-prev .tabs { -webkit-mask-image: linear-gradient(to left, #000 calc(100% - 44px), transparent calc(100% - 8px)); mask-image: linear-gradient(to left, #000 calc(100% - 44px), transparent calc(100% - 8px)); }
+.tabbar.more-prev.more-next .tabs { -webkit-mask-image: linear-gradient(to right, transparent 8px, #000 44px, #000 calc(100% - 44px), transparent calc(100% - 8px)); mask-image: linear-gradient(to right, transparent 8px, #000 44px, #000 calc(100% - 44px), transparent calc(100% - 8px)); }
+.tab-more { display: none; position: absolute; top: 0; bottom: 0; width: 26px; padding: 0; border: 0; background: none; color: var(--brand-strong); cursor: pointer; z-index: 1; place-items: center; }
+.tab-more .icon { width: 18px; height: 18px; }
+.tab-more.prev { left: 0; } .tab-more.prev .icon { transform: scaleX(-1); }
+.tab-more.next { right: 0; }
+.tabbar.more-prev .tab-more.prev, .tabbar.more-next .tab-more.next { display: grid; }
 .tabs [role="tab"] {
   flex: 1 0 auto; display: flex; flex-direction: column; align-items: center; gap: 2px;
   padding: 10px 6px 8px; border: 0; border-bottom: 3px solid transparent; background: none; cursor: pointer;
@@ -471,7 +482,7 @@ table.data.fin .sub { display: block; color: var(--muted); font-size: .78rem; wh
   .panel[data-state="full"] { height: calc(100% - 8px); }
   .sheet-handle { display: grid; place-items: center; width: 100%; height: 26px; border: 0; background: none; cursor: grab; touch-action: none; flex: none; }
   .sheet-handle .grip { width: 44px; height: 5px; border-radius: 3px; background: var(--border); }
-  .tabs [role="tab"] { padding: 6px 4px; font-size: .72rem; }
+  .tabs [role="tab"] { padding: 6px 3px; font-size: .72rem; }
   .pane { padding: 12px 14px 24px; }
   .map-tools { top: 10px; right: 10px; }
   .coords { display: none; }
@@ -510,7 +521,7 @@ table.data.fin .sub { display: block; color: var(--muted); font-size: .78rem; wh
   @page { size: A4 portrait; margin: 12mm; }
   :root { --bg: #fff; --surface: #fff; --text: #000; --muted: #333; --border: #999; }
   body { display: block; height: auto; background: #fff; }
-  .topbar .search, .top-actions, .skip-link, .tabs, .sheet-handle, .map-tools, .statusbar, .banner, .actions, .copy-btn, .measure-box, .coords, .toast, .leaflet-control-zoom, .examples, .no-print { display: none !important; }
+  .topbar .search, .top-actions, .skip-link, .tabbar, .sheet-handle, .map-tools, .statusbar, .banner, .actions, .copy-btn, .measure-box, .coords, .toast, .leaflet-control-zoom, .examples, .no-print { display: none !important; }
   .topbar { border: 0; padding: 0 0 6px; min-height: 0; }
   .layout { display: flex; flex-direction: column-reverse; }
   .map-wrap { position: relative !important; height: 120mm; border: 1px solid #999; break-inside: avoid; }

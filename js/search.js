@@ -3,6 +3,7 @@
 
 import { parseAngle, fromLo } from './geo.js';
 import { LYR } from './config.js';
+import { deedWords } from './parcel.js';
 
 const ERF_WORDS = new Set(['ERF', 'ERVEN', 'STAND', 'STANDPLAAS', 'PLOT']);
 const FARM_WORDS = new Set(['FARM', 'PLAAS', 'FARMS']);
@@ -211,14 +212,16 @@ export function buildQueries(intent) {
 }
 
 /** Short human description of an intent, shown above results. */
-export function describeIntent(i) {
-  const por = i.remainder ? (i.portion ? `Remainder of Portion ${i.portion} of ` : 'Remainder of ') : i.portion ? `Portion ${i.portion} of ` : '';
+export function describeIntent(i, lang = 'en') {
+  const w = deedWords(lang);
+  const por = (b) => (i.remainder ? (i.portion ? w.remPor(i.portion, b) : w.rem(b)) : i.portion ? w.por(i.portion, b) : b);
+  const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
   switch (i.kind) {
-    case 'sg': return `SG code ${i.code}`;
+    case 'sg': return `${w.sg} ${i.code}`;
     case 'point': return i.lo ? `Lo${i.lo.cm} Y ${i.lo.y} X ${i.lo.x}` : `${i.lat.toFixed(6)}, ${i.lon.toFixed(6)}`;
-    case 'erf': return `${por}Erf ${i.number}, township starting “${i.town}”`;
-    case 'farm': return `${por}Farm ${i.name ? i.name + ' ' : ''}No. ${i.number}${i.division ? ' ' + i.division : ''}`;
-    case 'holding': return `${por}Holding ${i.number}${i.name ? ' ' + i.name : ''}`;
+    case 'erf': return `${por(`${w.erf} ${i.number}`)}, ${w.townStarts(i.town)}`;
+    case 'farm': return cap(por(w.farmQ(i.name, i.number))) + (i.division ? ' ' + i.division : '');
+    case 'holding': return por(`${w.holding} ${i.number}${i.name ? ' ' + i.name : ''}`);
     case 'name': return `“${i.text}”`;
     default: return '';
   }
