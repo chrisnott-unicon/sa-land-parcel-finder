@@ -1,7 +1,7 @@
 import { CSG, LYR, PARCEL_LAYERS, LAYER_GROUPS, BASEMAPS, CSG_CREDIT, OSM_CREDIT, SA_BOUNDS, NOMINATIM } from './config.js';
 import { queryAtPoint, queryWhere, queryByPolygon, extentOf, countWhere, outlinesOf, suggest, findCandidate, serviceHealth, nationalMetadata } from './arcgis.js';
-import { parseQuery, buildQueries, describeIntent } from './search.js';
-import { describeParcel, legalStatusKey, fmtDate, areaMismatch, titleCase } from './parcel.js';
+import { parseQuery, buildQueries, describeIntent, nameWords } from './search.js';
+import { describeParcel, legalStatusKey, fmtDate, areaCheck, titleCase } from './parcel.js';
 import { toLo, toUtm, loZone, polygonArea, boundarySchedule, fmtNum, fmtArea, fmtLength, fmtDms, fmtAngle, centroidOfRing } from './geo.js';
 import { toGeoJSON, toKML, toDXF, toCSV, savedToCSV, safeFileName, ringsToGeoJSON } from './export.js';
 import { createCsgLayer } from './csg-layer.js';
@@ -53,7 +53,32 @@ function shownFacts(root) {
   return pairs;
 }
 
-const copySource = () => t('copySource', { url: location.href, date: fmtDate(Date.now()) });
+/**
+ * The fact rows as spreadsheet columns: a row that carries plain numbers (data-sheet) gives
+ * those, one column each with the unit in the header; the others give their text.
+ */
+function sheetFacts(root) {
+  const pairs = [];
+  for (const dl of root.querySelectorAll('dl.facts')) {
+    for (const dt of dl.querySelectorAll(':scope > dt')) {
+      const dd = dt.nextElementSibling;
+      if (dd?.dataset.sheet) pairs.push(...JSON.parse(dd.dataset.sheet));
+      else pairs.push([dt.textContent, (dd?.querySelector('.val') || dd)?.textContent || '']);
+    }
+  }
+  return pairs;
+}
+
+/** Spreadsheet columns for a position: latitude, longitude, Lo Y and X, UTM E and N, as plain numbers. */
+function positionSheet(lat, lon, lo, utm) {
+  return {
+    deg: [[t('sheetLat'), sheetNum(lat, 6)], [t('sheetLon'), sheetNum(lon, 6)]],
+    lo: [[`Y (Lo${lo.lo})`, sheetNum(lo.y)], [`X (Lo${lo.lo})`, sheetNum(lo.x)]],
+    utm: [[`E (UTM ${utm.zone}${utm.hemi})`, sheetNum(utm.e, 1)], [`N (UTM ${utm.zone}${utm.hemi})`, sheetNum(utm.n, 1)]],
+  };
+}
+
+const copySource = () => t('copySource', { url: shareUrl(), date: fmtDate(Date.now()) });
 
 /** Servitude numbers and the reference-layer lines (ward, nearest school…) as they stand in the pane. */
 function extraFacts(root) {
@@ -243,15 +268,24 @@ const measure = createMeasure(map, {
 
 // ---------------------------------------------------------------- URL state
 
+const onGlobe = (lat, lon) => Number.isFinite(lat) && Number.isFinite(lon) && Math.abs(lat) <= 85 && Math.abs(lon) <= 180;
+
+/** A view from a link or from storage: null when it is off the globe, the zoom held to the map's range. */
+function validView(v) {
+  if (!v || !onGlobe(v.lat, v.lon) || !Number.isFinite(v.zoom)) return null;
+  return { lat: v.lat, lon: v.lon, zoom: Math.min(map.getMaxZoom(), Math.max(map.getMinZoom(), Math.round(v.zoom))) };
+}
+
 function readHash() {
   const p = new URLSearchParams(location.hash.slice(1));
   const out = {};
   const m = (p.get('map') || '').split('/').map(Number);
-  if (m.length === 3 && m.every(Number.isFinite)) out.view = { zoom: m[0], lat: m[1], lon: m[2] };
+  const view = m.length === 3 ? validView({ zoom: m[0], lat: m[1], lon: m[2] }) : null;
+  if (view) out.view = view;
   if (p.get('p')) out.code = p.get('p');
   if (p.get('pt')) {
     const [lat, lon] = p.get('pt').split(',').map(Number);
-    if (Number.isFinite(lat) && Number.isFinite(lon)) out.point = { lat, lon };
+    if (onGlobe(lat, lon)) out.point = { lat, lon };
   }
   if (p.get('b')) out.basemap = p.get('b');
   if (TABS.includes(p.get('tab'))) out.tab = p.get('tab');
@@ -312,9 +346,10 @@ map.on('moveend', debounce(() => {
   settings.set('view', { lat: map.getCenter().lat, lon: map.getCenter().lng, zoom: map.getZoom() });
 }, 300));
 
+/** The link to this view: the page and the hash the app writes, without anything else the address bar holds. */
 function shareUrl() {
   writeHash();
-  return location.href;
+  return `${location.origin}${location.pathname.replace(/index\.html$/, '')}${location.hash}`;
 }
 
 // ---------------------------------------------------------------- service status
@@ -359,6 +394,13 @@ nationalMetadata()
   .catch(() => {});
 
 // ---------------------------------------------------------------- panel, tabs, sheet
+
+/** Read out by screen readers, not shown. */
+function announce(msg) {
+  const el = $('#sr-status');
+  el.textContent = '';
+  setTimeout(() => { el.textContent = msg; }, 50);
+}
 
 const panel = $('#panel');
 const TABS = ['property', 'results', 'layers', 'session', 'tenders', 'saved', 'help'];
@@ -589,11 +631,11 @@ const statusChip = (code) => {
 };
 
 // Every row can be copied: by default the text as shown, or a machine form given as copy.
-function factRow(label, value, { copy, mono, id } = {}) {
+function factRow(label, value, { copy, mono, id, sheet } = {}) {
   const val = h('span', { class: `val${mono ? ' mono' : ''}` }, value);
   return [
     h('dt', null, label),
-    h('dd', { id }, val, copyBtn(copy ?? (() => val.textContent), label)),
+    h('dd', { id, 'data-sheet': sheet ? JSON.stringify(sheet) : null }, val, copyBtn(copy ?? (() => val.textContent), label)),
   ];
 }
 
@@ -603,7 +645,8 @@ function renderProperty(p) {
   const d = p.desc;
   const gridArea = p.rings.length ? polygonArea(p.rings, { grid: true }) : null;
   const recorded = Number.isFinite(a.GEOM_AREA) ? a.GEOM_AREA : null;
-  const mismatch = areaMismatch(recorded, gridArea);
+  const check = areaCheck(recorded, gridArea, p.lat);
+  const { mismatch } = check;
   const perimeter = p.rings.length ? boundarySchedule(p.rings[0]).sides.reduce((s, x) => s + x.length, 0) : null;
   const lo = toLo(p.lat, p.lon);
   const utm = toUtm(p.lat, p.lon);
@@ -628,9 +671,11 @@ function renderProperty(p) {
 
   const facts = h('dl', { class: 'facts' },
     a.ID ? factRow(t('sgCode'), a.ID, { copy: a.ID, mono: true }) : null,
-    recorded !== null ? factRow(t('areaRecorded'), fmtArea(recorded)) : null,
-    gridArea ? factRow(t('areaComputed'), fmtArea(gridArea)) : null,
-    perimeter ? factRow(t('perimeter'), fmtLength(perimeter)) : null,
+    recorded !== null ? factRow(t('areaRecorded'), check.inDegrees
+      ? [fmtArea(recorded), h('span', { class: 'muted note-inline' }, ` ${t('areaInDegrees', { pct: `${fmtNum((check.stretch - 1) * 100, 1)} %` })}`)]
+      : fmtArea(recorded), { copy: fmtArea(recorded), sheet: [[`${t('areaRecorded')} (m²)`, sheetNum(recorded)]] }) : null,
+    gridArea ? factRow(t('areaComputed'), fmtArea(gridArea), { sheet: [[`${t('areaComputed')} (m²)`, sheetNum(gridArea)]] }) : null,
+    perimeter ? factRow(t('perimeter'), fmtLength(perimeter), { sheet: [[`${t('perimeter')} (m)`, sheetNum(perimeter)]] }) : null,
     p.rings.length ? factRow(t('waterSeen'), h('span', { class: 'skeleton', id: 'f-water' }, t('loading'))) : null,
     d.place && (p.layer === LYR.FARM_PORTION) ? factRow(t('farm'), d.place) : null,
     d.place && [LYR.ERVEN, LYR.HOLDING, LYR.PUBLIC_PLACE, LYR.STREET].includes(p.layer) ? factRow(t('township'), d.place) : null,
@@ -643,11 +688,12 @@ function renderProperty(p) {
     a.DATE_PROCESSED ? factRow(t('processed'), fmtDate(a.DATE_PROCESSED)) : null,
   );
 
+  const pos = positionSheet(p.lat, p.lon, lo, utm);
   const location = h('dl', { class: 'facts' },
-    factRow(t('decimalDeg'), `${fmtNum(p.lat, 6)}; ${fmtNum(p.lon, 6)}`, { copy: `${p.lat.toFixed(6)}, ${p.lon.toFixed(6)}`, mono: true }),
+    factRow(t('decimalDeg'), `${fmtNum(p.lat, 6)}; ${fmtNum(p.lon, 6)}`, { copy: `${p.lat.toFixed(6)}, ${p.lon.toFixed(6)}`, mono: true, sheet: pos.deg }),
     factRow(t('dms'), `${fmtDms(p.lat, 'N', 'S')} ${fmtDms(p.lon, 'E', 'W')}`, { mono: true }),
-    factRow(t('loCoordsLabel'), `Lo${lo.lo} Y ${fmtNum(lo.y, 2)} · X ${fmtNum(lo.x, 2)}`, { copy: `Lo${lo.lo} Y ${lo.y.toFixed(2)} X ${lo.x.toFixed(2)}`, mono: true }),
-    factRow(t('utm', { zone: utm.zone, hemi: utm.hemi }), `E ${fmtNum(utm.e, 1)} · N ${fmtNum(utm.n, 1)}`, { mono: true }),
+    factRow(t('loCoordsLabel'), `Lo${lo.lo} Y ${fmtNum(lo.y, 2)} · X ${fmtNum(lo.x, 2)}`, { copy: `Lo${lo.lo} Y ${lo.y.toFixed(2)} X ${lo.x.toFixed(2)}`, mono: true, sheet: pos.lo }),
+    factRow(t('utm', { zone: utm.zone, hemi: utm.hemi }), `E ${fmtNum(utm.e, 1)} · N ${fmtNum(utm.n, 1)}`, { mono: true, sheet: pos.utm }),
   );
 
   const sched = p.rings.length ? boundarySchedule(p.rings[0]) : null;
@@ -659,6 +705,7 @@ function renderProperty(p) {
       h('h2', { id: 'prop-title', tabindex: '-1' }, p.title),
       placeBits.length ? h('p', { class: 'note' }, placeBits.join(' · ')) : null,
     ),
+    p.parts ? h('p', { class: 'note', role: 'note' }, t('partsNote', { n: p.parts.n, area: Number.isFinite(p.parts.area) ? fmtArea(p.parts.area) : '–' })) : null,
     Math.abs(mismatch) > 0.01 ? h('div', { class: 'warn', role: 'note' }, icon('i-warn'), h('span', null, t('areaMismatch', { pct: `${fmtNum(Math.abs(mismatch) * 100, 1)} %`, dir: mismatch > 0 ? t('larger') : t('smaller') }))) : null,
     h('div', { class: 'actions' },
       h('button', { type: 'button', class: 'btn', onclick: () => zoomToSelected() }, icon('i-zoom'), t('zoomTo')),
@@ -674,7 +721,7 @@ function renderProperty(p) {
       ['qcDescription', p.title],
       a.ID ? ['qcSgCode', a.ID] : null,
       ['qcSummary', () => summaryText(p.title, [...shownFacts(pane), ...extraFacts(pane)], copySource())],
-      ['qcSheetRow', () => sheetRow([[t('qcDescription'), p.title], ...shownFacts(pane)])],
+      ['qcSheetRow', () => sheetRow([[t('qcDescription'), p.title], ...sheetFacts(pane)])],
       sched ? ['qcVertices', verticesSheet(sched, { vertex: t('vertex') })] : null,
       sched ? ['qcSides', sidesSheet(sched, { side: t('side'), length: t('length'), direction: t('direction') }, fmtAngle)] : null,
       ['qcLink', () => shareUrl(), t('linkCopied')],
@@ -823,6 +870,9 @@ function printReport() {
 window.addEventListener('afterprint', () => {
   $$('#pane-property details').forEach((d) => { if (d.dataset.wasOpen !== undefined) d.open = d.dataset.wasOpen === '1'; });
 });
+// The printed map is a different size from the one on screen, whether Print or Ctrl+P started it:
+// Leaflet is told, so it draws the same centre at the new size, and again on the way back.
+window.matchMedia('print').addEventListener?.('change', () => map.invalidateSize({ animate: false }));
 
 // ---------------------------------------------------------------- selection and highlight
 
@@ -858,7 +908,7 @@ function pulseAt(latlng) {
   LF.marker(latlng, { interactive: false, keyboard: false, icon: LF.divIcon({ className: '', html: '<div class="pulse"></div>', iconSize: null }) }).addTo(marks);
 }
 
-function selectParcel(layer, feature, { zoom = true, others, history: hist = 'push' } = {}) {
+function selectParcel(layer, feature, { zoom = true, others, parts = null, history: hist = 'push' } = {}) {
   identifyCtl?.abort();
   identifyCtl = new AbortController();
   const a = feature.attributes;
@@ -870,6 +920,7 @@ function selectParcel(layer, feature, { zoom = true, others, history: hist = 'pu
     lon: centre[0], lat: centre[1],
     key: a.ID || `${layer}:${a.OBJECTID}`,
     context: others ? { others } : null,
+    parts,
   };
   state.selected = p;
   marks.clearLayers();
@@ -878,7 +929,10 @@ function selectParcel(layer, feature, { zoom = true, others, history: hist = 'pu
   showPanel('property');
   if (zoom) zoomToSelected();
   writeHash({ push: hist === 'push' });
-  $('#prop-title')?.focus({ preventScroll: true });
+  // A parcel chosen on the map leaves focus there, so the arrow and zoom keys go on moving the map;
+  // a screen reader hears the title instead.
+  if ($('#map').contains(document.activeElement)) announce(p.title);
+  else $('#prop-title')?.focus({ preventScroll: true });
   loadContext(p, identifyCtl.signal).catch(() => {});
   return p;
 }
@@ -916,7 +970,10 @@ async function identifyAt(latlng, { zoom = false, preferLayer = null, history: h
   }
   setServiceState(true);
   const hits = rs.filter((r) => r.status === 'fulfilled').flatMap((r) => r.value);
-  if (!hits.length) return renderPointInfo(lat, lng, signal);
+  if (!hits.length) {
+    if ($('#map').contains(document.activeElement)) announce(t('pointInfo'));
+    return renderPointInfo(lat, lng, signal);
+  }
   const rank = (x) => (preferLayer !== null && x.layer === preferLayer ? -1 : 0);
   hits.sort((x, y) => rank(x) - rank(y) || (x.attributes.GEOM_AREA ?? Infinity) - (y.attributes.GEOM_AREA ?? Infinity) || PARCEL_LAYERS.indexOf(x.layer) - PARCEL_LAYERS.indexOf(y.layer));
   const [best, ...others] = hits;
@@ -930,11 +987,12 @@ async function renderPointInfo(lat, lon, signal) {
   const lo = toLo(lat, lon);
   const utm = toUtm(lat, lon);
   const pane = $('#pane-property');
+  const pos = positionSheet(lat, lon, lo, utm);
   const loc = h('dl', { class: 'facts' },
-    factRow(t('decimalDeg'), `${fmtNum(lat, 6)}; ${fmtNum(lon, 6)}`, { copy: `${lat.toFixed(6)}, ${lon.toFixed(6)}`, mono: true }),
+    factRow(t('decimalDeg'), `${fmtNum(lat, 6)}; ${fmtNum(lon, 6)}`, { copy: `${lat.toFixed(6)}, ${lon.toFixed(6)}`, mono: true, sheet: pos.deg }),
     factRow(t('dms'), `${fmtDms(lat, 'N', 'S')} ${fmtDms(lon, 'E', 'W')}`, { mono: true }),
-    factRow(t('loCoordsLabel'), `Lo${lo.lo} Y ${fmtNum(lo.y, 2)} · X ${fmtNum(lo.x, 2)}`, { copy: `Lo${lo.lo} Y ${lo.y.toFixed(2)} X ${lo.x.toFixed(2)}`, mono: true }),
-    factRow(t('utm', { zone: utm.zone, hemi: utm.hemi }), `E ${fmtNum(utm.e, 1)} · N ${fmtNum(utm.n, 1)}`, { mono: true }),
+    factRow(t('loCoordsLabel'), `Lo${lo.lo} Y ${fmtNum(lo.y, 2)} · X ${fmtNum(lo.x, 2)}`, { copy: `Lo${lo.lo} Y ${lo.y.toFixed(2)} X ${lo.x.toFixed(2)}`, mono: true, sheet: pos.lo }),
+    factRow(t('utm', { zone: utm.zone, hemi: utm.hemi }), `E ${fmtNum(utm.e, 1)} · N ${fmtNum(utm.n, 1)}`, { mono: true, sheet: pos.utm }),
     factRow(t('localMunic'), h('span', { id: 'f-local', class: 'skeleton' }, t('loading'))),
     factRow(t('province'), h('span', { id: 'f-province' }, '–')),
   );
@@ -942,7 +1000,7 @@ async function renderPointInfo(lat, lon, signal) {
     h('div', { class: 'actions' }, h('button', { type: 'button', class: 'btn', id: 'add-placemark', onclick: () => session.addPoint(lat, lon) }, icon('i-draw'), t('sessAddPoint'))),
     quickCopy([
       ['qcSummary', () => summaryText(t('pointInfo'), [...shownFacts(pane), ...extraFacts(pane)], copySource())],
-      ['qcSheetRow', () => sheetRow(shownFacts(pane))],
+      ['qcSheetRow', () => sheetRow(sheetFacts(pane))],
       ['qcLink', () => shareUrl(), t('linkCopied')],
     ]),
     refHere());
@@ -1041,7 +1099,7 @@ const updateSuggestions = debounce(async () => {
   }
   const intents = parseQuery(q, { loZone: loZone(map.getCenter().lng) });
   const local = intents.filter((i) => i.kind !== 'hint').slice(0, 3).map((i) => ({ label: t('suggestSearch', { q: describeIntent(i, getLang()) }), action: () => runSearch(q) }));
-  const hints = intents.filter((i) => i.kind === 'hint').map((i) => ({ hint: true, label: t(i.key) }));
+  const hints = intents.filter((i) => i.kind === 'hint').map((i) => ({ hint: true, label: t(i.key, i.vars) }));
   const placeItem = { label: t('suggestPlaces', { q }), action: () => runPlaceSearch(q) };
   const base = [{ items: [...local, ...hints] }];
   renderSuggestions([...base, { items: [placeItem] }]);
@@ -1050,8 +1108,16 @@ const updateSuggestions = debounce(async () => {
   const signal = suggestCtl.signal;
   const rs = await Promise.allSettled(CSG.geocoders.map((g) => suggest(g, q, { signal })));
   if (signal.aborted) return;
-  const remote = rs.filter((r) => r.status === 'fulfilled').flatMap((r) => r.value).slice(0, 12)
-    .map((s) => ({ label: s.text, sub: t(GEOCODER_KIND[s.geocoder]), action: () => chooseCsgSuggestion(s) }));
+  // The CSG suggesters match the number and treat the name loosely: "648 Hilton" brings farm 648 in
+  // Albany, Bethlehem and Boshof. Suggestions without the typed name are left out; the rest are
+  // ordered by how many of its words they carry.
+  const words = nameWords(intents);
+  const remote = rs.filter((r) => r.status === 'fulfilled').flatMap((r) => r.value)
+    .map((s, i) => ({ s, i, k: words.filter((w) => s.text.toUpperCase().includes(w)).length }))
+    .filter((x) => !words.length || x.k > 0)
+    .sort((a, b) => b.k - a.k || a.i - b.i)
+    .slice(0, 12)
+    .map(({ s }) => ({ label: s.text, sub: t(GEOCODER_KIND[s.geocoder]), action: () => chooseCsgSuggestion(s) }));
   renderSuggestions([...base, { title: t('groupCsg'), items: remote }, { items: [placeItem] }]);
 }, 250);
 
@@ -1073,14 +1139,40 @@ $('#search-form').addEventListener('submit', (e) => {
 function parcelItem(layer, attributes) {
   // Worded when drawn, so a list on screen follows a change of language.
   const d = () => describeParcel(attributes, layer, getLang());
-  return {
+  let biggest = attributes.GEOM_AREA;
+  const item = {
     get title() { return d().title; },
     get sub() {
       const x = d();
-      return [t(x.kindKey), x.divisionIsCode ? x.division : titleCase(x.division), x.province, Number.isFinite(attributes.GEOM_AREA) ? fmtArea(attributes.GEOM_AREA) : null].filter(Boolean).join(' · ');
+      // Many erven carry an area worked out in degrees (see degreeAreaStretch), which the list cannot
+      // check without the boundary, so it shows areas for the other kinds only.
+      const area = layer !== LYR.ERVEN && Number.isFinite(item.area) ? fmtArea(item.area) : null;
+      const parts = item.parts > 1 ? t('nParts', { n: item.parts }) : null;
+      return [t(x.kindKey), x.divisionIsCode ? x.division : titleCase(x.division), x.province, area, parts].filter(Boolean).join(' · ');
     },
-    layer, oid: attributes.OBJECTID, select: () => selectFeature(layer, attributes.OBJECTID, { zoom: true }),
+    layer, id: attributes.ID || null, oid: attributes.OBJECTID, oids: [attributes.OBJECTID], parts: 1, area: attributes.GEOM_AREA,
+    select: () => selectFeature(layer, item.oid, { zoom: true, parts: item.parts > 1 ? { n: item.parts, area: item.area } : null }),
+    /** Another polygon with the same SG code: the row stands for all of them and opens the largest. */
+    merge(a) {
+      item.parts++;
+      item.oids.push(a.OBJECTID);
+      item.area = Number.isFinite(item.area) && Number.isFinite(a.GEOM_AREA) ? item.area + a.GEOM_AREA : null;
+      if (!(a.GEOM_AREA <= biggest)) { biggest = a.GEOM_AREA; item.oid = a.OBJECTID; }
+    },
   };
+  return item;
+}
+
+/**
+ * Adds a search hit to a list and returns its row. The CSG keeps some farms as several polygons
+ * that share one SG code (farm 878 FT has seven); they make one row, so the count is of properties.
+ */
+function addParcel(list, layer, attributes) {
+  const same = attributes.ID ? list.find((it) => it.layer === layer && it.id === attributes.ID) : null;
+  if (same) { same.merge(attributes); return same; }
+  const it = parcelItem(layer, attributes);
+  list.push(it);
+  return it;
 }
 
 // The CSG answers a search 50 rows at a time per layer. A list that stops there says so, gives the full
@@ -1091,6 +1183,8 @@ async function countTotals(res, signal) {
   for (const g of res.groups.filter((x) => x.paged?.length)) {
     const counts = await Promise.all(g.paged.map((pg) => countWhere(pg.x.layer, pg.x.where, { signal }).catch(() => null)));
     if (signal.aborted) return;
+    // The CSG counts polygons. Parts already merged into a row are taken off; parts still to come are not
+    // known, so a farm in several parts on a later page can make the total a few too high.
     if (counts.every(Number.isFinite)) g.total = g.items.length + counts.reduce((a, c, i) => a + c - g.paged[i].offset, 0);
   }
   if (state.lastResults === res) renderResults(res);
@@ -1102,20 +1196,19 @@ async function showMore(res, g) {
   renderResults(res);
   const rs = await Promise.allSettled(g.paged.map((pg) => queryWhere(pg.x.layer, pg.x.where, { orderBy: pg.x.orderBy, count: PAGE, offset: pg.offset, opts: { signal } })));
   if (signal?.aborted) return;
-  const added = [];
+  const added = new Set();
   rs.forEach((r, i) => {
     const pg = g.paged[i];
     if (r.status !== 'fulfilled') return;
     const feats = r.value.features || [];
-    for (const f of feats) added.push(parcelItem(pg.x.layer, f.attributes));
+    for (const f of feats) added.add(addParcel(g.items, pg.x.layer, f.attributes));
     pg.offset += feats.length;
     pg.done = !r.value.exceededTransferLimit || !feats.length;
   });
-  g.items.push(...added);
   g.paged = g.paged.filter((pg) => !pg.done);
   g.loadingMore = false;
   renderResults(res);
-  showResultsOnMap(res, added, signal, { fit: false });
+  showResultsOnMap(res, [...added], signal, { fit: false });
 }
 
 /** Marks the listed parcels and farms on the map and, if asked, frames them. */
@@ -1124,7 +1217,7 @@ async function showResultsOnMap(res, items, signal, { fit = true } = {}) {
   for (const it of items) {
     if (it.layer === undefined || !Number.isFinite(it.oid)) continue;
     if (!byLayer.has(it.layer)) byLayer.set(it.layer, new Map());
-    byLayer.get(it.layer).set(it.oid, it);
+    for (const oid of it.oids || [it.oid]) byLayer.get(it.layer).set(oid, it);
   }
   const bounds = LF.latLngBounds([]);
   for (const it of items) if (it.latlng) bounds.extend(it.latlng);
@@ -1271,7 +1364,7 @@ async function runSearch(q) {
   if (first.kind === 'hint') {
     renderResults({ query: q, intent: null, groups: [], loading: false });
     showPanel('results');
-    toast(t(first.key));
+    toast(t(first.key, first.vars));
     return;
   }
   if (first.kind === 'point') {
@@ -1279,7 +1372,7 @@ async function runSearch(q) {
     const go = () => { map.setView(latlng, Math.max(17, map.getZoom())); identifyAt(latlng); };
     const where = `${fmtDms(first.lat, 'N', 'S')} ${fmtDms(first.lon, 'E', 'W')}`;
     // The Results tab shows the point too, so its count never speaks for an earlier search.
-    renderResults({ query: q, intent: first, loading: false, groups: [{ titleKey: 'groupPoint', items: [{ title: where, sub: first.lo ? `Lo${first.lo.cm} Y ${fmtNum(first.lo.y, 2)} · X ${fmtNum(first.lo.x, 2)}` : null, select: go }] }] });
+    renderResults({ query: q, intent: first, loading: false, groups: [{ titleKey: 'groupPoint', items: [{ title: where, sub: first.lo ? `Lo${first.lo.cm} Y ${fmtNum(first.lo.y, 2)} · X ${fmtNum(first.lo.x, 2)}` : first.utm ? `UTM ${first.utm.zone}${first.utm.hemi} E ${fmtNum(first.utm.e, 1)} · N ${fmtNum(first.utm.n, 1)}` : null, select: go }] }] });
     go();
     toast(first.zoneAssumed ? t('loZoneAssumed', { lo: first.lo.cm, v: where }) : t('interpretedAs', { v: where }));
     return;
@@ -1334,10 +1427,8 @@ async function runSearch(q) {
               } catch { toast(t('loadFailed')); }
             },
           });
-        } else if (intent.kind === 'name') {
-          farms.push(parcelItem(x.layer, f.attributes));
         } else {
-          parcels.push(parcelItem(x.layer, f.attributes));
+          addParcel(intent.kind === 'name' ? farms : parcels, x.layer, f.attributes);
         }
       }
     }
@@ -1641,7 +1732,7 @@ document.addEventListener('click', (e) => {
 function start() {
   const hash = readHash();
   if (hash.basemap && BASEMAPS.some((b) => b.id === hash.basemap)) setBasemap(hash.basemap);
-  const last = settings.get('view', null);
+  const last = validView(settings.get('view', null));
   if (hash.view) map.setView([hash.view.lat, hash.view.lon], hash.view.zoom);
   else if (last) map.setView([last.lat, last.lon], last.zoom);
   else map.fitBounds(SA_BOUNDS);

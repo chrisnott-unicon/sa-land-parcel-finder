@@ -1,7 +1,7 @@
 // Understands what people type into the search box and turns it into
 // CSG queries. Pure functions, no DOM or network.
 
-import { parseAngle, fromLo } from './geo.js';
+import { parseAngle, fromLo, fromUtm } from './geo.js';
 import { LYR } from './config.js';
 import { deedWords } from './parcel.js';
 
@@ -37,9 +37,35 @@ const NUM = String.raw`[-\u2212]?\d{1,3}(?:[ \u00a0\u202f]\d{3})+(?:[.,]\d+)?|[-
 const LABELLED = new RegExp(String.raw`\b([YX])\s*[:=]?\s*(${NUM})`, 'g');
 const toNumber = (s) => parseFloat(s.replace(/[ \u00a0\u202f]/g, '').replace('\u2212', '-').replace(',', '.'));
 const isLo = (Y, X) => Number.isFinite(Y) && Number.isFinite(X) && Math.abs(Y) < 400000 && X > 2300000 && X < 4000000;
+const onGlobe = (lat, lon) => Number.isFinite(lat) && Number.isFinite(lon) && Math.abs(lat) <= 90 && Math.abs(lon) <= 180;
+const outside = (v) => ({ kind: 'hint', key: 'hintOutsideSa', vars: { v } });
+
+// UTM as the site shows it, "UTM 36S E 254 123,4 · N 6 727 456,7", or shorter: "36S 254123 6727456",
+// "36J 254123 6727456". The site writes S for south, so S and N are hemispheres; any other letter is
+// read as a latitude band (C to M south). Easting and northing are told apart by size, so their order
+// and any E, N or m labels do not matter.
+const UTM_HEAD = [/^UTM\s*(?:ZONE\s*)?(\d{1,2})\s*([C-HJ-NP-X])?(?![0-9A-Z])/, /^(\d{1,2})\s*([C-HJ-NP-X])(?![0-9A-Z])/];
+
+function parseUtm(t) {
+  let head = null;
+  for (const re of UTM_HEAD) if ((head = t.match(re))) break;
+  if (!head) return null;
+  const nums = [...t.slice(head[0].length).matchAll(new RegExp(NUM, 'g'))].map((m) => toNumber(m[0]));
+  const named = !!head[0].startsWith('UTM');
+  if (nums.length !== 2) return named ? { kind: 'hint', key: 'hintUtmZone' } : null;
+  const zone = parseInt(head[1], 10);
+  const letter = head[2] || 'S';
+  const south = letter === 'S' || (letter !== 'N' && letter < 'N');
+  const [e, n] = nums[0] < nums[1] ? nums : [nums[1], nums[0]];
+  if (zone < 1 || zone > 60 || !(e > 100000 && e < 900000) || !(n >= 0 && n < 10000000)) return named ? { kind: 'hint', key: 'hintUtmZone' } : null;
+  const p = fromUtm(zone, south, e, n);
+  if (inSaLat(p.lat) && inSaLon(p.lon)) return { kind: 'point', lat: p.lat, lon: p.lon, source: 'utm', utm: { zone, hemi: south ? 'S' : 'N', e, n } };
+  if (south && (zone < 33 || zone > 36)) return { kind: 'hint', key: 'hintUtmZone' };
+  return outside(`UTM ${zone}${south ? 'S' : 'N'} E ${e} N ${n}`);
+}
 
 function parseCoordinates(raw, loZoneHint) {
-  const t = raw.trim().toUpperCase();
+  const t = raw.trim().toUpperCase().replace(/\u2212/g, '-');
 
   // Lo coordinates: "Lo31 Y 61536.9 X 3269652.31", "LO31 61536.9 3269652.31", or the site's
   // own "Y 75 975,23 · X 3 265 120,57", which carries no zone: the map's zone is used then.
@@ -61,6 +87,9 @@ function parseCoordinates(raw, loZoneHint) {
     return { kind: 'point', lat: p.lat, lon: p.lon, source: 'lo', lo: { y: Y, x: X, cm }, zoneAssumed: !lo };
   }
 
+  const utm = parseUtm(t);
+  if (utm) return utm;
+
   // Degrees, minutes, seconds with hemisphere letters.
   if (/[°'"′″]|\d\s*[NS]\b|\b[NS]\s*\d/.test(t) && /[EW]/.test(t)) {
     const m = t.match(/^(.*?[NS])\s*[,;]?\s*(.*?[EW])$/) || t.match(/^([NS].*?)\s*[,;]?\s*([EW].*)$/);
@@ -68,12 +97,16 @@ function parseCoordinates(raw, loZoneHint) {
       const lat = parseAngle(m[1]);
       const lon = parseAngle(m[2]);
       if (inSaLat(lat) && inSaLon(lon)) return { kind: 'point', lat, lon, source: 'dms' };
+      if (onGlobe(lat, lon)) return outside(raw.trim());
     }
   }
 
-  // Decimal degrees: "-29.555, 30.305", "30.305 -29.555", "-29,555; 30,305"
-  const dec = t.match(/^(-?\d{1,2}(?:\.\d+)?)\s*[,; ]\s*(-?\d{1,2}(?:\.\d+)?)$/) ||
-    t.match(/^(-?\d{1,2},\d+)\s*[; ]\s*(-?\d{1,2},\d+)$/);
+  // Decimal degrees: "-29.555, 30.305", "30.305 -29.555", "-29,555; 30,305". A height after them, as a
+  // GPS gives it ("-29.5550, 30.3050, 1100" or "… 1100 m"), is left out.
+  const height = String.raw`(?:\s*[,; ]\s*-?\d+(?:[.,]\d+)?\s*M?)?`;
+  // Decimal commas are tried first, or "-29,555; 30,305" would read as -29 and 555 with a height.
+  const dec = t.match(new RegExp(String.raw`^(-?\d{1,3},\d+)\s*[; ]\s*(-?\d{1,3},\d+)${height}$`)) ||
+    t.match(new RegExp(String.raw`^(-?\d{1,3}(?:\.\d+)?)\s*[,; ]\s*(-?\d{1,3}(?:\.\d+)?)${height}$`));
   if (dec) {
     let a = parseFloat(dec[1].replace(',', '.'));
     let b = parseFloat(dec[2].replace(',', '.'));
@@ -83,6 +116,7 @@ function parseCoordinates(raw, loZoneHint) {
     const asLat = (v) => (v > 0 ? -v : v);
     if (inSaLat(asLat(a)) && inSaLon(b)) return { kind: 'point', lat: asLat(a), lon: b, source: 'decimal' };
     if (inSaLat(asLat(b)) && inSaLon(a)) return { kind: 'point', lat: asLat(b), lon: a, source: 'decimal' };
+    if (onGlobe(a, b)) return outside(`${dec[1]}, ${dec[2]}`);
   }
   return null;
 }
@@ -157,6 +191,12 @@ export function parseQuery(raw, { loZone = null } = {}) {
   return [{ kind: 'farm', ...base, division: null, name: null }];
 }
 
+/** The township or farm-name words of a query, which a suggestion should carry to be worth showing. */
+export function nameWords(intents) {
+  const i = intents.find((x) => x.town || x.name || x.text);
+  return i ? String(i.town || i.name || i.text).split(' ').filter((w) => w.length >= 2) : [];
+}
+
 function portionClause(i) {
   const parts = [];
   if (i.portion !== null && i.portion !== undefined) parts.push(`PORTION = ${i.portion | 0}`);
@@ -218,7 +258,7 @@ export function describeIntent(i, lang = 'en') {
   const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
   switch (i.kind) {
     case 'sg': return `${w.sg} ${i.code}`;
-    case 'point': return i.lo ? `Lo${i.lo.cm} Y ${i.lo.y} X ${i.lo.x}` : `${i.lat.toFixed(6)}, ${i.lon.toFixed(6)}`;
+    case 'point': return i.lo ? `Lo${i.lo.cm} Y ${i.lo.y} X ${i.lo.x}` : i.utm ? `UTM ${i.utm.zone}${i.utm.hemi} E ${i.utm.e} N ${i.utm.n}` : `${i.lat.toFixed(6)}, ${i.lon.toFixed(6)}`;
     case 'erf': return `${por(`${w.erf} ${i.number}`)}, ${w.townStarts(i.town)}`;
     case 'farm': return cap(por(w.farmQ(i.name, i.number))) + (i.division ? ' ' + i.division : '');
     case 'holding': return por(`${w.holding} ${i.number}${i.name ? ' ' + i.name : ''}`);

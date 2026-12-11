@@ -43,7 +43,12 @@ export function createSession({ map, pane, isMobile, showTab, focusMap, toast, s
   const nameOf = (f) => f.name || cap(t('sessUntitled', { kind: t(`kind_${f.kind}`), n: f.no }));
   const dirty = () => { st.unsaved = st.features.length > 0 || project.active; };
   const changed = dirty;
-  const project = createProject({ map, toast, isMobile, focusMap, queryParcels, fitOptions, rerender: () => render(), changed: () => { st.unsaved = true; } });
+  const project = createProject({
+    map, toast, isMobile, focusMap, queryParcels, fitOptions, rerender: () => render(),
+    changed: () => { st.unsaved = true; },
+    // With the project closed and no shapes left, there is nothing to lose on leaving.
+    closed: () => { if (!st.features.length) st.unsaved = false; },
+  });
   // The project area is drawn like a polygon, then handed to the project.
   const isPoly = () => st.tool === 'polygon' || st.tool === 'area';
 
@@ -374,12 +379,17 @@ export function createSession({ map, pane, isMobile, showTab, focusMap, toast, s
     select(f.id);
   }
 
+  // Everything on My map goes, the project with it.
   function clearAll() {
-    if (!st.features.length || !window.confirm(t('sessClearConfirm', { n: st.features.length }))) return;
+    if (!st.features.length && !project.active) return;
+    const n = st.features.length;
+    if (!window.confirm(t(!project.active ? 'sessClearConfirm' : n ? 'sessClearConfirmProj' : 'sessClearProjOnly', { n }))) return;
     stopEdit();
-    st.features = []; st.selected = null; st.undo = null; st.profiles.clear(); dirty();
+    st.features = []; st.selected = null; st.undo = null; st.profiles.clear();
     map.removeLayer(cursor);
     drawShapes();
+    if (project.active) project.clear();
+    dirty();
     render();
   }
 
@@ -622,7 +632,7 @@ export function createSession({ map, pane, isMobile, showTab, focusMap, toast, s
       toolbar(),
       h('div', { class: 'actions' },
         h('label', { class: 'btn small', for: 'sess-file' }, t('sessImport')), file,
-        st.features.length ? h('button', { type: 'button', class: 'btn small', id: 'sess-clear', onclick: clearAll }, t('sessClear')) : null),
+        st.features.length || project.active ? h('button', { type: 'button', class: 'btn small', id: 'sess-clear', onclick: clearAll }, t('sessClear')) : null),
       h('p', { class: 'note' }, t('sessImportHint')),
       st.undo ? h('p', { class: 'note sess-undo', role: 'status' }, t('sessDeleted', { name: nameOf(st.undo.f) }), ' ',
         h('button', { type: 'button', class: 'link', id: 'sess-undo', onclick: undoDelete }, t('undo'))) : null,

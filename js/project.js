@@ -15,7 +15,7 @@ import { CONTOUR_COLOUR, PARCEL_COLOUR } from './session-data.js';
 const LF = window.L;
 const SOURCE = `${TERRAIN.source} via Terrain Tiles`;
 
-export function createProject({ map, toast, changed, rerender, queryParcels, isMobile, focusMap, fitOptions }) {
+export function createProject({ map, toast, changed, closed, rerender, queryParcels, isMobile, focusMap, fitOptions }) {
   const st = {
     ring: null, info: null, clip: null,
     interval: 5, grid: null, contours: null, cStatus: null, cError: null, progress: null, showContours: true,
@@ -77,6 +77,7 @@ export function createProject({ map, toast, changed, rerender, queryParcels, isM
   function clear() {
     Object.assign(st, { ring: null, info: null, clip: null, grid: null, contours: null, cStatus: null, cError: null, parcels: null, pStatus: null, heights: null });
     drawArea(); drawContours(); drawParcels();
+    closed?.();
     rerender();
   }
 

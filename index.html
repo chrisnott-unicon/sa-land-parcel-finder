@@ -35,6 +35,7 @@
   <a class="skip-link" href="#map" data-i18n="skipToMap">Skip to map</a>
 
   <header class="topbar">
+    <h1 class="sr-only" data-i18n="pageHeading">Bheka: South African property boundaries, erf and SG code search</h1>
     <a class="brand" href="./" aria-label="Bheka, home">
       <svg class="brand-mark" viewBox="0 0 32 32" aria-hidden="true"><use href="#i-logo"/></svg>
       <span class="brand-text">
@@ -151,6 +152,7 @@
   </dialog>
 
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  <div id="sr-status" class="sr-only" role="status" aria-live="polite"></div>
 
   <template id="page-about">
     <h2>About this service</h2>
@@ -251,7 +253,8 @@
     <h3>How figures are calculated</h3>
     <ul>
       <li>Lo coordinates use the Gauss Conform projection on the Hartebeesthoek94 datum (WGS84 ellipsoid), with Y positive west and X positive south, in the zone of the nearest odd meridian. They agree with the CSG's published trig beacon coordinates to the millimetre.</li>
-      <li>"Area of drawn boundary" and side lengths are plane Lo grid values, the same convention as the CSG's recorded area. Where the two areas differ by more than 1 %, the site warns you.</li>
+      <li>"Area of drawn boundary" and side lengths are plane Lo grid values, the same convention as most of the area figures in the CSG data. Where the two areas differ by more than 1 %, the site warns you.</li>
+      <li>Many erven carry an area that was worked out in square degrees and multiplied by the square of a degree at the equator (111 319,49 m). That makes it too large by a factor that grows away from the equator: 1,118 at Johannesburg, 1,154 at Pietermaritzburg, 1,208 at Cape Town. Where the CSG figure matches its own boundary worked out that way (to within 0,3 %), the site says so and gives no warning. In December 2026, of 568 parcels sampled in 12 towns, 506 had the right area, 59 were stretched by this factor and 3 were neither; in a second sample, 562 stretched erven matched the factor to within 0,03 %.</li>
       <li>Directions are measured clockwise from grid south (tan&nbsp;direction&nbsp;=&nbsp;ΔY/ΔX), as on SG diagrams.</li>
       <li>Measured distances and areas use the WGS84 ellipsoid. My map shows a polygon's area both on the ellipsoid and on the Lo grid. Circles are measured on the ellipsoid and exported as 72-sided polygons, or as true circles in the DXF.</li>
     </ul>

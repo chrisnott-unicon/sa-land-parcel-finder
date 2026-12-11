@@ -98,6 +98,11 @@ export function toUtm(lat, lon) {
   return { zone, hemi: lat < 0 ? 'S' : 'N', e: 500000 + e, n: lat < 0 ? n + 10000000 : n };
 }
 
+/** UTM to latitude and longitude. South applies the southern hemisphere's false northing of 10 000 000 m. */
+export function fromUtm(zone, south, e, n) {
+  return tmInverse(e - 500000, south ? n - 10000000 : n, zone * 6 - 183, 0.9996);
+}
+
 /** Point scale factor of the Lo projection, used to turn grid lengths into ellipsoid lengths. */
 export function loScale(lat, lon, cm) {
   const d = 0.0001;

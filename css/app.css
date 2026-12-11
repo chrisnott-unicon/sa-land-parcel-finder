@@ -106,14 +106,14 @@ a { color: var(--brand-strong); }
 .brand-name { font-weight: 700; font-size: 1.25rem; letter-spacing: -.02em; white-space: nowrap; }
 .top-actions { display: flex; gap: 8px; margin-left: auto; }
 
-.search { position: relative; flex: 1 1 560px; max-width: 680px; }
+.search { position: relative; flex: 1 1 560px; max-width: 680px; min-width: 0; }
 .search-box {
   display: flex; align-items: center; gap: 4px; height: 46px;
   padding: 0 4px 0 12px; border: 2px solid var(--border); border-radius: 12px; background: var(--surface);
 }
 .search-box:focus-within { border-color: var(--brand); }
 .search-icon { color: var(--muted); }
-.search-box input { flex: 1; min-width: 0; height: 100%; border: 0; background: transparent; padding: 0 6px; font-size: 1rem; }
+.search-box input { flex: 1; min-width: 0; width: 0; height: 100%; border: 0; background: transparent; padding: 0 6px; font-size: 1rem; }
 .search-box input:focus { outline: none; }
 .search-box input::-webkit-search-cancel-button { display: none; }
 .search-go { min-height: 36px; border-radius: 8px; }
@@ -529,7 +529,10 @@ table.data.fin .sub { display: block; color: var(--muted); font-size: .78rem; wh
   .topbar .search, .top-actions, .skip-link, .tabbar, .sheet-handle, .map-tools, .statusbar, .banner, .actions, .copy-btn, .measure-box, .coords, .toast, .leaflet-control-zoom, .examples, .no-print { display: none !important; }
   .topbar { border: 0; padding: 0 0 6px; min-height: 0; }
   .layout { display: flex; flex-direction: column-reverse; }
-  .map-wrap { position: relative !important; height: 120mm; border: 1px solid #999; break-inside: avoid; }
+  /* flex: none, or the screen rule's flex: 1 sets the height to nothing and the map is left out. */
+  .map-wrap { position: relative !important; flex: none; height: 120mm; border: 1px solid #999; break-inside: avoid; }
+  /* A4 is narrower than 900 px, so the phone rule would lift these above a bottom sheet that is not printed. */
+  .map-wrap .leaflet-bottom { bottom: 0 !important; }
   .panel { position: static !important; width: auto !important; height: auto !important; border: 0; box-shadow: none; }
   .panes { overflow: visible; }
   .pane:not(#pane-property) { display: none !important; }

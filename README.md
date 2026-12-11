@@ -14,13 +14,16 @@ It is a static site with no server, no database, no sign-in and no tracking. It 
 - **Agricultural holdings, townships and farm names.**
 - **SG code:** 21-digit code (N0FT01400000064800000) or 26-character parcel key.
 - **Coordinates:**
-  - decimal ("-29.5549, 30.3049")
+  - decimal ("-29.5549, 30.3049"), with a GPS height after it left out ("-29.5549, 30.3049, 1100")
   - degrees, minutes and seconds
   - Lo system ("Lo31 Y 67360.91 X 3270981.73")
+  - UTM as the card shows it ("UTM 36S E 238 866,8 N 6 727 497,3") or shorter ("36S 238867 6727497"); S is the southern hemisphere, and a band letter (J, H, K) also works
+  - a pair outside South Africa ("51.5, -0.12") is reported as outside the country, not searched as text
 - **Place names**, via OpenStreetMap Nominatim, only when the user asks for a place search.
-- Typeahead suggestions from the CSG geocoders and recent searches.
+- Typeahead suggestions from the CSG geocoders and recent searches. A CSG suggestion that does not carry the typed township or farm name is left out ("648 Hilton" no longer offers farm 648 in Albany).
 - Results are marked on the map and the map moves to show them. A single match opens directly.
 - The CSG returns 50 rows a layer at a time. A longer list says so ("Showing 52 of 512"), gives the full count where the CSG can count it, and offers the next 50.
+- The CSG keeps some farms as several polygons with one SG code. They are one result row ("878 FT": 43 portions and the farm in 7 polygons make 44 rows, not 50), which opens the largest polygon; the card gives the number of polygons and their total area.
 
 **Map**
 - Click or tap any parcel to identify it. The smallest parcel under the pointer wins, so an erf is chosen before the farm it lies in.
@@ -48,13 +51,13 @@ It is a static site with no server, no database, no sign-in and no tracking. It 
 - Servitudes over the parcel, and other parcels at the same point.
 - A boundary schedule: every side with its direction (SA convention, measured from grid south), grid length and ground length, and numbered corners that can be shown on the map.
 - All raw CSG attributes.
-- Quick copy: the description, SG code, a labelled summary with its source, a spreadsheet row (tab-separated, decimal comma, no thousands separator), the boundary corners in Lo Y, X, the sides and the link. Every fact row has its own copy button; the measure tool, award and project-site popups copy theirs too.
+- Quick copy: the description, SG code, a labelled summary with its source, a spreadsheet row, the boundary corners in Lo Y, X, the sides and the link. The spreadsheet row is tab-separated, with plain numbers (decimal comma, no thousands separator, no units) and the unit in the column heading; latitude and longitude, Lo Y and X, and UTM E and N each get their own column. A spreadsheet set to a decimal point reads the decimal-comma numbers as text. Every fact row has its own copy button; the measure tool, award and project-site popups copy theirs too.
 - Downloads:
   - KML (Google Earth)
   - GeoJSON
   - DXF R12 in Lo coordinates for CAD
   - CSV of corners and sides
-- Share link, print/PDF report, directions, and save to the device. A link pasted into an open tab opens its parcel, and Back and Forward step through the parcels opened.
+- Share link, print/PDF report, directions, and save to the device. The link is rebuilt from the view and the selected parcel, so nothing else in the address bar is copied. The printed report has the map above the card. A link pasted into an open tab opens its parcel, and Back and Forward step through the parcels opened.
 
 **Public procurement (Tenders tab)**
 - **Construction awards:** awards published on eTenders since 1 Dec 2023. On 11 Dec 2026 the map placed 4 253 awards worth R 231 074 482 313,24. 8 of those values, worth R 27 409 820 281,64, are flagged as probable capture errors and left out of the totals, shading and largest awards, which leaves R 203 664 662 031,60.
@@ -195,6 +198,7 @@ The browser calls the CSG ArcGIS REST service directly. The service allows cross
 
 **Calculations**
 - Areas and lengths are computed on the Lo grid. The site matches the CSG's own area field to the square metre on clean parcels.
+- Many erven carry a GEOM_AREA worked out in square degrees and multiplied by (111 319,49 m)², which overstates it by (111 319,49 m)² ÷ (east-west × north-south length of a degree) at the parcel's latitude: 1,118 at Johannesburg, 1,154 at Pietermaritzburg, 1,208 at Cape Town. Of 568 parcels sampled in 12 towns (Dec 2026), 506 had the right area, 59 were stretched by this factor and 3 were neither; a second sample of 562 stretched erven matched the factor to within 0,03 %. The card then labels the figure as worked out in degrees and gives no boundary warning (`areaCheck` in `js/parcel.js`); the results list shows no area for erven.
 - The Lo projection was checked against trig beacons in the Hilton area to within 1 mm.
 - Direct distances and measured areas use the WGS84 ellipsoid (Vincenty).
 
@@ -343,7 +347,12 @@ The share image `icons/og.png` (1 200 × 630) is a screenshot of `tools/seo/og.h
 node tests/e2e.cjs http://127.0.0.1:8080/ shots
 ```
 
-The browser tests need Playwright and Chromium.
+The browser tests need Playwright and Chromium. A shorter set, about two minutes, covers print to PDF, My location (allowed and refused), the CSG being down and coming back, offline use from the service worker (only against an https address), and the page fitting iPhone SE, iPhone 13, Pixel 7 and iPad Mini screens in every tab:
+
+```bash
+node tests/checks.cjs http://127.0.0.1:8080/ shots-checks
+```
+
 - They run against the live CSG service on desktop, iPhone and iPad viewports and save screenshots to `shots/`.
 - They check that the tiled layers load the right level and only the cells in view (the KZN overview at zoom 8, wards near Johannesburg at zoom 15, SADC main roads near Gaborone at zoom 9).
 - Basemap tiles, elevations and terrain tiles are stubbed. The terrain stub is a made-up hillside encoded as Terrarium PNGs by the test itself, so the project step checks the contour count, the clipped export and that a second interval loads no new tiles.

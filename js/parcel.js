@@ -221,3 +221,32 @@ export function areaMismatch(recorded, computed) {
   if (!(recorded > 0) || !(computed > 0)) return 0;
   return (computed - recorded) / recorded;
 }
+
+const WGS84_A = 6378137;
+const WGS84_E2 = 0.00669438;
+const RAD = Math.PI / 180;
+const DEGREE_M = (2 * Math.PI * WGS84_A) / 360; // 111 319,49 m, a degree at the equator
+
+/**
+ * How much too large an area comes out when it is worked out in square degrees and
+ * multiplied by the square of a degree at the equator: 1,154 at Hilton, 1,208 at Cape Town.
+ * Many erven carry a GEOM_AREA made that way; 562 such erven sampled in Dec 2026 matched it within 0,03 %.
+ */
+export function degreeAreaStretch(lat) {
+  const s2 = Math.sin(lat * RAD) ** 2;
+  const N = WGS84_A / Math.sqrt(1 - WGS84_E2 * s2); // east-west radius of curvature
+  const M = (WGS84_A * (1 - WGS84_E2)) / (1 - WGS84_E2 * s2) ** 1.5; // north-south
+  return (DEGREE_M * DEGREE_M) / (N * Math.cos(lat * RAD) * RAD * (M * RAD));
+}
+
+/**
+ * The CSG's area against the drawn boundary's. inDegrees: the CSG figure is the same
+ * boundary's area worked out in degrees (see degreeAreaStretch), so it says nothing
+ * against the boundary; otherwise mismatch is the relative difference.
+ */
+export function areaCheck(recorded, computed, lat) {
+  const stretch = degreeAreaStretch(lat);
+  if (!(recorded > 0) || !(computed > 0)) return { mismatch: 0, inDegrees: false, stretch };
+  if (Math.abs(recorded / computed / stretch - 1) < 0.003) return { mismatch: 0, inDegrees: true, stretch };
+  return { mismatch: areaMismatch(recorded, computed), inDegrees: false, stretch };
+}

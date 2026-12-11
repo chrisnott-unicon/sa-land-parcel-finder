@@ -3,10 +3,10 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import {
   toLo, fromLo, toUtm, loZone, polygonArea, boundarySchedule, fmtNum, fmtArea, fmtLength, fmtDms, fmtAngle,
-  parseAngle, geodesicDistance, vertexLabel, loDirection, gridBearing,
+  parseAngle, geodesicDistance, vertexLabel, loDirection, gridBearing, fromUtm,
 } from '../js/geo.js';
-import { parseQuery, buildQueries, normaliseSgCode, sqlText, describeIntent } from '../js/search.js';
-import { describeParcel, provinceName, cleanFarmName, parseTag, splitSgCode, fmtDate, titleCase } from '../js/parcel.js';
+import { parseQuery, buildQueries, normaliseSgCode, sqlText, describeIntent, nameWords } from '../js/search.js';
+import { describeParcel, provinceName, cleanFarmName, parseTag, splitSgCode, fmtDate, titleCase, degreeAreaStretch, areaCheck } from '../js/parcel.js';
 import { toGeoJSON, toKML, toDXF, toCSV, ringsToGeoJSON, safeFileName } from '../js/export.js';
 
 const erf648 = JSON.parse(fs.readFileSync(new URL('./fixtures/erf648.json', import.meta.url))).features[0];
@@ -115,6 +115,59 @@ test('search: coordinates', () => {
   assert.ok(Math.abs(e.lat + 29.5432581) < 1e-7 && Math.abs(e.lon - 30.36511512) < 1e-7);
   const [f] = parseQuery('-29,555; 30,305');
   assert.deepEqual([f.lat, f.lon], [-29.555, 30.305]);
+});
+
+test('search: coordinates outside South Africa, with a height, or with a typographic minus', () => {
+  // London is not read as text ("515 -012"): it is a place outside the country.
+  assert.deepEqual(parseQuery('51.5, -0.12')[0], { kind: 'hint', key: 'hintOutsideSa', vars: { v: '51.5, -0.12' } });
+  assert.equal(parseQuery(`51°30'N 0°7'W`)[0].key, 'hintOutsideSa');
+  assert.equal(parseQuery('40.7128 -74.006')[0].key, 'hintOutsideSa');
+  // A GPS height after the pair is left out, not taken for an erf number.
+  for (const q of ['-29.5550, 30.3050, 1100', '-29.5550 30.3050 1100 m', '-29,555; 30,305; 1100']) {
+    const [p] = parseQuery(q);
+    assert.equal(p.kind, 'point', q);
+    assert.deepEqual([p.lat, p.lon], [-29.555, 30.305], q);
+  }
+  assert.deepEqual((({ lat, lon }) => [lat, lon])(parseQuery('\u221229.555, 30.305')[0]), [-29.555, 30.305]);
+  // Whole numbers alone stay a parcel search.
+  assert.notEqual(parseQuery('648 1100')[0].kind, 'point');
+  assert.notEqual(parseQuery('29 30')[0].kind, 'point');
+});
+
+test('search: UTM as the site shows it and in shorter forms', () => {
+  const here = toUtm(-29.5432581, 30.36511512);
+  assert.equal(`${here.zone}${here.hemi}`, '36S');
+  const forms = [
+    `UTM 36S E ${fmtNum(here.e, 1)} · N ${fmtNum(here.n, 1)}`,
+    `36S ${here.e.toFixed(1)} ${here.n.toFixed(1)}`,
+    `utm 36J ${Math.round(here.n)} ${Math.round(here.e)}`,
+    `UTM 36 S E ${here.e.toFixed(2)} N ${here.n.toFixed(2)}`,
+  ];
+  for (const q of forms) {
+    const [p] = parseQuery(q);
+    assert.equal(p.kind, 'point', q);
+    assert.equal(p.source, 'utm', q);
+    assert.ok(Math.abs(p.lat + 29.5432581) < 1e-5 && Math.abs(p.lon - 30.36511512) < 1e-5, q);
+  }
+  // Round trip at a zone's central meridian and edge.
+  for (const [lat, lon] of [[-27, 21], [-33.9, 18.42], [-25.75, 28.19], [-22.3, 31.9]]) {
+    const u = toUtm(lat, lon);
+    const back = fromUtm(u.zone, u.hemi === 'S', u.e, u.n);
+    assert.ok(Math.abs(back.lat - lat) < 1e-9 && Math.abs(back.lon - lon) < 1e-9, `${lat} ${lon}`);
+  }
+  assert.equal(parseQuery('UTM 31N 699000 5710000')[0].key, 'hintOutsideSa');
+  assert.equal(parseQuery('UTM 36S')[0].key, 'hintUtmZone');
+  assert.equal(parseQuery('UTM 30S 254123 6727456')[0].key, 'hintUtmZone');
+  // Degrees with hemisphere letters are not taken for a UTM zone.
+  assert.equal(parseQuery('29S 30E')[0].source, 'dms');
+  assert.equal(parseQuery('648 Hilton')[0].kind, 'erf');
+});
+
+test('search: the name words that suggestions must carry', () => {
+  assert.deepEqual(nameWords(parseQuery('648 Hilton')), ['HILTON']);
+  assert.deepEqual(nameWords(parseQuery('farm Stocklands 878')), ['STOCKLANDS']);
+  assert.deepEqual(nameWords(parseQuery('Erf 648')), []);
+  assert.deepEqual(nameWords(parseQuery('878 FT')), []);
 });
 
 test('search: Lo coordinates in South African number format', () => {
@@ -273,4 +326,24 @@ test('every interface string is translated into Afrikaans and isiZulu', async ()
   const { missingKeys } = await import('../js/i18n.js');
   assert.deepEqual(missingKeys('af'), []);
   assert.deepEqual(missingKeys('zu'), []);
+});
+
+test('CSG areas worked out in degrees are recognised, not flagged', () => {
+  // Stretch: (111 319,49 m)² over the size of a square degree at the latitude.
+  assert.ok(Math.abs(degreeAreaStretch(0) - 1.0068) < 0.0005, String(degreeAreaStretch(0)));
+  assert.ok(Math.abs(degreeAreaStretch(-26.103) - 1.1182) < 0.0005);
+  assert.ok(Math.abs(degreeAreaStretch(-29.555) - 1.1536) < 0.0005);
+  assert.ok(Math.abs(degreeAreaStretch(-33.925) - 1.2082) < 0.0005);
+  // Portion 1 of Erf 648 Hilton: CSG 5 968,82 m², boundary 5 174,82 m².
+  const hilton = areaCheck(5968.82, 5174.82, -29.555);
+  assert.equal(hilton.inDegrees, true);
+  assert.equal(hilton.mismatch, 0);
+  // A right area, and a real difference, at the same place.
+  assert.deepEqual([areaCheck(5174.82, 5174.82, -29.555).inDegrees, areaCheck(5174.82, 5174.82, -29.555).mismatch], [false, 0]);
+  const off = areaCheck(5500, 5174.82, -29.555);
+  assert.equal(off.inDegrees, false);
+  assert.ok(Math.abs(off.mismatch - (5174.82 - 5500) / 5500) < 1e-12);
+  // 1 % away from the stretch is a real difference, not the degree artefact.
+  assert.equal(areaCheck(5174.82 * degreeAreaStretch(-29.555) * 1.01, 5174.82, -29.555).inDegrees, false);
+  assert.equal(areaCheck(null, 5174.82, -29.555).mismatch, 0);
 });

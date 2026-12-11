@@ -140,7 +140,9 @@ async function waitCsgImage(page) {
     const card = await d.page.textContent('#pane-property');
     assert.match(card, /N0FT01400000064800000/);
     assert.match(card, /4 614,15 m²/);
-    assert.match(card, /larger|smaller/); // known area mismatch on this erf
+    // The CSG worked this erf's area out in degrees, 15,4 % too large at Hilton's latitude: noted, not warned about.
+    assert.match(card.replace(/\u00a0/g, ' '), /worked out in degrees, so 15,4 % too large/);
+    assert.equal(await d.page.locator('#pane-property .warn').count(), 0);
     assert.match(card, /Lo31/);
     await waitCsgImage(d.page);
     await d.page.waitForTimeout(600);
@@ -173,6 +175,16 @@ async function waitCsgImage(page) {
     assert.equal(row.length, 2);
     assert.equal(row[0].split('\t').length, row[1].split('\t').length);
     assert.ok(row[1].startsWith('Remainder of Erf 648 Hilton\tN0FT01400000064800000\t'), row[1].slice(0, 80));
+    // Numbers go in columns of their own, with the unit in the header, so a spreadsheet can add and sort them.
+    const cols = Object.fromEntries(row[0].split('\t').map((k, i) => [k, row[1].split('\t')[i]]));
+    assert.match(cols['Area of drawn boundary (m²)'], /^\d+,\d{2}$/);
+    assert.match(cols['Perimeter (m)'], /^\d+,\d{2}$/);
+    assert.match(cols.Latitude, /^-29,\d{6}$/);
+    assert.match(cols.Longitude, /^30,\d{6}$/);
+    assert.match(cols['Y (Lo31)'], /^-?\d+,\d{2}$/);
+    assert.match(cols['X (Lo31)'], /^\d+,\d{2}$/);
+    assert.match(cols['E (UTM 36S)'], /^\d+,\d$/);
+    assert.match(cols['N (UTM 36S)'], /^\d+,\d$/);
     const yx = (await copied('Boundary Y, X')).split('\n');
     assert.equal(yx[0], 'Corner\tY (Lo31)\tX (Lo31)');
     assert.match(yx[1], /^A\t-?\d+,\d{2}\t\d+,\d{2}$/);
@@ -640,8 +652,15 @@ async function waitCsgImage(page) {
     assert.equal(await d.page.evaluate(() => window.__slpf.session.state.tool), 'area');
     await d.page.click('#draw-box button:has-text("Cancel")');
     assert.equal(await d.page.evaluate(() => window.__slpf.session.state.tool), null);
-    d.page.once('dialog', (dlg) => dlg.accept());
+    // Clearing My map closes the project too, and then there is nothing to warn about on leaving.
+    await d.page.click('#tab-property');
+    await d.page.click('#project-from-parcel');
+    await d.page.waitForSelector('#pane-session:not([hidden]) #proj-facts');
+    let asked = '';
+    d.page.once('dialog', (dlg) => { asked = dlg.message(); dlg.accept(); });
     await d.page.click('#sess-clear');
+    assert.match(asked, /close the project/);
+    assert.deepEqual(await d.page.evaluate(() => [window.__slpf.session.project.active, window.__slpf.session.unsaved]), [false, false]);
     fs.rmSync(tmp, { recursive: true, force: true });
   });
 
