@@ -43,7 +43,7 @@ export function createTenderSites({ map, focusMap, isMobile, requestOn, onLoad }
   const anchorsHigh = [];
   const pins = [];
 
-  const popupOptions = () => ({ maxWidth: 320, minWidth: 240, className: 'proc-popup', autoPanPaddingTopLeft: [16, 70], autoPanPaddingBottomRight: [16, isMobile() ? 160 : 40] });
+  const popupOptions = () => ({ maxWidth: 320, minWidth: 240, maxHeight: isMobile() ? Math.round(window.innerHeight * 0.42) : null, className: 'proc-popup', autoPanPaddingTopLeft: [16, 70], autoPanPaddingBottomRight: [16, isMobile() ? 160 : 40] });
 
   function anchorMarker(s) {
     const m = LF.marker([s.lat, s.lon], {

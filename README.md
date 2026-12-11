@@ -69,6 +69,8 @@ It is a static site with no server, no database, no sign-in and no tracking. It 
   - irregular expenditure 2023/24
   - audit outcome
 - **Municipality panel:** click a municipality to see its audit outcome, its own awards, a three-year irregular expenditure chart, the suppliers it has restricted and a link to Municipal Money.
+  - **Infrastructure finance:** capital budget against spending by year, capital spending by function, conditional infrastructure grants (allocation, spent, unspent), repairs and maintenance against the 8 % of PPE norm (MFMA Circular 71), and the municipal switchboard and website, with a copy button.
+- **Open tenders:** construction tenders open for bids on eTenders, refreshed daily. Pins are coloured by days to closing; the list filters by text, province, closing window and CIDB grade, and the shown tenders download as CSV. Each popup copies the details, tender number or closing date. Contact names, e-mail addresses and phone numbers are never read or published.
 - **Filters:** province, municipality, client, supplier, value range, date range, enterprise type and restricted suppliers only.
   - The summary gives totals, the EME share and the largest supplier.
   - It also lists the 15 largest awards, and the filtered awards can be downloaded as CSV.
@@ -360,9 +362,9 @@ python3 -m unittest discover -s tools/tiles
 
 | Job | When (SAST) | Source |
 |---|---|---|
-| daily | 02:00 | eTenders awarded tenders, construction categories |
+| daily | 02:00 | eTenders awarded tenders and open tenders, construction categories |
 | weekly | Mondays 03:30 | National Treasury Restricted Suppliers report, plus a full eTenders sweep |
-| quarterly | 7 Jan, Apr, Jul, Oct 04:15 | Municipal Money cubes `municipalities`, `uifwexp`, `audit_opinions` |
+| quarterly | 7 Jan, Apr, Jul, Oct 04:15 | Municipal Money cubes `municipalities`, `uifwexp`, `audit_opinions`, plus `capital_v2`, `grants_v2`, `repmaint_v2` and `financial_position_v2` for the infrastructure figures |
 
 - **Commits:** it commits only when the published layers change, adds a row to `data/update_log.csv` and sets the "Data updated" date shown on the map.
 - **Failures:** if a source fails or returns nothing, the run fails and the layers stay as they were. GitHub e-mails the failure to whoever last changed the schedule in the workflow file.

@@ -8,6 +8,8 @@ import { settings } from './store.js';
 import { fmtNum } from './geo.js';
 import { PROVINCES } from './parcel.js';
 import { createTenderSites } from './tender-sites.js';
+import { createOpenTenders } from './open-tenders.js';
+import { FIN_DATA, REPAIRS_NORM_PCT, capitalRows, functionRows, grantRows, grantTotals, telHref } from './muni-finance-data.js';
 import {
   PROC_DATA, ETYPES, RESTRICTED_COLOR, METRICS, fmtRand, fmtRandShort, fmtIsoDate, fmtPct,
   indexMunicipalities, prepareAwards, emptyFilter, filterAwards, isFiltered, summarise, shade, legendRows,
@@ -93,6 +95,18 @@ export function createProcurement({ map, pane, showTab, focusMap, isMobile }) {
     },
   });
 
+  const ot = createOpenTenders({
+    map,
+    focusMap,
+    isMobile,
+    requestOn: () => { setLayer('open', true); return ot.state.showing; },
+    onLoad: () => {
+      renderLegend();
+      const host = document.getElementById('ot-host');
+      if (host) fill(host, ot.section());
+    },
+  });
+
   function awardMarker(r) {
     const m = LF.circleMarker([r.lat, r.lon], {
       pane: 'procPoints',
@@ -107,7 +121,7 @@ export function createProcurement({ map, pane, showTab, focusMap, isMobile }) {
       bubblingMouseEvents: false,
     });
     m.bindTooltip(() => h('span', null, `${r.supplier} · ${fmtRandShort(r.award_value)}${r.value_check ? ` (${t('valueToCheck')})` : ''}`), { direction: 'top', offset: [0, -4] });
-    m.bindPopup(() => awardPopup(r), { maxWidth: 320, minWidth: 240, className: 'proc-popup', autoPanPaddingTopLeft: [16, 70], autoPanPaddingBottomRight: [16, isMobile() ? 160 : 40] });
+    m.bindPopup(() => awardPopup(r), { maxWidth: 320, minWidth: 240, maxHeight: isMobile() ? Math.round(window.innerHeight * 0.42) : null, className: 'proc-popup', autoPanPaddingTopLeft: [16, 70], autoPanPaddingBottomRight: [16, isMobile() ? 160 : 40] });
     return m;
   }
 
@@ -177,7 +191,7 @@ export function createProcurement({ map, pane, showTab, focusMap, isMobile }) {
 
   function legendBlocks() {
     const blocks = [];
-    if (!st.loaded) return [ts.legendBlock()].filter(Boolean);
+    if (!st.loaded) return [ot.legendBlock(), ts.legendBlock()].filter(Boolean);
     if (st.on?.munis) {
       blocks.push(h('div', { class: 'lg-block' },
         h('div', { class: 'lg-title' }, t(metric().key)),
@@ -194,13 +208,12 @@ export function createProcurement({ map, pane, showTab, focusMap, isMobile }) {
     if (st.on?.restricted) {
       blocks.push(h('div', { class: 'lg-block' }, h('div', { class: 'lg-row' }, h('span', { class: 'lg-rs' }, 'n'), t('legendRsMarker'))));
     }
-    const sites = ts.legendBlock();
-    if (sites) blocks.push(sites);
+    for (const b of [ot.legendBlock(), ts.legendBlock()]) if (b) blocks.push(b);
     return blocks;
   }
 
   function renderLegend() {
-    const show = (st.loaded && procOn()) || !!ts.legendBlock();
+    const show = (st.loaded && procOn()) || !!ts.legendBlock() || !!ot.legendBlock();
     const onMap = !!legendEl?.parentNode;
     if (!show) { if (onMap) legend.remove(); return; }
     if (onMap) fillLegend(); else legend.addTo(map);
@@ -328,6 +341,7 @@ export function createProcurement({ map, pane, showTab, focusMap, isMobile }) {
 
   function applyLayers() {
     ts.setVisible(!!st.on?.sites).then(renderLegend);
+    ot.setVisible(!!st.on?.open).then(renderLegend);
     for (const name of PROC_LAYERS) {
       const layer = layerOf(name);
       if (!layer) continue;
@@ -446,6 +460,7 @@ export function createProcurement({ map, pane, showTab, focusMap, isMobile }) {
       h('h4', null, t('muniIrregular')),
       irregularChart(m.irregular_expenditure),
       h('p', { class: 'note' }, t('muniIrregularNote')),
+      h('div', { id: 'proc-muni-fin' }, h('p', { class: 'skeleton', role: 'status' }, t('loading'))),
       own.length ? [
         h('h4', null, t('muniOwnAwardsList', { n: fmtNum(own.length, 0) })),
         h('div', { class: 'table-wrap' }, h('table', { class: 'data' },
@@ -471,6 +486,85 @@ export function createProcurement({ map, pane, showTab, focusMap, isMobile }) {
         h('a', { class: 'btn small', href: m.municipal_money_url, target: '_blank', rel: 'noopener' }, t('muniProfile')),
       ),
     );
+  }
+
+  // ------------------------------------------------------------ municipal finance
+
+  // Loaded the first time a municipality is opened; a failed load is tried again next time.
+  let finLoad = null;
+  const loadFinance = () => (finLoad ??= fetch(FIN_DATA, { credentials: 'omit' })
+    .then((r) => { if (!r.ok) throw new Error(`${FIN_DATA}: HTTP ${r.status}`); return r.json(); })
+    .catch(() => { finLoad = null; return null; }));
+
+  function fillFinance(code) {
+    loadFinance().then((doc) => {
+      const host = document.getElementById('proc-muni-fin');
+      if (!host || st.selected !== code) return;
+      const e = doc?.municipalities?.[code];
+      fill(host, e ? financeSection(e, doc.meta, code) : h('p', { class: 'note' }, t(doc ? 'finNone' : 'finLoadFailed')));
+    });
+  }
+
+  function financeSection(e, meta, code) {
+    const cap = capitalRows(e);
+    const fn = functionRows(e);
+    const grants = grantRows(e, meta);
+    const gt = grantTotals(grants);
+    const rep = e.repairs;
+    const c = e.contact;
+    const m = st.munis.get(code) || { name: e.name };
+    const money = (v) => (Number.isFinite(v) ? fmtRandShort(v) : '–');
+    // Amounts stay on one line; what qualifies them goes on a small line below.
+    const sub = (text) => (text ? h('span', { class: 'sub' }, text) : null);
+    const table = (head, rows, foot) => h('div', { class: 'table-wrap' }, h('table', { class: 'data fin' },
+      h('thead', null, h('tr', null, head.map((x, i) => h('th', { class: i ? 'num' : null }, x)))),
+      h('tbody', null, rows.map((r) => h('tr', null, r.map((x, i) => h('td', { class: i ? 'num' : null }, x))))),
+      foot ? h('tfoot', null, h('tr', null, foot.map((x, i) => h('td', { class: i ? 'num' : null }, x)))) : null));
+    const contactText = () => [m.name, ...[[t('finSwitchboard'), c.phone], [t('finWebsite'), c.website], [t('finStreet'), c.street], [t('finPostal'), c.postal]]
+      .filter(([, v]) => v).map(([k, v]) => `${k}: ${v}`)].join('\n');
+    return [
+      h('h4', null, t('finCapital')),
+      cap.length ? table([t('finColYear'), t('finColBudget'), t('finColActual'), t('finColShare')], cap.map((r) => [
+        [r.year, sub(r.toDate === null ? t('finAudited') : null)],
+        [money(r.budget), sub(r.budgetKind === 'original' ? t('finOriginal') : null)],
+        [money(r.actual), sub(r.toDate ? t('finToDate', { m: r.toDate }) : null), sub(r.check ? t('valueToCheck') : null)],
+        r.spentPct === null ? '–' : fmtPct(r.spentPct)])) : h('p', { class: 'note' }, t('finNoCapital')),
+      cap.some((r) => r.check) ? h('p', { class: 'note' }, t('finCapitalCheck')) : null,
+      fn ? [
+        h('h4', null, t('finByFunction', { year: fn.year })),
+        h('ul', { class: 'list-plain fin-bars' }, fn.rows.map((r) => h('li', null,
+          h('span', { class: 'fin-name' }, r.name || t('finOther', { n: r.count })),
+          h('span', { class: 'fin-val' }, `${money(r.amount)} · ${fmtPct(r.pct)}`),
+          h('span', { class: 'fin-bar', 'aria-hidden': 'true' }, h('i', { style: `width:${Math.max(0, Math.min(100, r.pct || 0)).toFixed(1)}%` }))))),
+      ] : null,
+      grants.length ? [
+        h('h4', null, t('finGrants', { year: meta?.years?.grants || '' })),
+        table([t('finColGrant'), t('finColAllocation'), t('finColActual'), t('finColUnspent')], grants.map((g) => [
+          h('span', { title: g.code }, g.name),
+          money(g.allocation),
+          [money(g.spent), sub(g.check ? t('valueToCheck') : null)],
+          Number.isFinite(g.unspent_pct) ? fmtPct(g.unspent_pct) : '–']),
+          gt.count > 1 ? [t('finGrantsTotal', { n: gt.count }), '', money(gt.spent), fmtPct(gt.unspentPct)] : null),
+        h('p', { class: 'note' }, t('finGrantsNote')),
+      ] : null,
+      rep ? [
+        h('h4', null, t('finRepairs')),
+        h('dl', { class: 'facts' },
+          h('dt', null, t('finRepairsAmount', { year: rep.year })), h('dd', null, h('span', { class: 'val' }, `${money(rep.amount)}${rep.check ? ` (${t('valueToCheck')})` : ''}`)),
+          Number.isFinite(rep.pct_of_ppe) ? [h('dt', null, t('finRepairsPpe')), h('dd', null, h('span', { class: 'val' }, t('finRepairsNorm', { pct: fmtPct(rep.pct_of_ppe), norm: REPAIRS_NORM_PCT })))] : null),
+        rep.ppe_note ? h('p', { class: 'note' }, t('finRepairsNoPpe')) : null,
+      ] : null,
+      c ? [
+        h('h4', null, t('finContact')),
+        h('dl', { class: 'facts' },
+          c.phone ? [h('dt', null, t('finSwitchboard')), h('dd', null, h('span', { class: 'val' }, telHref(c.phone) ? h('a', { href: telHref(c.phone) }, c.phone) : c.phone))] : null,
+          c.website ? [h('dt', null, t('finWebsite')), h('dd', null, h('span', { class: 'val' }, h('a', { href: c.website, target: '_blank', rel: 'noopener' }, c.website.replace(/^https?:\/\//, '').replace(/\/$/, ''))))] : null,
+          c.street ? [h('dt', null, t('finStreet')), h('dd', null, h('span', { class: 'val' }, c.street))] : null,
+          c.postal ? [h('dt', null, t('finPostal')), h('dd', null, h('span', { class: 'val' }, c.postal))] : null),
+        h('div', { class: 'quick-copy' }, copyChip(t('qcContact'), contactText, t('copiedWhat', { what: t('qcContact') }))),
+      ] : null,
+      h('p', { class: 'note' }, t('finSource', { date: fmtIsoDate(meta?.built) })),
+    ];
   }
 
   // ------------------------------------------------------------ the pane
@@ -632,8 +726,10 @@ export function createProcurement({ map, pane, showTab, focusMap, isMobile }) {
             h('div', { id: 'proc-shade-legend' }, shadeLegend())),
           layerRow('restricted', 'procLayerRestricted'),
           layerRow('sites', 'procLayerSites'),
+          layerRow('open', 'procLayerOpen'),
           h('p', { class: 'note' }, t('clickMuniHint')),
         ),
+        h('div', { id: 'ot-host' }, ot.section()),
         h('div', { id: 'proc-filter-host' }, filterForm()),
         h('div', { id: 'proc-results' }),
         h('div', { id: 'ts-host' }, ts.section()),
@@ -663,6 +759,7 @@ export function createProcurement({ map, pane, showTab, focusMap, isMobile }) {
       ),
     );
     renderResults();
+    if (st.selected) fillFinance(st.selected);
   }
 
   // Counted from the data, which the scheduled refresh changes.
@@ -682,12 +779,13 @@ export function createProcurement({ map, pane, showTab, focusMap, isMobile }) {
 
   /** Called when the Tenders tab opens. Layers default to on the first time. */
   async function open() {
-    if (st.on === null || st.on.sites === undefined) {
-      st.on = { awards: true, munis: true, restricted: true, ...(st.on || {}), sites: true };
+    if (st.on === null || st.on.sites === undefined || st.on.open === undefined) {
+      st.on = { awards: true, munis: true, restricted: true, sites: true, open: true, ...(st.on || {}) };
       settings.set('proc.on', st.on);
     }
     render();
     ts.ensureLoaded().catch(() => {});
+    ot.ensureLoaded().catch(() => {});
     try {
       await ensureLoaded();
     } catch {
@@ -701,7 +799,10 @@ export function createProcurement({ map, pane, showTab, focusMap, isMobile }) {
   /** Restore layers the user left on, without opening the tab. */
   function restore() {
     if (procOn()) ensureLoaded().then(applyLayers).catch(() => {});
-    else if (st.on?.sites) ts.setVisible(true).then(renderLegend);
+    else {
+      if (st.on?.sites) ts.setVisible(true).then(renderLegend);
+      if (st.on?.open) ot.setVisible(true).then(renderLegend);
+    }
   }
 
   return {

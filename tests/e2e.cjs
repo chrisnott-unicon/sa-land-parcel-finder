@@ -347,6 +347,26 @@ async function waitCsgImage(page) {
     await d.page.keyboard.press('Escape');
   });
 
+  await step('open tenders: list, popup and copied details', async () => {
+    await d.page.click('#ot-section summary');
+    await d.page.waitForSelector('#ot-list .result', { timeout: 15000 });
+    const intro = (await d.page.textContent('#ot-inner')).replace(/\u00a0/g, ' ');
+    assert.match(intro, /\d+ construction tenders open for bids on eTenders/);
+    await d.page.evaluate(() => { const m = window.__slpf.map; m.closePopup(); m.setView([-29.0, 25.0], 6, { animate: false }); });
+    await d.page.click('#ot-list .result >> nth=0');
+    await d.page.waitForSelector('.proc-pop .ot-kicker', { timeout: 15000 });
+    assert.equal(await d.page.evaluate(() => window.__slpf.map.getZoom()), 11); // town scale, not a spiderfied cluster
+    await d.page.waitForTimeout(400);
+    await shot(d.page, 'desktop-open-tender');
+    await d.page.click('.proc-pop .quick-copy .chip-btn:has-text("Details")');
+    await d.page.waitForTimeout(100);
+    const txt = (await d.page.evaluate(() => navigator.clipboard.readText())).replace(/\u00a0/g, ' ');
+    assert.ok(txt.startsWith('Tender '), txt.slice(0, 80));
+    assert.match(txt, /\nCloses: \d{1,2} (Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec) 20\d\d, \d\d:\d\d/);
+    await d.page.evaluate(() => { window.__slpf.map.closePopup(); });
+    await d.page.click('#ot-section summary');
+  });
+
   await step('clicking a municipality opens its figures', async () => {
     // Award points and project sites sit on top of the shading; switch them off so the click lands on the municipality.
     await d.page.uncheck('#proc-layer-awards');
@@ -361,6 +381,10 @@ async function waitCsgImage(page) {
     assert.equal(title, 'Richmond', `selected ${title}`);
     assert.equal(await d.page.locator('#proc-muni-card .bar-chart text.lbl').count(), 3); // one label per financial year
     assert.match(await d.page.getAttribute('#proc-muni-card .bar-chart', 'aria-label'), /2023\/24 R/);
+    await d.page.waitForFunction(() => /Capital spending against budget/.test(document.querySelector('#proc-muni-fin')?.textContent || ''), null, { timeout: 15000 });
+    const fin = (await d.page.textContent('#proc-muni-fin')).replace(/ /g, ' ');
+    assert.match(fin, /R \d{1,3}( \d{3})*/);
+    assert.match(fin, /Municipal Money/);
     await d.page.check('#proc-layer-awards');
     await d.page.check('#proc-layer-sites');
     await d.page.waitForTimeout(500);
