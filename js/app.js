@@ -17,6 +17,8 @@ import { createSession } from './session.js';
 import { arcgisRing, MAX_PARCELS } from './project-data.js';
 import { detectPlatform, canInstall, isStandalone } from './install.js';
 import { GSW, GSW_CREDIT, parcelWater } from './water.js';
+import { presetById, presetRefs, viewRegion } from './presets.js';
+import { createSiteReport, presetButtons } from './site-report.js';
 
 const LF = window.L;
 const $ = (sel, root = document) => root.querySelector(sel);
@@ -161,6 +163,10 @@ const state = {
   water: settings.get('water', false),
   vertexLabels: false,
   lastResults: null,
+  // The task chosen under "What do you want to do?", and the region its reference layers were set for.
+  preset: presetById(settings.get('preset', null)) ? settings.get('preset', null) : null,
+  presetRegion: settings.get('presetRegion', null),
+  subjectKzn: null,
 };
 let identifyCtl = null;
 let searchCtl = null;
@@ -589,6 +595,23 @@ const kzn = refs[0];
 const refHere = () => h('div', { id: 'ref-here' }, refs.map((r) => h('div', { id: `${r.id}-here` })));
 const fillRefCards = (lat, lon) => refs.forEach((r) => r.fillCard(lat, lon));
 
+const report = createSiteReport({
+  refs,
+  proc,
+  getPreset: () => state.preset,
+  onPick: (id) => applyPreset(id),
+  onClose: () => clearPreset(),
+  onRegion: (inKzn) => syncPresetRegion(inKzn),
+  // The facility and the property in one view, with the facility's popup open.
+  showFeature: (hit, p) => {
+    const [x, y] = hit.feature.geometry.coordinates;
+    if (isMobile()) setSheet('peek');
+    map.fitBounds(LF.latLngBounds([[p.lat, p.lon], [y, x]]), { ...fitOptions(17), animate: false });
+    refs.find((r) => r.id === hit.set)?.showPoint(hit.layer, hit.feature);
+  },
+  showTender: (r) => proc.openTender(r),
+});
+
 const session = createSession({
   map,
   pane: $('#pane-session'),
@@ -697,6 +720,7 @@ function exampleButtons() {
 
 function renderWelcome() {
   const pane = $('#pane-property');
+  state.subjectKzn = null;
   const rec = recent.all();
   fill(pane, 
     h('div', { class: 'welcome' },
@@ -704,6 +728,9 @@ function renderWelcome() {
       h('p', null, t('welcomeBody')),
       h('ol', { class: 'steps', 'aria-label': t('stepsLabel') },
         ['step1', 'step2', 'step3'].map((k) => h('li', null, t(k)))),
+      h('h3', { class: 'section-title' }, t('presetsTitle')),
+      h('p', { class: 'note' }, t('presetsIntro')),
+      presetButtons(state.preset, applyPreset),
       h('h3', { class: 'section-title' }, t('tryExamples')),
       exampleButtons(),
       rec.length ? [
@@ -742,6 +769,7 @@ function factRow(label, value, { copy, mono, id, sheet, info } = {}) {
 
 function renderProperty(p) {
   const pane = $('#pane-property');
+  state.subjectKzn = null;
   const a = p.attributes;
   const d = p.desc;
   const gridArea = p.rings.length ? polygonArea(p.rings, { grid: true }) : null;
@@ -836,6 +864,7 @@ function renderProperty(p) {
       ]),
       exportMenu,
     ),
+    report.element(p),
     h('h3', { class: 'section-title' }, t('moreFacts')),
     facts,
     h('h3', { class: 'section-title' }, t('location')),
@@ -889,12 +918,18 @@ function fillWater(p) {
     // 30 m cells: areas to the nearest 10 m² or hundredth of a hectare, no finer.
     const area = (m2) => (m2 >= 10000 ? `${fmtNum(m2 / 10000, 2)}\u00a0ha` : `${fmtNum(Math.round(m2 / 10) * 10, 0)}\u00a0m²`);
     const pct = st.share * 100;
-    done(st.waterCells
-      ? [t('waterSeenValue', { area: area(st.waterArea), pct: fmtNum(pct, pct < 10 ? 1 : 0), max: st.maxOccurrence }),
-        st.oftenCells ? t('waterOften', { area: area(st.waterArea * (st.oftenCells / st.waterCells)) }) : '']
-      : t('waterNone'),
-    h('span', { class: 'note water-note' }, ` ${t('waterNote')}`));
-  }).catch(() => { if (!job.signal.aborted) done(t('loadFailed')); });
+    p.waterText = st.waterCells
+      ? t('waterSeenValue', { area: area(st.waterArea), pct: fmtNum(pct, pct < 10 ? 1 : 0), max: st.maxOccurrence })
+        + (st.oftenCells ? t('waterOften', { area: area(st.waterArea * (st.oftenCells / st.waterCells)) }) : '')
+      : t('waterNone');
+    done(p.waterText, h('span', { class: 'note water-note' }, ` ${t('waterNote')}`));
+    report.update(p);
+  }).catch(() => {
+    if (job.signal.aborted) return;
+    p.waterText = t('loadFailed');
+    done(p.waterText);
+    report.update(p);
+  });
 }
 
 function fillContext(p) {
@@ -918,6 +953,7 @@ function fillContext(p) {
       );
     }
   }
+  report.update(p);
   const also = $('#also-here');
   if (also && c.others?.length) {
     fill(also, 
@@ -1095,12 +1131,15 @@ async function identifyAt(latlng, { zoom = false, preferLayer = null, history: h
 
 async function renderPointInfo(lat, lon, signal) {
   state.selected = null;
+  state.subjectKzn = null;
   highlight.clearLayers();
   labels.clearLayers();
   const lo = toLo(lat, lon);
   const utm = toUtm(lat, lon);
   const pane = $('#pane-property');
   const pos = positionSheet(lat, lon, lo, utm);
+  // A spot with no parcel (communal land, a road, the sea) still gets a site report.
+  const spot = { lat, lon, rings: [], context: {}, title: t('pointInfo') };
   const loc = h('dl', { class: 'facts' },
     factRow(t('decimalDeg'), `${fmtNum(lat, 6)}; ${fmtNum(lon, 6)}`, { copy: `${lat.toFixed(6)}, ${lon.toFixed(6)}`, mono: true, sheet: pos.deg }),
     factRow(t('dms'), `${fmtDms(lat, 'N', 'S')} ${fmtDms(lon, 'E', 'W')}`, { mono: true }),
@@ -1117,6 +1156,7 @@ async function renderPointInfo(lat, lon, signal) {
         ['qcSheetRow', () => sheetRow(sheetFacts(pane))],
         ['qcLink', () => shareUrl(), t('linkCopied')],
       ])),
+    report.element(spot),
     refHere());
   fillRefCards(lat, lon);
   try {
@@ -1125,7 +1165,11 @@ async function renderPointInfo(lat, lon, signal) {
     $('#f-local').textContent = m ? `${m.MUNICNAME} (${m.CAT_B})` : t('outsideSa');
     $('#f-local').classList.remove('skeleton');
     if (m) $('#f-province').textContent = m.PROVINCE_NAME;
-  } catch { /* leave placeholders */ }
+    spot.context.munic = m || null;
+  } catch {
+    spot.context.munic = null;
+  }
+  report.update(spot);
 }
 
 map.on('click', (e) => {
@@ -1632,9 +1676,104 @@ function resetLayers() {
   if (state.water) setWater(false);
   for (const r of refs) for (const id of [...r.state.on]) r.setOn(id, false);
   state.layerFilter = '';
+  // The usual layers are no task's layers.
+  setPresetState(null, null);
   renderLayersPane();
   proc.renderLegend();
+  report.refresh();
   announce(t('layersResetDone'));
+}
+
+// ---------------------------------------------------------------- tasks ("What do you want to do?")
+
+function setPresetState(id, region) {
+  state.preset = id;
+  state.presetRegion = region;
+  settings.set('preset', id);
+  settings.set('presetRegion', region);
+  for (const b of $$('.preset')) b.setAttribute('aria-pressed', String(b.dataset.preset === id));
+}
+
+/** Switch a reference set's layers to exactly these. */
+async function refsTo(r, ids) {
+  try { await r.ensureCatalogue(); } catch { return; }
+  const want = new Set(ids.filter((id) => r.meta(id)));
+  for (const id of [...r.state.on]) if (!want.has(id)) r.setOn(id, false);
+  for (const id of want) if (!r.state.on.has(id)) r.setOn(id, true);
+}
+
+/**
+ * One tap: the CSG, water, reference and tender layers the task needs, and the site report on
+ * the card. KZN and national reference layers follow the property on the card and the view.
+ */
+function applyPreset(id) {
+  const pr = presetById(id);
+  if (!pr) return;
+  const view = currentViewRegion();
+  const subject = state.subjectKzn === true ? 'kzn' : state.subjectKzn === false ? 'sa' : null;
+  const region = !subject ? view : !view || view === subject ? subject : 'both';
+  setPresetState(id, region);
+  state.layersOn = new Set(pr.csg);
+  settings.set('layers', [...state.layersOn]);
+  csgLayer.redraw();
+  if (state.water !== pr.water) setWater(pr.water);
+  proc.setLayers(pr.proc);
+  const want = presetRefs(pr, region);
+  Promise.all(refs.map((r) => refsTo(r, want[r.id] || []))).then(() => updateLayersStatus());
+  if (!$('#pane-layers').hidden) renderLayersPane(); else updateLayersStatus();
+  proc.renderLegend();
+  const onCard = !!document.getElementById('site-report');
+  report.refresh();
+  if (!onCard) {
+    toast(`${t('presetApplied', { name: t(`preset_${id}`) })} ${t(region ? 'presetTapHint' : 'presetZoomHint')}`, 6000);
+    if (isMobile()) setSheet('peek');
+  }
+  announce(t('presetApplied', { name: t(`preset_${id}`) }));
+}
+
+function currentViewRegion() {
+  const b = map.getBounds();
+  return viewRegion([b.getWest(), b.getSouth(), b.getEast(), b.getNorth()]);
+}
+
+/** Switch on a task's KZN or national layers for a region, leaving the rest as they are. */
+function addPresetRefs(pr, region) {
+  const want = presetRefs(pr, region);
+  for (const r of refs) {
+    if (r.id === 'sadc') continue;
+    for (const id of want[r.id] || []) if (!r.state.on.has(id)) r.ensureCatalogue().then(() => { if (r.meta(id) && !r.state.on.has(id)) r.setOn(id, true); updateLayersStatus(); }).catch(() => {});
+  }
+}
+
+// A task chosen at a wide view loads its facility layers once the map is zoomed in.
+map.on('moveend', () => {
+  const pr = presetById(state.preset);
+  if (!pr || state.presetRegion) return;
+  const region = currentViewRegion();
+  if (!region) return;
+  setPresetState(state.preset, region);
+  addPresetRefs(pr, region);
+});
+
+function clearPreset() {
+  setPresetState(null, null);
+  report.refresh();
+}
+
+/** A property in the other region: swap the task's KZN and national layers, leaving the user's own choices. */
+function syncPresetRegion(inKzn) {
+  state.subjectKzn = inKzn;
+  const pr = presetById(state.preset);
+  const region = inKzn ? 'kzn' : 'sa';
+  if (!pr || state.presetRegion === 'both' || state.presetRegion === region) return;
+  if (state.presetRegion) {
+    const other = inKzn ? 'sa' : 'kzn';
+    const r = refs.find((x) => x.id === other);
+    for (const id of presetRefs(pr, other)[other]) if (r.state.on.has(id)) r.setOn(id, false);
+  }
+  setPresetState(state.preset, region);
+  addPresetRefs(pr, region);
+  updateLayersStatus();
 }
 
 /** Shows only the layer rows, themes and groups whose names hold the filter text; a matching group or theme shows all its rows. */
@@ -1676,6 +1815,9 @@ function renderLayersPane() {
       layersStatus(),
       h('p', { class: 'note', id: 'layer-filter-none', hidden: true }, t('layerFilterNone')),
     ),
+    h('fieldset', { class: 'layer-group presets-group' },
+      h('legend', null, t('presetsTitle')),
+      presetButtons(state.preset, applyPreset)),
     h('fieldset', { class: 'layer-group' },
       h('legend', null, t('layersBasemap')),
       h('div', { class: 'basemaps' }, BASEMAPS.map((b) => h('label', null,

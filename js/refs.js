@@ -10,6 +10,7 @@ import { h, fill } from './dom.js';
 import { t } from './i18n.js';
 import { settings } from './store.js';
 import { fmtNum } from './geo.js';
+import { partsNear, nearestOf, inService } from './presets.js';
 import {
   indexUrl, partUrl, levelsUrl, fileUrl, levelFor, levelFiles, decodeFile, outlineOf, partsFor, padView, pathStyle,
   featureRows, prepareLayer, featuresAt, attributionFor, creditFor, forTheme, classLabel, classDashed, LINE_REACH_M,
@@ -419,7 +420,21 @@ export function createRefSet({ map, isMobile, set }) {
   // ------------------------------------------------------------ property card
 
   const cardCache = new Map(); // url -> Promise of features with bounds
+  const levelCache = new Map(); // layer id -> Promise of its full-detail level
   let cardRun = 0;
+
+  // The full-detail level of a tiled layer, read without putting the layer on the map.
+  function fullLevel(m) {
+    const L = st.layers.get(m.id);
+    if (L?.levels) return Promise.resolve(L.levels.at(-1));
+    let p = levelCache.get(m.id);
+    if (!p) {
+      p = getJSON(levelsUrl(set, m, version())).then((x) => x.levels.at(-1));
+      p.catch(() => levelCache.delete(m.id));
+      levelCache.set(m.id, p);
+    }
+    return p;
+  }
 
   function cardFile(m, file) {
     const url = fileUrl(set, m, file, version());
@@ -436,7 +451,7 @@ export function createRefSet({ map, isMobile, set }) {
   /** The full-detail pieces of a layer within reach of a point; null if they cannot be read. */
   async function cardFeatures(m, lon, lat) {
     try {
-      const full = (await levelsOf(m, layerState(m))).at(-1);
+      const full = await fullLevel(m);
       const dLat = LINE_REACH_M / 111320;
       const dLon = dLat / Math.cos((lat * Math.PI) / 180);
       const files = levelFiles(full, [lon - dLon, lat - dLat, lon + dLon, lat + dLat]);
@@ -478,5 +493,59 @@ export function createRefSet({ map, isMobile, set }) {
         : h('p', { class: 'note' }, t('kznNothingHere')));
   }
 
-  return { id: set.id, section, restore, fillCard, setOn, ensureCatalogue, state: st };
+  // ------------------------------------------------------------ site report
+
+  const pointCache = new Map(); // url -> Promise of features
+  function pointFile(m, part) {
+    const url = partUrl(set, m, part, version());
+    let p = pointCache.get(url);
+    if (!p) {
+      p = getJSON(url).then((x) => x.features);
+      p.catch(() => pointCache.delete(url));
+      pointCache.set(url, p);
+      if (pointCache.size > 16) pointCache.delete(pointCache.keys().next().value);
+    }
+    return p;
+  }
+
+  /**
+   * The nearest feature of a point layer within km of a point, whether or not the layer is on:
+   * { feature, distance, layer }; null when there is none that close; undefined when the layer
+   * is unknown or its files cannot be read.
+   */
+  async function nearest(id, lat, lon, km, ok = inService) {
+    try {
+      await ensureCatalogue();
+      const m = meta(id);
+      if (!m || tiled(m)) return undefined;
+      const lists = await Promise.all(partsNear(m, lat, lon, km).map((part) => pointFile(m, part)));
+      const best = nearestOf(lists.flat(), lat, lon, ok);
+      return best && best.distance <= km * 1000 ? { ...best, layer: m } : null;
+    } catch {
+      return undefined;
+    }
+  }
+
+  /** The areas of a line or area layer that hold a point, and its nearest line within reach; undefined if unreadable. */
+  async function at(id, lat, lon) {
+    try {
+      await ensureCatalogue();
+      const m = meta(id);
+      if (!m || !tiled(m)) return undefined;
+      const features = await cardFeatures(m, lon, lat);
+      if (!features) return undefined;
+      const seen = new Set();
+      return featuresAt(lon, lat, [{ meta: m, features }]).filter((x) => !seen.has(x.feature.id) && seen.add(x.feature.id));
+    } catch {
+      return undefined;
+    }
+  }
+
+  /** Open a point feature's popup where it stands. */
+  function showPoint(m, f) {
+    const [lon, lat] = f.geometry.coordinates;
+    LF.popup(popupOptions()).setLatLng([lat, lon]).setContent(popup(m, f.properties)).openOn(map);
+  }
+
+  return { id: set.id, section, restore, fillCard, setOn, ensureCatalogue, nearest, at, showPoint, meta, state: st };
 }

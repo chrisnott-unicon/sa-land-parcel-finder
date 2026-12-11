@@ -246,6 +246,32 @@ table.data th { color: var(--muted); font-weight: 600; }
 .examples button:hover { border-color: var(--brand); }
 .disclaimer { margin-top: 20px; padding-top: 10px; border-top: 1px solid var(--border); color: var(--muted); font-size: .8rem; }
 
+/* ---------- tasks ("What do you want to do?") and the site report */
+.presets { display: grid; gap: 6px; margin: 6px 0 16px; }
+.preset { display: flex; flex-direction: column; gap: 2px; width: 100%; text-align: left; padding: 9px 12px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); color: var(--text); cursor: pointer; font: inherit; }
+.preset:hover, .preset:focus-visible { border-color: var(--brand); }
+.preset[aria-pressed="true"] { border-color: var(--brand); background: var(--brand-soft); box-shadow: inset 4px 0 0 var(--brand); }
+.preset-name { font-weight: 600; font-size: .92rem; }
+.preset-hint { color: var(--muted); font-size: .8rem; }
+.presets-group .presets { margin-bottom: 4px; }
+.site-report { margin: 14px 0 4px; }
+.rep-pick { border: 1px solid var(--border); border-radius: 8px; background: var(--surface-2); }
+.rep-pick > summary { padding: 9px 12px; cursor: pointer; font-weight: 600; }
+.rep-pick > .inner { padding: 0 12px 2px; }
+.rep-pick .presets { margin-bottom: 10px; }
+.rep-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 2px 12px; }
+.rep-head .section-title { margin: 10px 0 2px; }
+.rep-tools { display: inline-flex; gap: 12px; }
+.rep-rows dd { display: block; }
+.rep-rows dd .val { display: block; }
+.rep-rows button.link { padding: 0; color: var(--brand-strong); font: inherit; text-align: left; }
+.rep-note { display: block; margin-top: 3px; color: var(--muted); font-size: .8rem; font-weight: 400; }
+.rep-list { margin: 4px 0 0; font-weight: 400; font-size: .85rem; }
+.rep-list li { margin: 3px 0; }
+.rep-sub { margin: 14px 0 4px; font-size: .92rem; }
+.rep-missing { margin: 0 0 8px; padding-left: 18px; font-size: .85rem; }
+.rep-missing li { margin: 4px 0; }
+
 /* ---------- results */
 .result-group h3 { margin: 18px 0 6px; font-size: .78rem; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); }
 .result { display: block; width: 100%; text-align: left; padding: 10px 12px; margin: 0 0 6px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); cursor: pointer; }

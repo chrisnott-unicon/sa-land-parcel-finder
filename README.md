@@ -63,6 +63,14 @@ It is a static site with no server, no database, no sign-in and no tracking. It 
   - CSV of corners and sides
 - Share link, print/PDF report, directions, and save to the device. The link is rebuilt from the view and the selected parcel, so nothing else in the address bar is copied. The printed report has the map above the card. A link pasted into an open tab opens its parcel, and Back and Forward step through the parcels opened.
 
+**What do you want to do? (tasks and site report)**
+- Five one-tap tasks on the welcome panel, at the top of the Layers tab and on every property card: check a property before buying or renting; build or extend; farming and land reform; find work and tenders near me; community planning. No AI: the tasks and report use fixed wording in English, Afrikaans and isiZulu, filled from Bheka's own layers.
+- A task sets the CSG, surface water, reference and tender layers it needs (Layers › Reset puts back the usual ones). KwaZulu-Natal layers are used inside KwaZulu-Natal and the national layers elsewhere; at a national or provincial view the facility layers wait until the map is zoomed in or a property is open, so one tap never loads a whole province of points.
+- The card then gives a site report for the task: municipality with its switchboard and website, audit outcome, ward, servitudes, surface water, Eskom lines within 250 m, the nearest road within 250 m, land reform parcels, the nearest school, public clinic or hospital, police station, ECD centre, SASSA pay point, post office, packhouse, agri-hub or substation (straight-line, within 30 km, each linked to its popup), and open tenders placed within 50 km. A map point with no parcel gets a report too.
+- Each report says what Bheka does not hold and where to get it: zoning, title and bonds, valuation, building plans (SANS 10400), flood lines, land claims, electricity supply, ground conditions, heritage, water use, soils, CSD and CIDB registration, ECD registration.
+- The report says where Bheka has no source: ECD centres, packhouses, agri-hubs and land reform parcels are for KwaZulu-Natal only; SASSA pay points, post offices, sub-transmission lines and substations have no KwaZulu-Natal source; 11 kV and 22 kV lines are not in Bheka anywhere. Near the KwaZulu-Natal border both sides are searched, where both have the facility.
+- Copy report gives the report as plain text with the date, the data dates and the disclaimer.
+
 **Public procurement (Tenders tab)**
 - **Construction awards:** awards published on eTenders since 1 Dec 2023. On 11 Dec 2026 the map placed 4 279 awards worth R 231 660 454 854,76. 8 of those values, worth R 27 409 820 281,64, are flagged as probable capture errors and left out of the totals, shading and largest awards, which leaves R 204 250 634 573,12.
   - Shown as clustered points. Each cluster label gives the count and total value.

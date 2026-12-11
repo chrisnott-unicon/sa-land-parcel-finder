@@ -215,6 +215,33 @@ async function waitCsgImage(page) {
     assert.match(d.page.url(), /p=N0FT01400000064800000/);
   });
 
+  await step('a task switches its layers on and the card gives a site report', async () => {
+    await d.page.locator('#site-report summary').click();
+    await d.page.locator('#site-report .preset[data-preset="buy"]').click();
+    await d.page.waitForSelector('#site-report .rep-rows', { timeout: 30000 });
+    await d.page.waitForFunction(() => {
+      const r = document.querySelector('#site-report')?.innerText || '';
+      return /Nearest school\s+\S/.test(r) && /Audit outcome\s+\S/.test(r) && !/Loading/.test(r);
+    }, null, { timeout: 60000 });
+    const rep = (await d.page.textContent('#site-report')).replace(/\u00a0/g, ' ');
+    assert.match(rep, /Laddsworth Primary School, \d+ m/);
+    assert.match(rep, /uMngeni Ward 6/);
+    assert.match(rep, /uMngeni \(KZN222\)/);
+    assert.match(rep, /Not in Bheka, and where to get it/);
+    const on = await d.page.evaluate(() => ({ kzn: [...window.__slpf.refs[0].state.on], water: window.__slpf.state.water, preset: window.__slpf.state.preset }));
+    assert.ok(on.kzn.includes('schools') && on.water && on.preset === 'buy', JSON.stringify(on));
+    await d.page.click('#rep-copy');
+    await d.page.waitForTimeout(100);
+    assert.match(await d.page.evaluate(() => navigator.clipboard.readText()), /^Site report: Check a property before buying or renting\nRemainder of Erf 648 Hilton/);
+    await shot(d.page, 'desktop-site-report');
+    // Back to the usual layers for the steps that follow.
+    await d.page.click('#tab-layers');
+    await d.page.click('#layers-reset');
+    await d.page.click('#tab-property');
+    assert.equal(await d.page.evaluate(() => window.__slpf.state.preset), null);
+    assert.equal(await d.page.locator('#site-report details.rep-pick').count(), 1);
+  });
+
   await step('farm portion search by division', async () => {
     await search(d.page, 'Portion 23 of farm 878 FT');
     await d.page.waitForFunction(() => document.querySelector('#prop-title')?.textContent.startsWith('Portion 23 of the Farm'), null, { timeout: 60000 });
@@ -491,13 +518,16 @@ async function waitCsgImage(page) {
     await d.page.waitForSelector('#kzn-layers details.kzn-theme');
     assert.equal(await d.page.locator('#kzn-layers details.kzn-theme').count(), KZN.themes.length);
     assert.match((await d.page.textContent('#kzn-layers')).replace(/ /g, ' '), new RegExp(`${group(KZN.features)} features in ${KZN.layers.length} layers`));
-    await d.page.click('#kzn-layers details[data-theme-id="boundaries"] summary');
+    // A theme opened earlier (the site report step switched some of these layers on) stays open,
+    // so a click on its heading could close it: open it outright.
+    const openTheme = (id) => d.page.$eval(`#kzn-layers details[data-theme-id="${id}"]`, (el) => { el.open = true; });
+    await openTheme('boundaries');
     await d.page.check('#kzn-wards');
     await d.page.check('#kzn-local-municipalities');
-    await d.page.click('#kzn-layers details[data-theme-id="roads"] summary');
+    await openTheme('roads');
     await d.page.check('#kzn-roads');
     await d.page.waitForSelector('#kzn-layers .kzn-classes');
-    await d.page.click('#kzn-layers details[data-theme-id="education"] summary');
+    await openTheme('education');
     await d.page.check('#kzn-schools');
     await d.page.waitForFunction(() => ['wards', 'local-municipalities', 'roads', 'schools'].every((id) => window.__slpf.kzn.state.layers.get(id)?.status === 'ready'), null, { timeout: 60000 });
 

@@ -10,6 +10,7 @@ import { PROVINCES } from './parcel.js';
 import { createTenderSites } from './tender-sites.js';
 import { createOpenTenders } from './open-tenders.js';
 import { createDeclutter } from './declutter.js';
+import { distM } from './presets.js';
 import { FIN_DATA, REPAIRS_NORM_PCT, capitalRows, functionRows, grantRows, grantTotals, telHref } from './muni-finance-data.js';
 import {
   PROC_DATA, ETYPES, RESTRICTED_COLOR, METRICS, fmtRand, fmtRandShort, fmtIsoDate, fmtPct,
@@ -817,6 +818,24 @@ export function createProcurement({ map, pane, showTab, focusMap, isMobile, base
     render();
   }
 
+  /** Switch the tender layers to exactly these and remember them, as if the user had ticked them. */
+  function setLayers(on) {
+    st.on = { ...on };
+    st.chosen = { ...on };
+    settings.set('proc.layers', st.chosen);
+    if (procOn()) ensureLoaded().then(applyLayers, applyLayers);
+    else applyLayers();
+  }
+
+  /** Open tenders placed within km of a point, nearest first, as { r, distance }. */
+  async function openNear(lat, lon, km) {
+    await ot.ensureLoaded();
+    return ot.state.recs
+      .map((r) => ({ r, distance: distM(lat, lon, r.lat, r.lon) }))
+      .filter((x) => x.distance <= km * 1000)
+      .sort((a, b) => a.distance - b.distance);
+  }
+
   /** Restore layers the user left on, without opening the tab. */
   function restore() {
     if (procOn()) ensureLoaded().then(applyLayers).catch(() => {});
@@ -832,6 +851,9 @@ export function createProcurement({ map, pane, showTab, focusMap, isMobile, base
     render: () => { if (st.loaded || st.loading || st.error) render(); renderLegend(); },
     renderLegend,
     selectMunicipality,
+    setLayers,
+    openNear,
+    openTender: (r) => ot.openTender(r),
     state: st,
   };
 }
