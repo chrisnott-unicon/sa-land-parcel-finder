@@ -285,6 +285,8 @@ The repository was created **private**. GitHub Pages on a free account only publ
 
 The site will then be at `https://<account>.github.io/sa-land-parcel-finder/`.
 
+If GitHub fails to hand the built site to Pages ("Fetching artifact metadata failed"), the workflow tries again after 30 s and 90 s in the same run. Do not use "Re-run failed jobs" for this: it stores a second copy of the site and the deploy then refuses both. Run the workflow again instead.
+
 **Search pages**
 - The deploy workflow builds them after assembling the site, using the address GitHub Pages reports (`actions/configure-pages`), so canonical links and the sitemap follow a custom domain automatically.
 - After the first deploy, add the site to Google Search Console and Bing Webmaster Tools and submit `<site>/sitemap.xml`.
