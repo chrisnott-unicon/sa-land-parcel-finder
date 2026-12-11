@@ -12,6 +12,7 @@ Usage: python3 publish.py <build_layers output dir> <src dir> <site data dir>
   step then changes nothing.
 """
 import json, os, shutil, sys, datetime as dt
+from rules import has_contacts
 
 BUILD, SRC, OUT = sys.argv[1], sys.argv[2], sys.argv[3]
 os.makedirs(OUT, exist_ok=True)
@@ -62,6 +63,11 @@ for f in awards['features']:
         p['municipality_code'], p['municipality'] = new, MUN[new]['municipality.name']
         if p['location_precision'].startswith('town') and (p['province'] or '').lower() == prov[new]:
             p['location_precision'] = 'town'
+# Officials' phone numbers and e-mail addresses in notices are scrubbed by the build; publish nothing if one got through.
+leaks = [p['tender_no'] for f in awards['features'] for p in [f['properties']]
+         if any(has_contacts(p.get(k)) for k in ('description', 'client', 'supplier', 'town'))]
+if leaks:
+    sys.exit(f'publish: contact details left in awards {leaks[:5]}; nothing written')
 write('awards.json', awards)
 
 write('restricted.json', load(BUILD, 'restricted_suppliers.geojson'))

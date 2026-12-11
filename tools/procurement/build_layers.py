@@ -17,7 +17,7 @@ Outputs (EPSG:4326 GeoJSON):
 import json, re, csv, collections, datetime as dt, sys, os
 from shapely.geometry import shape, Point, mapping
 from shapely.prepared import prep
-from rules import SCOPE, out_of_scope, value_check, etype, supplier_name   # scope, value and enterprise-type rules
+from rules import SCOPE, out_of_scope, value_check, etype, supplier_name, scrub_contacts   # scope, value, enterprise-type and privacy rules
 
 SRC = sys.argv[1] if len(sys.argv) > 1 else '.'
 OUT = sys.argv[2] if len(sys.argv) > 2 else 'out'
@@ -132,7 +132,7 @@ def date_check(d, closing):
 feats, unplaced, excluded, seen = [], [], [], set()
 for r in A:
     if not CAT.search(r.get('category') or ''): continue
-    desc = re.sub(r'\s+', ' ', r.get('description') or '').strip()
+    desc = re.sub(r'\s+', ' ', scrub_contacts(r.get('description') or '')).strip()
     for a in (r.get('awards') or []):
         d = (a.get('date') or a.get('awardDate') or '')[:10]
         if d < '2023-12-01': continue

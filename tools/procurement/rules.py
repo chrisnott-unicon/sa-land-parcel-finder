@@ -78,3 +78,35 @@ def supplier_name(s):
         depth += (ch == '(') - (ch == ')')
         out.append(ch)
     return ''.join(out).strip() + ')' * depth
+
+# South African phone numbers as written in tender notices: 0xx xxx xxxx, +27 xx xxx xxxx, (0xx) xxx xxxx,
+# with spaces, dashes or nothing between the groups.
+PHONE = re.compile(r'(?:\+27\s?\(?0?|\(0|(?<![\w/.-])0)\d{2}\)?[\s-]?\d{3}[\s-]?\d{4}(?![\w-])')
+EMAIL = re.compile(r'[\w.+-]+@[\w-]+(?:\.[\w-]+)+')
+_NAME_LINE = re.compile(r"^\s*(?:(?:mr|mrs|ms|dr|prof)\.?\s+)?[A-Z][a-z'’-]+(?:\s+[A-Z][a-z'’-]+){0,3}\s*$", re.I)
+_SENTENCE = re.compile(r'[^.!?;\n]*(?:[.!?;]|$)')
+REMOVED = '[contact details removed]'
+
+def scrub_contacts(text):
+    """A description without the phone numbers and e-mail addresses quoted in it, which name officials.
+    A line with a number goes from the start of its sentence; a short name on the line before goes too."""
+    if not text: return text
+    lines = re.split(r'\r?\n', text)
+    out = []
+    for line in lines:
+        if PHONE.search(line) or EMAIL.search(line):
+            if out and _NAME_LINE.match(out[-1]) and not re.search(r'\d', out[-1]): out.pop()
+            kept = []
+            for m in _SENTENCE.finditer(line):
+                part = m.group(0)
+                if not part: continue
+                if PHONE.search(part) or EMAIL.search(part):
+                    kept.append(' ' + REMOVED)
+                    break
+                kept.append(part)
+            line = ''.join(kept).strip()
+        out.append(line)
+    return '\n'.join(out)
+
+def has_contacts(text):
+    return bool(text) and bool(PHONE.search(text) or EMAIL.search(text))
