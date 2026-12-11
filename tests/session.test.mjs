@@ -6,7 +6,7 @@ import {
   COLOURS, makeFeature, circleRing, exportGeometry, segments, measure, summary, totals, bounds,
   samplesAlong, elevationURL, profileStats, ELEVATION_API,
   toSessionKML, toSessionGeoJSON, toGPX, toSessionCSV, sessionZone, toSessionDXF,
-  ImportError, fromGeoJSON, fromCSV, kmlFromKMZ, readFile, MAX_IMPORT_BYTES,
+  ImportError, fromGeoJSON, fromCSV, kmlFromKMZ, readFile, MAX_IMPORT_BYTES, MAX_RADIUS, hexColour,
 } from '../js/session-data.js';
 
 // Around Hilton, KwaZulu-Natal (Lo31).
@@ -25,6 +25,20 @@ test('features take the categorical colours in order and have unique ids', () =>
   assert.equal(new Set(all.map((f) => f.id)).size, 4);
   assert.equal(circle.radius, 100);
   assert.equal(pin.radius, undefined);
+});
+
+test('colours are checked before they reach the map markup', () => {
+  assert.equal(hexColour('#E24D8B'), '#e24d8b');
+  assert.equal(hexColour('f80'), '#ff8800');
+  for (const bad of ['red', '#12345', '"><img src=x>', null, undefined, 'url(#a)']) assert.equal(hexColour(bad), null, String(bad));
+  assert.equal(makeFeature('point', pin.geometry, { color: '#00B894' }, 0).color, '#00b894');
+  assert.equal(makeFeature('point', pin.geometry, { color: '"><b>x</b>' }, 2).color, COLOURS[2]);
+});
+
+test('the circle ring holds its accuracy up to the largest radius allowed', () => {
+  for (const r of [10, 10000, MAX_RADIUS]) {
+    for (const [x, y] of circleRing(LON, LAT, r)) near(geodesicDistance(LAT, LON, y, x), r, Math.max(r * 1e-4, 0.02), `r ${r}`); // 7 decimals are about 1 cm
+  }
 });
 
 test('circle rings are closed and every point is at the radius', () => {
@@ -138,21 +152,41 @@ test('the Lo zone of a session follows most features', () => {
   assert.deepEqual(sessionZone([]), { lo: 31, mixed: false });
 });
 
-test('GeoJSON export reads back in', () => {
+test('GeoJSON export reads back in with its colours and circles', () => {
   const back = fromGeoJSON(JSON.parse(toSessionGeoJSON(all)));
-  assert.deepEqual(back.map((r) => r[0]), ['polygon', 'line', 'polygon', 'point']);
+  assert.deepEqual(back.map((r) => r[0]), ['polygon', 'line', 'circle', 'point']);
   assert.deepEqual(back.map((r) => r[2]), ['Site, north', 'Pipe "A"', 'Buffer', 'Gate']);
   assert.equal(back[3][3], 'Locked & chained');
+  assert.deepEqual(back.map((r) => r[4].color), all.map((f) => f.color));
+  assert.deepEqual(back[2][1], { type: 'Point', coordinates: [LON, LAT] });
+  assert.equal(back[2][4].radius, 100);
   const gj = JSON.parse(toSessionGeoJSON([poly]));
   assert.ok(gj.features[0].properties.lo_grid_area_m2 > 0);
-  // Multi-points split, bad coordinates dropped, collections walked.
-  const rows = fromGeoJSON({ type: 'GeometryCollection', geometries: [{ type: 'MultiPoint', coordinates: [[30, -29], [300, -29], [31, -28]] }, { type: 'LineString', coordinates: [[30, -29]] }] });
+  // Multi-points split, bad coordinates dropped and counted, collections walked.
+  const skip = { n: 0 };
+  const rows = fromGeoJSON({ type: 'GeometryCollection', geometries: [{ type: 'MultiPoint', coordinates: [[30, -29], [300, -29], [31, -28]] }, { type: 'LineString', coordinates: [[30, -29]] }, { type: 'Point', coordinates: [200, 95] }] }, skip);
   assert.equal(rows.length, 2);
+  assert.equal(skip.n, 2);
+  // A circle too large, or without a centre, comes in as the polygon it was drawn as.
+  const big = JSON.parse(toSessionGeoJSON([circle]));
+  big.features[0].properties.radius_m = MAX_RADIUS + 1;
+  assert.equal(fromGeoJSON(big)[0][0], 'polygon');
+  delete big.features[0].properties.centre_lat;
+  big.features[0].properties.radius_m = 100;
+  assert.equal(fromGeoJSON(big)[0][0], 'polygon');
+});
+
+test('KML export keeps notes apart and the circle as data', () => {
+  const kml = toSessionKML([circle, pin]);
+  assert.match(kml, /<Data name="kind"><value>circle<\/value><\/Data><Data name="notes"><value><\/value><\/Data><Data name="radius_m"><value>100\.00<\/value><\/Data><Data name="centre_lon"><value>30\.305<\/value><\/Data><Data name="centre_lat"><value>-29\.555<\/value><\/Data>/);
+  assert.match(kml, /<Data name="notes"><value>Locked &amp; chained<\/value><\/Data>/);
 });
 
 test('CSV import takes semicolons with decimal commas and Afrikaans headers', () => {
-  const rows = fromCSV('﻿Naam;Breedtegraad;Lengtegraad\r\nHek;-29,5550;30,3050\r\nSlegte ry;;\r\n');
+  const skip = { n: 0 };
+  const rows = fromCSV('﻿Naam;Breedtegraad;Lengtegraad\r\nHek;-29,5550;30,3050\r\nSlegte ry;;\r\n', skip);
   assert.equal(rows.length, 1);
+  assert.equal(skip.n, 1);
   assert.deepEqual(rows[0], ['point', { type: 'Point', coordinates: [30.305, -29.555] }, 'Hek', '']);
   const quoted = fromCSV('name,lat,lon,notes\n"Gate, east",-29.5,30.3,"said ""hi"""\n');
   assert.equal(quoted[0][2], 'Gate, east');
@@ -194,8 +228,13 @@ test('KMZ archives give up their KML', async () => {
 
 test('readFile checks size, type and content', async () => {
   const enc = (s) => new TextEncoder().encode(s).buffer;
-  const rows = await readFile('site.geojson', enc(toSessionGeoJSON(all)), null);
+  const { rows, skipped } = await readFile('site.geojson', enc(toSessionGeoJSON(all)), null);
   assert.equal(rows.length, 4);
+  assert.equal(skipped, 0);
+  assert.deepEqual(rows.map((r) => r[0]), ['polygon', 'line', 'circle', 'point']);
+  const some = await readFile('a.csv', enc('name,lat,lon\nok,-29.5,30.3\nbad,95,200\n'), null);
+  assert.deepEqual([some.rows.length, some.skipped], [1, 1]);
+  await assert.rejects(readFile('a.csv', enc('name,lat,lon\nbad,95,200\n'), null), (e) => e.message === 'allInvalid');
   await assert.rejects(readFile('a.shp', enc('x'), null), (e) => e.message === 'badType');
   await assert.rejects(readFile('a.json', enc('{nope'), null), (e) => e.message === 'badFile');
   await assert.rejects(readFile('a.json', enc('{"type":"FeatureCollection","features":[]}'), null), (e) => e.message === 'nothingFound');

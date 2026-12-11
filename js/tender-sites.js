@@ -51,7 +51,7 @@ export function createTenderSites({ map, focusMap, isMobile, requestOn, onLoad }
       riseOnHover: true,
       alt: s.project,
     });
-    m.bindTooltip(() => (s.located ? s.project : `${s.project} (${t('tsApproxShort')})`), { direction: 'top', offset: [0, -8] });
+    m.bindTooltip(() => h('span', null, s.located ? s.project : `${s.project} (${t('tsApproxShort')})`), { direction: 'top', offset: [0, -8] });
     m.bindPopup(() => sitePopup(s), popupOptions());
     return m;
   }
@@ -63,7 +63,7 @@ export function createTenderSites({ map, focusMap, isMobile, requestOn, onLoad }
       riseOnHover: true,
       alt: p.type,
     });
-    m.bindTooltip(() => [p.type, pointDetail(p)].filter(Boolean).join(': '), { direction: 'top', offset: [0, -6] });
+    m.bindTooltip(() => h('span', null, [p.type, pointDetail(p)].filter(Boolean).join(': ')), { direction: 'top', offset: [0, -6] });
     m.bindPopup(() => pointPopup(p), popupOptions());
     return m;
   }

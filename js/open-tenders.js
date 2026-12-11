@@ -58,7 +58,7 @@ export function createOpenTenders({ map, focusMap, isMobile, requestOn, onLoad }
       riseOnHover: true,
       alt: bareTenderNo(r.tender_no) || r.client,
     });
-    m.bindTooltip(() => `${bareTenderNo(r.tender_no) || r.client} · ${closesWhen(r)}`, { direction: 'top', offset: [0, -2] });
+    m.bindTooltip(() => h('span', null, `${bareTenderNo(r.tender_no) || r.client} · ${closesWhen(r)}`), { direction: 'top', offset: [0, -2] });
     m.bindPopup(() => popup(r), popupOptions());
     return m;
   }

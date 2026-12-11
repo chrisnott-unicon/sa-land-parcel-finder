@@ -26,12 +26,12 @@ const isMobile = () => window.matchMedia('(max-width: 899px)').matches;
 // ---------------------------------------------------------------- DOM helpers
 
 let toastTimer;
-function toast(msg) {
+function toast(msg, ms = 3200) {
   const el = $('#toast');
   el.textContent = msg;
   el.classList.add('show');
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => el.classList.remove('show'), 3200);
+  toastTimer = setTimeout(() => el.classList.remove('show'), ms);
 }
 
 const copyText = (text, label = t('copied')) => copyToClipboard(text, label);
@@ -196,11 +196,19 @@ function setBasemap(id) {
 }
 setBasemap(state.basemap);
 
+// The CSG takes 2 to 10 s for an image; say so when it is slow, so a switched layer does not look ignored.
+let busyTimer = 0;
+function showCsgBusy(on) {
+  clearTimeout(busyTimer);
+  if (on) busyTimer = setTimeout(() => { $('#map-busy').hidden = false; }, 400);
+  else $('#map-busy').hidden = true;
+}
 const csgLayer = createCsgLayer({
   getLayers: () => [...state.layersOn],
   opacity: state.opacity,
   onLoad: () => setServiceState(true),
   onError: () => setServiceState(false),
+  onBusy: showCsgBusy,
 });
 csgLayer.addTo(map);
 
@@ -334,8 +342,8 @@ async function checkService() {
     setServiceState(false);
   }
 }
-$('#service-retry').addEventListener('click', () => { csgLayer.redraw(); checkService(); });
-window.addEventListener('online', () => { updateServiceStatus(); checkService(); csgLayer.redraw(); });
+$('#service-retry').addEventListener('click', () => { csgLayer.redraw({ now: true }); checkService(); });
+window.addEventListener('online', () => { updateServiceStatus(); checkService(); csgLayer.redraw({ now: true }); });
 window.addEventListener('offline', updateServiceStatus);
 
 let dataInfo = null;
@@ -1136,7 +1144,7 @@ async function showResultsOnMap(res, items, signal, { fit = true } = {}) {
       if (!it || !b.isValid()) continue;
       bounds.extend(b);
       LF.circleMarker(b.getCenter(), { pane: 'highlight', radius: 6, color: '#ffffff', weight: 2, fillColor: '#e0115f', fillOpacity: 0.9 })
-        .bindTooltip(it.title, { direction: 'top', offset: [0, -6] })
+        .bindTooltip(() => h('span', null, it.title), { direction: 'top', offset: [0, -6] })
         .on('click', () => it.select())
         .addTo(resultMarks);
     }
@@ -1144,7 +1152,7 @@ async function showResultsOnMap(res, items, signal, { fit = true } = {}) {
   for (const it of items) {
     if (!it.latlng) continue;
     LF.circleMarker(it.latlng, { pane: 'highlight', radius: 6, color: '#ffffff', weight: 2, fillColor: '#e0115f', fillOpacity: 0.9 })
-      .bindTooltip(it.title, { direction: 'top', offset: [0, -6] }).on('click', () => it.select()).addTo(resultMarks);
+      .bindTooltip(() => h('span', null, it.title), { direction: 'top', offset: [0, -6] }).on('click', () => it.select()).addTo(resultMarks);
   }
   if (fit && bounds.isValid() && state.lastResults === res && !state.selected) map.fitBounds(bounds, fitOptions(16));
 }

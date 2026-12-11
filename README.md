@@ -94,7 +94,8 @@ It is a static site with no server, no database, no sign-in and no tracking. It 
   - hospitals, clinics, police, fire stations, courts
   - provincial offices, the DPWI property register, MIG projects, packhouses, dairies, agri-hubs, FPSUs, land reform parcels
 - Each layer loads when switched on and stays on next visit. Its count and data date show beside it.
-- Points are lettered symbols on the theme colour, clustered when zoomed out, with a popup of their attributes.
+- Points are lettered symbols on the theme colour, with a popup of their attributes. All point layers of all sets share one cluster group, so overlapping layers merge into one cluster instead of each drawing its own; a cluster takes its layer's colour, or grey when it mixes layers.
+- A layer switched off drops its data at once; switching it on again loads it afresh (from the browser's cache when nothing has changed).
 - Lines and areas take no clicks, so a click still finds the parcel. The property card then lists the areas at that spot and, per line layer, the nearest line within 250 m; each row opens the feature's attributes.
 - Lines thin out when zoomed out; dark outlines lighten in the dark theme.
 
@@ -118,7 +119,8 @@ It is a static site with no server, no database, no sign-in and no tracking. It 
 - They work as the KZN layers do: lettered points with popups, lines and areas that take no clicks, and the property card listing what is at the spot, in its own section per set. Values every feature of a layer shares (a note, a data date, a citation) are kept once in the catalogue and shown in each popup.
 
 **My map (professional tools)**
-- **Draw:** placemarks, paths, polygons and circles, with a name, notes and a colour each. Click to add points; Enter or a double-click finishes, Backspace undoes, Esc cancels. "Point at centre" places a placemark without a mouse.
+- **Draw:** placemarks, paths, polygons and circles, with a name, notes and a colour each. Click to add points; a click on the first corner (or within 10 pixels of it) closes a polygon, Enter or a double-click finishes, Backspace undoes, Esc cancels. "Point at centre" places a placemark without a mouse. Circles take a radius up to 100 km; the ring stays within 0,01 % of it. Untitled features are numbered by kind ("Path 2") in the list and in exports.
+- **Delete:** one click, with *Undo* until the next feature is added or deleted.
 - **Edit:** drag a vertex to move it, drag a midpoint to add one, right-click a vertex to remove it, drag a circle's edge handle to change its radius. Shapes over 500 vertices are not editable.
 - **Measure:**
   - placemark: decimal degrees, degrees-minutes-seconds, Lo, UTM and, on request, elevation
@@ -126,8 +128,8 @@ It is a static site with no server, no database, no sign-in and no tracking. It 
   - polygon: area on the ellipsoid and on the Lo grid, and perimeter
   - circle: radius, area and circumference
 - **Collect:** "Add to my map" on a property card copies the parcel; "Save to my map" keeps a ruler measurement; a map point's card adds a placemark.
-- **Import:** KML, KMZ, GeoJSON, GPX and CSV with latitude and longitude columns (comma or semicolon, decimal comma, English or Afrikaans headers). Up to 20 MB and 5 000 features a file. Files are read in the browser.
-- **Export:** KML, GeoJSON, GPX (waypoints and tracks), DXF R12 in Lo with true circles, and CSV with one row per vertex in Lo. Files are named `bheka-my-map-YYYY-MM-DD`.
+- **Import:** KML, KMZ, GeoJSON, GPX and CSV with latitude and longitude columns (comma or semicolon, decimal comma, English or Afrikaans headers). Up to 20 MB and 5 000 features a file. Files are read in the browser. Names are shown as plain text. Coordinates outside −180…180 and −90…90 are left out, and the message says how many. KML and GeoJSON files from this site come back with their colours, notes and circles (KML colours from the placemark's style, GeoJSON from `stroke`, `marker-color` or `fill`); GPX and CSV carry neither colour nor circles.
+- **Export:** KML, GeoJSON, GPX (waypoints and tracks), DXF R12 in Lo with true circles, and CSV with one row per vertex in Lo. Files are named `bheka-my-map-YYYY-MM-DD`. KML placemarks carry their notes and, for circles, the centre and radius as `ExtendedData`; GeoJSON circles carry `radius_m`, `centre_lon` and `centre_lat`.
 - **No storage:** drawings live in memory only. The browser warns before the tab closes with unexported changes.
 
 **Quick project (My map)**
@@ -180,13 +182,16 @@ The browser calls the CSG ArcGIS REST service directly. The service allows cross
 | Place search (on request only) | OpenStreetMap Nominatim |
 | Contours and heights (project only) | Terrain Tiles on the Registry of Open Data on AWS, `https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png` (Terrarium PNG, height = R × 256 + G + B ÷ 256 − 32 768 m). Over South Africa the tiles carry SRTM, courtesy of the U.S. Geological Survey (public domain). |
 | Parcels in a project area (on request only) | The same CSG MapServer, one polygon query per parcel layer with only the fields that layer has |
-| Elevations (on request only) | Open-Meteo Elevation API, `https://api.open-meteo.com/v1/elevation`, serving Copernicus DEM GLO-90; up to 100 points a request |
+| Elevations (on request only) | Open-Meteo Elevation API, `https://api.open-meteo.com/v1/elevation`, serving Copernicus DEM GLO-90; up to 100 points a request. Spot heights and path profiles use it; contours use Terrain Tiles, because they need a full grid of heights over the area. The two models can differ by several metres, and the panes say so. |
 | Surface water (layer and card) | JRC Global Surface Water occurrence tiles 2021, `https://storage.googleapis.com/global-surface-water/tiles2021/occurrence/{z}/{x}/{y}.png`, to zoom 13. The card reads the tiles over the parcel in the browser (CORS open): alpha ÷ 2,55 ≈ per cent of observations with water; at most 9 tiles, a coarser zoom for large farms. |
 | Basemaps | OpenStreetMap, Esri World Imagery, OpenTopoMap |
 | Project sites (Tenders tab) | `data/tender_sites/`, built by `tools/tender_sites/build.py` from a bundle of coordinates read from the tender documents. Not refreshed automatically. |
 | Other provinces and SADC layers (Layers tab) | `data/sa/` and `data/sadc/`, built by `tools/sa/build.py` (which then runs the tiler, `tools/tiles/tile.py`) from the 64 province theme KMZ files and the 9 SADC files of the national GIS set compiled on 6 Dec 2026 (sources listed under risks, item 9). Not refreshed automatically. |
 | KwaZulu-Natal layers (Layers tab) | `data/kzn/`, built by `tools/kzn/build.py` (which then runs the tiler) from the 10 theme KMZ files of the KZN GIS set (sources: KZN provincial GIS `https://gis.kznpidh.gov.za/hosting/rest/services`, Municipal Demarcation Board, OpenStreetMap railways, OurAirports). Not refreshed automatically. |
 | Procurement (Tenders tab) | `data/procurement/`, built from eTenders, the National Treasury Restricted Suppliers report and Municipal Money. Boundaries come from MDB via geoBoundaries (CC BY 3.0 IGO); towns from GeoNames (CC BY 4.0) and Nominatim (ODbL). See `tools/procurement/README.md`. |
+
+**Cadastre image**
+- The CSG layers come as one map image per view. A layer tick waits 300 ms for further ticks, and a pan or zoom 120 ms, before asking; each new request cancels the one before, so only the last view is drawn. A "Loading boundaries…" sign shows when an image takes longer than 0,4 s.
 
 **Calculations**
 - Areas and lengths are computed on the Lo grid. The site matches the CSG's own area field to the square metre on clean parcels.

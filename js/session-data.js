@@ -10,17 +10,27 @@ export const COLOURS = ['#257de0', '#f47230', '#00b894', '#f2a600', '#e24d8b', '
 export const KINDS = ['point', 'line', 'polygon', 'circle'];
 export const MAX_IMPORT_FEATURES = 5000;
 export const MAX_IMPORT_BYTES = 20 * 1024 * 1024;
+// The ring below stays within 0,01 % of the radius up to here; beyond it a circle is no longer a site tool.
+export const MAX_RADIUS = 100000;
 const R_EARTH = 6371008.8;
 const WGS84_A = 6378137;
 const WGS84_E2 = 0.00669438;
 const RAD = Math.PI / 180;
+
+/** '#rrggbb' in lower case, from '#rgb' or '#rrggbb'; null for anything else. The colour ends up in markup. */
+export function hexColour(c) {
+  const m = /^#?([0-9a-f]{3}|[0-9a-f]{6})$/i.exec(String(c ?? '').trim());
+  if (!m) return null;
+  const h = m[1].length === 3 ? [...m[1]].map((x) => x + x).join('') : m[1];
+  return `#${h.toLowerCase()}`;
+}
 
 let seq = 0;
 /** A feature: kind, name, notes, colour, a GeoJSON geometry and, for circles, a radius in metres. */
 export function makeFeature(kind, geometry, { name = '', notes = '', color, radius, source = 'drawn' } = {}, index = 0) {
   seq += 1;
   return {
-    id: `f${Date.now().toString(36)}${seq}`, kind, name, notes, color: color || COLOURS[index % COLOURS.length],
+    id: `f${Date.now().toString(36)}${seq}`, kind, name, notes, color: hexColour(color) || COLOURS[index % COLOURS.length],
     geometry, radius: kind === 'circle' ? radius : undefined, source, visible: true,
   };
 }
@@ -42,7 +52,7 @@ const dist = (a, b) => geodesicDistance(a[1], a[0], b[1], b[0]);
 
 /**
  * A circle as a closed ring of n points, offset with the ellipsoid's radii of
- * curvature at the centre: within 0,01 % of the radius up to about 10 km.
+ * curvature at the centre: within 0,01 % of the radius up to MAX_RADIUS.
  */
 export function circleRing(lon, lat, radius, n = 72) {
   const s2 = Math.sin(lat * RAD) ** 2;
@@ -229,7 +239,11 @@ export function toSessionKML(features, extra = {}) {
   const styles = colours.map((c, i) => `<Style id="s${i}"><IconStyle><color>${kmlColour(c, 'ff')}</color></IconStyle><LineStyle><color>${kmlColour(c, 'ff')}</color><width>3</width></LineStyle><PolyStyle><color>${kmlColour(c, '40')}</color></PolyStyle></Style>`);
   const marks = features.map((f) => {
     const desc = [f.notes, measureText(f)].filter(Boolean).join('\n');
-    return `<Placemark><name>${xml(f.name)}</name><description>${xml(desc)}</description><styleUrl>#s${colours.indexOf(f.color)}</styleUrl>${kmlGeometry(exportGeometry(f))}</Placemark>`;
+    // The description also carries the measurements; these fields let a re-import restore notes and circles exactly.
+    const data = { kind: f.kind, notes: f.notes || '' };
+    if (f.kind === 'circle') Object.assign(data, { radius_m: f.radius.toFixed(2), centre_lon: f.geometry.coordinates[0], centre_lat: f.geometry.coordinates[1] });
+    const ext = `<ExtendedData>${Object.entries(data).map(([k, v]) => `<Data name="${k}"><value>${xml(v)}</value></Data>`).join('')}</ExtendedData>`;
+    return `<Placemark><name>${xml(f.name)}</name><description>${xml(desc)}</description><styleUrl>#s${colours.indexOf(f.color)}</styleUrl>${ext}${kmlGeometry(exportGeometry(f))}</Placemark>`;
   });
   const folder = (name, items) => (items.length ? `<Folder><name>${xml(name)}</name>\n${items.join('\n')}\n</Folder>` : '');
   const project = [];
@@ -255,7 +269,7 @@ export function toSessionGeoJSON(features, { area, contours, parcels = [] } = {}
     const m = measure(f);
     const props = { name: f.name, notes: f.notes || undefined, kind: f.kind, stroke: f.color };
     if (project) props.layer = 'my_map';
-    if (f.kind === 'circle') Object.assign(props, { radius_m: +m.radius.toFixed(2), area_m2: +m.area.toFixed(2) });
+    if (f.kind === 'circle') Object.assign(props, { radius_m: +m.radius.toFixed(2), centre_lon: m.lon, centre_lat: m.lat, area_m2: +m.area.toFixed(2) });
     if (f.kind === 'line') props.length_m = +m.length.toFixed(2);
     if (f.kind === 'polygon') Object.assign(props, { area_m2: +m.area.toFixed(2), lo_grid_area_m2: +m.gridArea.toFixed(2), perimeter_m: +m.perimeter.toFixed(2) });
     return { type: 'Feature', properties: props, geometry: exportGeometry(f) };
@@ -423,22 +437,52 @@ export class ImportError extends Error {}
 const round7 = (c) => [+(+c[0]).toFixed(7), +(+c[1]).toFixed(7)];
 const validCoord = (c) => Array.isArray(c) && Number.isFinite(+c[0]) && Number.isFinite(+c[1]) && Math.abs(c[0]) <= 180 && Math.abs(c[1]) <= 90;
 
+/** Positions on the globe, rounded; the rest are counted in skip.n so the import can say so. */
+function keepValid(coords, skip) {
+  return coords.filter((c) => {
+    if (validCoord(c)) return true;
+    skip.n += 1;
+    return false;
+  }).map(round7);
+}
+
+/** A circle as toSessionKML and toSessionGeoJSON write it: kind, radius and centre, read through get(name). */
+function circleOf(get) {
+  if (get('kind') !== 'circle') return null;
+  const r = Number(get('radius_m'));
+  const c = [Number(get('centre_lon')), Number(get('centre_lat'))];
+  if (!(r > 0 && r <= MAX_RADIUS) || !validCoord(c)) return null;
+  return { geometry: { type: 'Point', coordinates: round7(c) }, radius: r };
+}
+
 /** Features from a GeoJSON object: multi-points and collections are split, altitudes dropped. */
-export function fromGeoJSON(obj) {
+export function fromGeoJSON(obj, skip = { n: 0 }) {
   const out = [];
   const add = (g, props = {}) => {
     if (!g) return;
     const name = String(props.name ?? props.Name ?? props.title ?? props.NAME ?? '');
     const notes = String(props.notes ?? props.description ?? props.desc ?? '');
+    // simplestyle-spec colours; this site writes 'stroke'.
+    const extra = { color: hexColour(props.stroke ?? props['marker-color'] ?? props.fill) || undefined };
+    const circle = g.type === 'Polygon' ? circleOf((k) => props[k]) : null;
+    if (circle) {
+      out.push(['circle', circle.geometry, name, notes, { ...extra, radius: circle.radius }]);
+      return;
+    }
     const geo = (type, coordinates) => ({ type, coordinates });
-    const clean = (c, depth) => (depth ? c.map((x) => clean(x, depth - 1)) : round7(c));
+    // depth 1 is a list of positions, 2 a list of those, and so on.
+    const clean = (c, depth) => (depth > 1 ? c.map((x) => clean(x, depth - 1)) : keepValid(c, skip));
+    const row = (kind, type, coordinates) => out.push([kind, geo(type, coordinates), name, notes, extra]);
     switch (g.type) {
-      case 'Point': if (validCoord(g.coordinates)) out.push(['point', geo('Point', round7(g.coordinates)), name, notes]); break;
-      case 'MultiPoint': g.coordinates.filter(validCoord).forEach((c) => out.push(['point', geo('Point', round7(c)), name, notes])); break;
-      case 'LineString': if (g.coordinates.length > 1) out.push(['line', geo('LineString', clean(g.coordinates, 1)), name, notes]); break;
-      case 'MultiLineString': out.push(['line', geo('MultiLineString', clean(g.coordinates, 2)), name, notes]); break;
-      case 'Polygon': out.push(['polygon', geo('Polygon', clean(g.coordinates, 2)), name, notes]); break;
-      case 'MultiPolygon': out.push(['polygon', geo('MultiPolygon', clean(g.coordinates, 3)), name, notes]); break;
+      case 'Point':
+        if (validCoord(g.coordinates)) row('point', 'Point', round7(g.coordinates));
+        else skip.n += 1;
+        break;
+      case 'MultiPoint': clean(g.coordinates, 1).forEach((c) => row('point', 'Point', c)); break;
+      case 'LineString': { const c = clean(g.coordinates, 1); if (c.length > 1) row('line', 'LineString', c); break; }
+      case 'MultiLineString': { const c = clean(g.coordinates, 2).filter((l) => l.length > 1); if (c.length) row('line', 'MultiLineString', c); break; }
+      case 'Polygon': { const c = clean(g.coordinates, 2).filter((r) => r.length > 2); if (c.length) row('polygon', 'Polygon', c); break; }
+      case 'MultiPolygon': { const c = clean(g.coordinates, 3).map((p) => p.filter((r) => r.length > 2)).filter((p) => p.length); if (c.length) row('polygon', 'MultiPolygon', c); break; }
       case 'GeometryCollection': g.geometries.forEach((x) => add(x, props)); break;
       default: break;
     }
@@ -450,7 +494,7 @@ export function fromGeoJSON(obj) {
 }
 
 /** Points from CSV with latitude and longitude columns; semicolon files may use decimal commas. */
-export function fromCSV(text) {
+export function fromCSV(text, skip = { n: 0 }) {
   const lines = text.replace(/^﻿/, '').split(/\r?\n/).filter((l) => l.trim());
   if (lines.length < 2) throw new ImportError('csvNoRows');
   const sep = (lines[0].match(/;/g) || []).length > (lines[0].match(/,/g) || []).length ? ';' : lines[0].includes('\t') ? '\t' : ',';
@@ -476,7 +520,7 @@ export function fromCSV(text) {
   for (const line of lines.slice(1)) {
     const c = split(line);
     const p = [num(c[iLon]), num(c[iLat])];
-    if (!validCoord(p)) continue;
+    if (!validCoord(p)) { skip.n += 1; continue; }
     out.push(['point', { type: 'Point', coordinates: round7(p) }, iName >= 0 ? c[iName] || '' : '', iNotes >= 0 ? c[iNotes] || '' : '']);
   }
   return out;
@@ -487,45 +531,79 @@ const childText = (el, tag) => {
   for (const c of el.children) if (c.localName === tag) return c.textContent.trim();
   return '';
 };
+const childEl = (el, tag) => [...el.children].find((c) => c.localName === tag) || null;
 const textOnly = (s) => s.replace(/<[^>]*>/g, ' ').replace(/&nbsp;/g, ' ').replace(/\s+/g, ' ').trim();
-const kmlCoords = (s) => s.trim().split(/\s+/).map((t) => t.split(',').slice(0, 2).map(Number)).filter(validCoord).map(round7);
+const kmlCoords = (s, skip) => keepValid(s.trim().split(/\s+/).filter(Boolean).map((t) => t.split(',').slice(0, 2).map(Number)), skip);
+
+/** '#rrggbb' of a KML Style: its line colour, else its icon or fill colour. KML writes aabbggrr. */
+function kmlStyleColour(style) {
+  for (const tag of ['LineStyle', 'IconStyle', 'PolyStyle']) {
+    const el = style && childEl(style, tag);
+    const c = el ? childText(el, 'color') : '';
+    if (/^[0-9a-f]{8}$/i.test(c)) return `#${c.slice(6, 8)}${c.slice(4, 6)}${c.slice(2, 4)}`.toLowerCase();
+  }
+  return undefined;
+}
+
+/** Shared styles by id; a StyleMap takes the colour of its normal style. */
+function kmlStyles(doc) {
+  const byId = new Map();
+  for (const st of doc.getElementsByTagNameNS('*', 'Style')) if (st.getAttribute('id')) byId.set(st.getAttribute('id'), kmlStyleColour(st));
+  for (const m of doc.getElementsByTagNameNS('*', 'StyleMap')) {
+    const normal = [...m.getElementsByTagNameNS('*', 'Pair')].find((p) => childText(p, 'key') === 'normal');
+    const url = normal ? childText(normal, 'styleUrl') : '';
+    if (m.getAttribute('id') && url) byId.set(m.getAttribute('id'), byId.get(url.split('#').pop()));
+  }
+  return byId;
+}
 
 /** Features from a parsed KML document (from DOMParser). */
-export function fromKML(doc) {
+export function fromKML(doc, skip = { n: 0 }) {
   if (doc.getElementsByTagName('parsererror').length) throw new ImportError('badFile');
   const out = [];
+  const styles = kmlStyles(doc);
   for (const pm of doc.getElementsByTagNameNS('*', 'Placemark')) {
     const name = childText(pm, 'name');
-    const notes = textOnly(childText(pm, 'description'));
+    const data = new Map();
+    for (const d of pm.getElementsByTagNameNS('*', 'Data')) if (d.getAttribute('name')) data.set(d.getAttribute('name'), childText(d, 'value'));
+    // This site's own files keep the notes apart from the measurements in the description.
+    const notes = data.has('notes') ? data.get('notes') : textOnly(childText(pm, 'description'));
+    const extra = { color: kmlStyleColour(childEl(pm, 'Style')) || styles.get(childText(pm, 'styleUrl').split('#').pop()) };
     const all = (tag) => [...pm.getElementsByTagNameNS('*', tag)];
+    const coords = (el) => kmlCoords(el.getElementsByTagNameNS('*', 'coordinates')[0]?.textContent || '', skip);
     for (const p of all('Point')) {
-      const c = kmlCoords(p.getElementsByTagNameNS('*', 'coordinates')[0]?.textContent || '');
-      if (c.length) out.push(['point', { type: 'Point', coordinates: c[0] }, name, notes]);
+      const c = coords(p);
+      if (c.length) out.push(['point', { type: 'Point', coordinates: c[0] }, name, notes, extra]);
     }
-    const lines = all('LineString').map((l) => kmlCoords(l.getElementsByTagNameNS('*', 'coordinates')[0]?.textContent || '')).filter((c) => c.length > 1);
-    if (lines.length) out.push(['line', lines.length === 1 ? { type: 'LineString', coordinates: lines[0] } : { type: 'MultiLineString', coordinates: lines }, name, notes]);
+    const lines = all('LineString').map(coords).filter((c) => c.length > 1);
+    if (lines.length) out.push(['line', lines.length === 1 ? { type: 'LineString', coordinates: lines[0] } : { type: 'MultiLineString', coordinates: lines }, name, notes, extra]);
     const polys = all('Polygon').map((p) => {
-      const ring = (sel) => [...p.getElementsByTagNameNS('*', sel)].map((b) => kmlCoords(b.getElementsByTagNameNS('*', 'coordinates')[0]?.textContent || ''));
+      const ring = (sel) => [...p.getElementsByTagNameNS('*', sel)].map(coords);
       return [...ring('outerBoundaryIs'), ...ring('innerBoundaryIs')].filter((r) => r.length > 2);
     }).filter((p) => p.length);
-    if (polys.length) out.push(['polygon', polys.length === 1 ? { type: 'Polygon', coordinates: polys[0] } : { type: 'MultiPolygon', coordinates: polys }, name, notes]);
+    const circle = polys.length === 1 ? circleOf((k) => data.get(k)) : null;
+    if (circle) out.push(['circle', circle.geometry, name, notes, { ...extra, radius: circle.radius }]);
+    else if (polys.length) out.push(['polygon', polys.length === 1 ? { type: 'Polygon', coordinates: polys[0] } : { type: 'MultiPolygon', coordinates: polys }, name, notes, extra]);
   }
   return out;
 }
 
 /** Features from a parsed GPX document: waypoints, routes and tracks. */
-export function fromGPX(doc) {
+export function fromGPX(doc, skip = { n: 0 }) {
   if (doc.getElementsByTagName('parsererror').length) throw new ImportError('badFile');
   const out = [];
-  const pt = (el) => round7([el.getAttribute('lon'), el.getAttribute('lat')]);
+  const pt = (el) => [Number(el.getAttribute('lon') ?? NaN), Number(el.getAttribute('lat') ?? NaN)];
   const tags = (el, tag) => [...el.getElementsByTagNameNS('*', tag)];
-  for (const w of tags(doc, 'wpt')) out.push(['point', { type: 'Point', coordinates: pt(w) }, childText(w, 'name'), childText(w, 'desc')]);
+  for (const w of tags(doc, 'wpt')) {
+    const c = keepValid([pt(w)], skip);
+    if (c.length) out.push(['point', { type: 'Point', coordinates: c[0] }, childText(w, 'name'), childText(w, 'desc')]);
+  }
   for (const r of tags(doc, 'rte')) {
-    const c = tags(r, 'rtept').map(pt).filter(validCoord);
+    const c = keepValid(tags(r, 'rtept').map(pt), skip);
     if (c.length > 1) out.push(['line', { type: 'LineString', coordinates: c }, childText(r, 'name'), childText(r, 'desc')]);
   }
   for (const t of tags(doc, 'trk')) {
-    const segs = tags(t, 'trkseg').map((s) => tags(s, 'trkpt').map(pt).filter(validCoord)).filter((s) => s.length > 1);
+    const segs = tags(t, 'trkseg').map((s) => keepValid(tags(s, 'trkpt').map(pt), skip)).filter((s) => s.length > 1);
     if (segs.length) out.push(['line', segs.length === 1 ? { type: 'LineString', coordinates: segs[0] } : { type: 'MultiLineString', coordinates: segs }, childText(t, 'name'), childText(t, 'desc')]);
   }
   return out;
@@ -560,22 +638,24 @@ export async function kmlFromKMZ(buf) {
 }
 
 /**
- * Read an imported file into [kind, geometry, name, notes] rows.
+ * Read an imported file into { rows, skipped }: rows of [kind, geometry, name, notes, { color, radius }],
+ * and the number of coordinates left out because they are not on the globe.
  * parseXML turns text into a DOM Document (DOMParser in the browser).
  */
 export async function readFile(name, buf, parseXML) {
   if (buf.byteLength > MAX_IMPORT_BYTES) throw new ImportError('tooBig');
   const ext = (name.match(/\.([a-z0-9]+)$/i)?.[1] || '').toLowerCase();
   const text = () => new TextDecoder().decode(buf);
+  const skip = { n: 0 };
   let rows;
-  if (ext === 'kmz') rows = fromKML(parseXML(await kmlFromKMZ(buf)));
-  else if (ext === 'kml') rows = fromKML(parseXML(text()));
-  else if (ext === 'gpx') rows = fromGPX(parseXML(text()));
+  if (ext === 'kmz') rows = fromKML(parseXML(await kmlFromKMZ(buf)), skip);
+  else if (ext === 'kml') rows = fromKML(parseXML(text()), skip);
+  else if (ext === 'gpx') rows = fromGPX(parseXML(text()), skip);
   else if (ext === 'geojson' || ext === 'json') {
-    try { rows = fromGeoJSON(JSON.parse(text())); } catch (e) { if (e instanceof ImportError) throw e; throw new ImportError('badFile'); }
-  } else if (ext === 'csv' || ext === 'txt') rows = fromCSV(text());
+    try { rows = fromGeoJSON(JSON.parse(text()), skip); } catch (e) { if (e instanceof ImportError) throw e; throw new ImportError('badFile'); }
+  } else if (ext === 'csv' || ext === 'txt') rows = fromCSV(text(), skip);
   else throw new ImportError('badType');
-  if (!rows.length) throw new ImportError('nothingFound');
+  if (!rows.length) throw new ImportError(skip.n ? 'allInvalid' : 'nothingFound');
   if (rows.length > MAX_IMPORT_FEATURES) throw new ImportError('tooMany');
-  return rows.map(([kind, geometry, n, notes]) => [kind || kindOf(geometry.type), geometry, n, notes]);
+  return { rows: rows.map(([kind, geometry, n, notes, extra = {}]) => [kind || kindOf(geometry.type), geometry, n, notes, extra]), skipped: skip.n };
 }

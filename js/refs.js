@@ -32,6 +32,30 @@ function panes(map) {
   }
 }
 
+// One cluster group for the point layers of every set. A cluster of one layer wears its colour; a mixed one is grey.
+const MIXED = '#6b7280';
+const shared = new WeakMap();
+function sharedPoints(map) {
+  let g = shared.get(map);
+  if (!g) {
+    g = LF.markerClusterGroup({
+      chunkedLoading: true,
+      showCoverageOnHover: false,
+      spiderfyOnMaxZoom: true,
+      disableClusteringAtZoom: 17,
+      maxClusterRadius: 50,
+      iconCreateFunction: (c) => {
+        const kids = c.getAllChildMarkers();
+        const color = kids[0]?.options.refColor;
+        const one = kids.every((k) => k.options.refColor === color);
+        return LF.divIcon({ className: 'kzn-cluster', iconSize: [34, 34], html: `<span style="border-color:${one ? color : MIXED}">${fmtNum(c.getChildCount(), 0)}</span>` });
+      },
+    }).addTo(map);
+    shared.set(map, g);
+  }
+  return g;
+}
+
 export function createRefSet({ map, isMobile, set }) {
   const st = {
     cat: null, loading: null, error: null,
@@ -88,28 +112,29 @@ export function createRefSet({ map, isMobile, set }) {
 
   const glyph = (m) => h('i', { class: 'kzn-glyph', style: `background:${m.color};color:${m.glyph_color}` }, m.glyph);
 
+  // The layer on the map holds only its credit; its markers go into the one cluster group all point
+  // layers share, so clusters of different layers combine instead of piling up.
   function pointLayer(m) {
-    return LF.markerClusterGroup({
-      attribution: attributionFor(m, set),
-      credit: creditFor(m, set),
-      chunkedLoading: true,
-      showCoverageOnHover: false,
-      spiderfyOnMaxZoom: true,
-      disableClusteringAtZoom: 17,
-      maxClusterRadius: 50,
-      iconCreateFunction: (c) => LF.divIcon({ className: 'kzn-cluster', iconSize: [34, 34], html: `<span style="border-color:${m.color}">${fmtNum(c.getChildCount(), 0)}</span>` }),
-    });
+    return LF.layerGroup([], { attribution: attributionFor(m, set), credit: creditFor(m, set) });
   }
 
-  function addPoints(m, group, features) {
+  function addPoints(m, L, features) {
     const icon = LF.divIcon({ className: 'kzn-pt', iconSize: [20, 20], html: glyph(m).outerHTML });
-    group.addLayers(features.map((f) => {
+    const added = features.map((f) => {
       const [lon, lat] = f.geometry.coordinates;
-      const mk = LF.marker([lat, lon], { icon, alt: f.properties.name || m.name, riseOnHover: true });
-      mk.bindTooltip(() => f.properties.name || m.name, { direction: 'top', offset: [0, -9] });
+      const mk = LF.marker([lat, lon], { icon, alt: f.properties.name || m.name, riseOnHover: true, refColor: m.color });
+      mk.bindTooltip(() => h('span', null, f.properties.name || m.name), { direction: 'top', offset: [0, -9] });
       mk.bindPopup(() => popup(m, f.properties), popupOptions());
       return mk;
-    }));
+    });
+    L.markers.push(...added);
+    if (L.shown) sharedPoints(map).addLayers(added);
+  }
+
+  function showPoints(L, on) {
+    if (L.shown === on) return;
+    L.shown = on;
+    if (on) { L.leaflet.addTo(map); sharedPoints(map).addLayers(L.markers); } else { map.removeLayer(L.leaflet); sharedPoints(map).removeLayers(L.markers); }
   }
 
   // Thinner lines when zoomed out, so the road network does not bury the map.
@@ -147,7 +172,7 @@ export function createRefSet({ map, isMobile, set }) {
     if (!L) {
       L = tiled(m)
         ? { status: 'loading', levels: null, levelsLoad: null, level: null, want: new Set(), files: new Map(), group: LF.layerGroup([], { attribution: attributionFor(m, set), credit: creditFor(m, set) }), used: 0 }
-        : { status: 'loading', parts: new Map(), leaflet: pointLayer(m) };
+        : { status: 'loading', parts: new Map(), leaflet: pointLayer(m), markers: [], shown: false };
       st.layers.set(m.id, L);
     }
     return L;
@@ -172,7 +197,10 @@ export function createRefSet({ map, isMobile, set }) {
   async function loadPart(m, L, part) {
     L.parts.set(key(part), 'loading');
     try {
-      addPoints(m, L.leaflet, (await getJSON(partUrl(set, m, part, version()))).features);
+      const features = (await getJSON(partUrl(set, m, part, version()))).features;
+      // Switched off (and its data released) while the part loaded.
+      if (st.layers.get(m.id) !== L) return;
+      addPoints(m, L, features);
       L.parts.set(key(part), 'ready');
     } catch {
       L.parts.set(key(part), 'error');
@@ -183,7 +211,7 @@ export function createRefSet({ map, isMobile, set }) {
     // A failed part is tried again when the layer is switched on again or the map moves.
     for (const [k, s] of L.parts) if (s === 'error') L.parts.delete(k);
     const todo = partsFor(m, view(), map.getZoom()).filter((p) => !L.parts.has(key(p)));
-    if (!map.hasLayer(L.leaflet)) L.leaflet.addTo(map);
+    showPoints(L, true);
     if (todo.length) {
       const loads = todo.map((p) => loadPart(m, L, p));
       settlePoints(m, L);
@@ -255,7 +283,7 @@ export function createRefSet({ map, isMobile, set }) {
         if (setStatus(L, 'error')) rerender();
         return;
       }
-      if (!st.on.has(m.id)) return;
+      if (!st.on.has(m.id) || st.layers.get(m.id) !== L) return;
     }
     const level = levelFor(L.levels, map.getZoom());
     const need = level ? levelFiles(level, view()) : [];
@@ -293,8 +321,11 @@ export function createRefSet({ map, isMobile, set }) {
     const m = meta(id);
     const L = st.layers.get(id);
     if (!st.on.has(id)) {
+      // A layer switched off lets go of its data (with every layer on, a phone browser would close the tab);
+      // switching it on again reads the files back, mostly from the browser's cache.
       if (L?.files) hideTiled(L);
-      else if (L?.leaflet && map.hasLayer(L.leaflet)) map.removeLayer(L.leaflet);
+      else if (L?.markers) showPoints(L, false);
+      st.layers.delete(id);
       return undefined;
     }
     return tiled(m) ? applyTiled(m, layerState(m)) : applyPoints(m, layerState(m));

@@ -135,7 +135,7 @@ a { color: var(--brand-strong); }
 .toast {
   position: fixed; left: 50%; bottom: 24px; transform: translate(-50%, 20px); z-index: 4000;
   padding: 10px 16px; border-radius: 8px; background: #1f2a25; color: #fff; font-size: .95rem;
-  opacity: 0; pointer-events: none; transition: opacity .2s, transform .2s; max-width: calc(100vw - 32px);
+  opacity: 0; pointer-events: none; transition: opacity .2s, transform .2s; max-width: min(560px, calc(100vw - 32px)); white-space: pre-line;
 }
 .toast.show { opacity: 1; transform: translate(-50%, 0); }
 
@@ -272,6 +272,11 @@ table.data th { color: var(--muted); font-weight: 600; }
 .row { display: flex; gap: 8px; justify-content: flex-end; }
 .coords { position: absolute; z-index: 800; left: 10px; bottom: 44px; padding: 3px 8px; border-radius: 6px; background: color-mix(in srgb, var(--surface) 88%, transparent); font: .75rem/1.4 var(--mono); color: var(--text); pointer-events: none; }
 .coords:empty { display: none; }
+.map-busy { position: absolute; z-index: 800; left: 50%; top: 12px; translate: -50% 0; display: flex; align-items: center; gap: 8px; padding: 5px 12px; border-radius: 999px; background: var(--surface); border: 1px solid var(--border); box-shadow: 0 2px 8px rgba(0, 0, 0, .15); font-size: .8rem; color: var(--text); pointer-events: none; }
+.map-busy[hidden] { display: none; }
+.map-busy .spin { width: 12px; height: 12px; border-radius: 50%; border: 2px solid var(--border); border-top-color: var(--brand); animation: spin .8s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .map-busy .spin { animation: none; } }
 
 /* ---------- leaflet tweaks */
 .leaflet-container { font: inherit; }
@@ -545,7 +550,8 @@ table.data.fin .sub { display: block; color: var(--muted); font-size: .78rem; wh
 .sess-list input { width: 18px; height: 18px; accent-color: var(--brand); flex: none; margin-left: 4px; }
 .sess-name { text-align: left; color: var(--text); text-decoration: none; font-weight: 600; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; }
 .sess-name:hover, .sess-name:focus-visible { text-decoration: underline; }
-.sess-sum { font-size: .8rem; white-space: nowrap; margin-right: 4px; }
+.sess-sum { font-size: .8rem; margin-right: 4px; text-align: right; max-width: 55%; overflow-wrap: anywhere; }
+.sess-undo { display: flex; flex-wrap: wrap; gap: 4px 8px; align-items: baseline; }
 .sess-sw { flex: none; width: 16px; height: 16px; box-sizing: border-box; border: 2.5px solid var(--c); border-radius: 3px; background: color-mix(in srgb, var(--c) 25%, transparent); }
 .sess-sw.point { border-radius: 50% 50% 50% 0; transform: rotate(-45deg) scale(.85); background: var(--c); }
 .sess-sw.line { height: 0; border-width: 3px 0 0; background: none; border-radius: 0; }
@@ -581,8 +587,11 @@ table.data.fin .sub { display: block; color: var(--muted); font-size: .78rem; wh
 .sess-handle.mid { opacity: .7; border-radius: 50%; border-width: 1.5px; }
 .sess-handle.radius { border-radius: 50%; background: #16201b; }
 .drawing .leaflet-interactive, .leaflet-container.drawing { cursor: crosshair; }
-/* While drawing, other layers' markers and shapes let clicks through to the map, so every click places a point. */
-.leaflet-container.drawing .leaflet-pane:not(.leaflet-sessionPane-pane) .leaflet-interactive { pointer-events: none; }
+/* While drawing, markers and shapes let clicks through to the map, so every click places a point;
+   only the draft's first corner takes clicks, to close a polygon. Every pane sits inside the map
+   pane, so the exception has to name the corner pane itself. */
+.leaflet-container.drawing .leaflet-interactive { pointer-events: none; }
+.leaflet-container.drawing .leaflet-sessionCorners-pane .leaflet-interactive { pointer-events: auto; }
 /* Quick project */
 .proj { margin: 12px 0 4px; padding: 12px; border: 1px dashed var(--text); border-radius: 10px; background: var(--surface); }
 .proj .section-title { margin-top: 0; }

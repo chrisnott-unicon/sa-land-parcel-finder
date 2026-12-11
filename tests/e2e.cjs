@@ -97,7 +97,7 @@ async function search(page, text) {
 }
 
 async function waitCsgImage(page) {
-  await page.waitForFunction(() => [...document.querySelectorAll('.leaflet-pane img')].some((i) => i.src.includes('/export?') && i.complete && i.naturalWidth > 0), null, { timeout: 60000 });
+  await page.waitForFunction(() => [...document.querySelectorAll('.leaflet-pane img')].some((i) => (i.dataset.src || i.src).includes('/export?') && i.complete && i.naturalWidth > 0), null, { timeout: 60000 });
 }
 
 (async () => {
@@ -540,10 +540,15 @@ async function waitCsgImage(page) {
     await d.page.mouse.click(...at(160, -200));
     await d.page.click('#draw-point');
     await d.page.mouse.click(...at(-350, -250));
-    const kinds = await d.page.evaluate(() => window.__slpf.session.state.features.map((f) => f.kind));
+    // Clicking the first corner closes a polygon without adding a fifth corner.
+    await d.page.click('#draw-polygon');
+    for (const [dx, dy] of [[-250, -60], [-120, -60], [-120, 40], [-250, 40], [-250, -60]]) await d.page.mouse.click(...at(dx, dy));
+    const drawn = await d.page.evaluate(() => window.__slpf.session.state.features.map((f) => ({ kind: f.kind, color: f.color, radius: f.radius ?? null, ring: f.geometry.type === 'Polygon' ? f.geometry.coordinates[0].length : null })));
     await shot(d.page, 'desktop-my-map-drawn');
-    assert.deepEqual(kinds, ['polygon', 'line', 'circle', 'point'], `drew ${kinds.join(', ')}`);
-    assert.match((await d.page.textContent('#sess-totals')).replace(/\u00a0/g, ' '), /^4 features · paths [\d ,]+ (m|km) · areas [\d ,]+ (m²|ha)/);
+    assert.deepEqual(drawn.map((f) => f.kind), ['polygon', 'line', 'circle', 'point', 'polygon'], `drew ${drawn.map((f) => f.kind).join(', ')}`);
+    assert.equal(drawn[4].ring, 5, `closed ring of ${drawn[4].ring} points`);
+    assert.equal(await d.page.evaluate(() => window.__slpf.session.drawing), false);
+    assert.match((await d.page.textContent('#sess-totals')).replace(/\u00a0/g, ' '), /^5 features · paths [\d ,]+ (m|km) · areas [\d ,]+ (m²|ha)/);
     await d.page.locator('#sess-list .sess-name').nth(1).click();
     await d.page.click('#sess-profile-btn');
     await d.page.waitForSelector('svg.profile');
@@ -557,8 +562,19 @@ async function waitCsgImage(page) {
       files.push(file);
     }
     assert.match(fs.readFileSync(files[3], 'utf8'), /AC1009[\s\S]*CIRCLE[\s\S]*EOF/);
+    // Untitled features go out under the numbered names the list shows.
+    // The copied parcel has its own name; the drawn polygon is the second polygon, with four corners.
+    const csv = fs.readFileSync(files[4], 'utf8');
+    assert.match(csv, /\r\nRemainder of Erf 648 Hilton,polygon,[\s\S]*\r\nPath 1,line,1,1,[\s\S]*\r\nCircle 1,circle r=[\s\S]*\r\nPlacemark 1,point,[\s\S]*\r\nPolygon 2,polygon,1,4,/);
+    assert.doesNotMatch(csv, /\r\nPolygon 2,polygon,1,5,/);
     await d.page.setInputFiles('#sess-file', files.slice(0, 3));
-    await d.page.waitForFunction(() => window.__slpf.session.state.features.length === 16, null, { timeout: 10000 });
+    await d.page.waitForFunction(() => window.__slpf.session.state.features.length === 20, null, { timeout: 10000 });
+    assert.match(await d.page.textContent('#toast'), /^Added 5 features from my-map\.kml\.\nAdded 5 features from my-map\.geojson\.\nAdded 5 features from my-map\.gpx\.$/);
+    // KML and GeoJSON bring back each feature's kind, colour and circle radius.
+    const back = await d.page.evaluate(() => window.__slpf.session.state.features.map((f) => [f.kind, f.color, f.radius ?? null]));
+    const want = drawn.map((f) => [f.kind, f.color, f.radius]);
+    assert.deepEqual(back.slice(5, 10), want, 'KML round trip');
+    assert.deepEqual(back.slice(10, 15), want, 'GeoJSON round trip');
     d.page.once('dialog', (dlg) => dlg.accept());
     await d.page.click('#sess-clear');
     assert.equal(await count(), 0);

@@ -10,30 +10,37 @@ import { fmtNum, fmtLength, fmtArea, fmtDms, toUtm, geodesicDistance, polygonAre
 import { ringsToGeoJSON } from './export.js';
 import {
   COLOURS, makeFeature, circleRing, measure, summary, totals, bounds, partsOf, segments, samplesAlong, elevationURL, profileStats,
-  toSessionKML, toSessionGeoJSON, toGPX, toSessionDXF, toSessionCSV, sessionZone, readFile, ImportError, exportGeometry, clipFeature,
+  toSessionKML, toSessionGeoJSON, toGPX, toSessionDXF, toSessionCSV, sessionZone, readFile, ImportError, exportGeometry, clipFeature, MAX_RADIUS,
 } from './session-data.js';
 import { createProject } from './project.js';
 import { outerRing } from './project-data.js';
 
 const LF = window.L;
+const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
 const TOOLS = [['point', 'drawPlacemark', '●'], ['line', 'drawPath', '╱'], ['polygon', 'drawPolygon', '⬠'], ['circle', 'drawCircle', '◯']];
 const EDIT_MAX = 500; // vertices; beyond this the handles would swamp the map
 const AREA_COLOUR = '#16201b';
+const CLOSE_PX = 10; // a click this close to a polygon's first corner closes it
 
 export function createSession({ map, pane, isMobile, showTab, focusMap, toast, stopOthers, forwardClick, queryParcels, fitOptions }) {
   const st = {
     features: [], selected: null, tool: null, draft: [], hover: null, editing: null, unsaved: false,
     profiles: new Map(), // feature id -> { status, samples, elev, stats }
+    seq: {}, // kind -> last number given, so untitled features are told apart in the list and in exports
+    undo: null, // { f, index } of the last feature deleted
   };
   map.createPane('sessionPane').style.zIndex = 455;
   const renderer = LF.svg({ pane: 'sessionPane' });
+  map.createPane('sessionCorners').style.zIndex = 456; // draft corners above the draft shape
+  const cornerRenderer = LF.svg({ pane: 'sessionCorners' });
   const shapes = LF.layerGroup().addTo(map);
   const draftLayer = LF.layerGroup().addTo(map);
+  const cornerLayer = LF.layerGroup().addTo(map);
   const editLayer = LF.layerGroup().addTo(map);
   const cursor = LF.circleMarker([0, 0], { radius: 6, color: '#fff', weight: 2, fillColor: '#16201b', fillOpacity: 1, interactive: false, pane: 'markerPane' });
   const byId = new Map(); // id -> leaflet layer
   const find = (id) => st.features.find((f) => f.id === id);
-  const nameOf = (f) => f.name || t('sessUntitled', { kind: t(`kind_${f.kind}`) });
+  const nameOf = (f) => f.name || cap(t('sessUntitled', { kind: t(`kind_${f.kind}`), n: f.no }));
   const dirty = () => { st.unsaved = st.features.length > 0 || project.active; };
   const changed = dirty;
   const project = createProject({ map, toast, isMobile, focusMap, queryParcels, fitOptions, rerender: () => render(), changed: () => { st.unsaved = true; } });
@@ -68,6 +75,7 @@ export function createSession({ map, pane, isMobile, showTab, focusMap, toast, s
     document.removeEventListener('keydown', onKey);
     st.tool = null; st.draft = []; st.hover = null;
     draftLayer.clearLayers();
+    cornerLayer.clearLayers();
     box.hidden = true;
     render();
   }
@@ -79,15 +87,25 @@ export function createSession({ map, pane, isMobile, showTab, focusMap, toast, s
     else if (e.key === 'Backspace' || e.key === 'Delete') { e.preventDefault(); undoPoint(); }
   }
 
-  function onDrawMove(e) { st.hover = e.latlng; if (st.draft.length) drawDraft(); }
+  function onDrawMove(e) { st.hover = e.latlng; if (st.draft.length) drawLive(); }
 
-  function onDrawClick(e) { addDraftPoint(e.latlng); }
+  // The first corner closes a polygon on its own click; a click just beside it lands on the map,
+  // and is taken as closing too rather than as a new corner on top of the first.
+  function onDrawClick(e) {
+    if (isPoly() && st.draft.length >= 3 && e.containerPoint) {
+      const first = map.latLngToContainerPoint([st.draft[0][1], st.draft[0][0]]);
+      if (first.distanceTo(e.containerPoint) <= CLOSE_PX) { finishDraft(); return; }
+    }
+    addDraftPoint(e.latlng);
+  }
 
   function addDraftPoint(ll) {
     const c = [+ll.lng.toFixed(7), +ll.lat.toFixed(7)];
     if (st.tool === 'point') { add('point', { type: 'Point', coordinates: c }); endTool(); return; }
     if (st.tool === 'circle' && st.draft.length) {
       const r = geodesicDistance(st.draft[0][1], st.draft[0][0], c[1], c[0]);
+      // Too large a circle keeps the centre, so a second click nearer in finishes it.
+      if (r > MAX_RADIUS) { toast(t('sessRadiusRange', { max: fmtLength(MAX_RADIUS) })); return; }
       if (r > 0) add('circle', { type: 'Point', coordinates: st.draft[0] }, { radius: +r.toFixed(2) });
       endTool();
       return;
@@ -98,10 +116,13 @@ export function createSession({ map, pane, isMobile, showTab, focusMap, toast, s
 
   function undoPoint() { st.draft.pop(); drawDraft(); }
 
-  // A double-click also fires two clicks; drop the repeated points it adds.
+  // A double-click also fires two clicks; drop the repeated points it adds, and a
+  // last corner put on top of the first, which the closing ring repeats anyway.
   function cleanDraft() {
     const px = (c) => map.latLngToContainerPoint([c[1], c[0]]);
-    return st.draft.filter((c, i, a) => !i || px(c).distanceTo(px(a[i - 1])) > 4);
+    const pts = st.draft.filter((c, i, a) => !i || px(c).distanceTo(px(a[i - 1])) > 4);
+    if (isPoly()) while (pts.length > 3 && px(pts.at(-1)).distanceTo(px(pts[0])) <= 4) pts.pop();
+    return pts;
   }
 
   function finishDraft() {
@@ -115,9 +136,31 @@ export function createSession({ map, pane, isMobile, showTab, focusMap, toast, s
     endTool();
   }
 
+  const draftColour = () => (st.tool === 'area' ? AREA_COLOUR : COLOURS[st.features.length % COLOURS.length]);
+
+  /** The corners, redrawn only when one is added or taken away, so a click never lands on a marker being replaced. */
+  function drawCorners() {
+    cornerLayer.clearLayers();
+    const colour = draftColour();
+    // Only the first corner of a polygon takes clicks (to close it); the rest let
+    // clicks and double-clicks through to the map.
+    st.draft.forEach(([lon, lat], i) => {
+      const closer = i === 0 && isPoly();
+      const m = LF.circleMarker([lat, lon], { radius: i === 0 ? 7 : 5, color: colour, weight: 2, fillColor: '#fff', fillOpacity: 1, interactive: closer, bubblingMouseEvents: false, renderer: cornerRenderer });
+      if (closer) m.on('click', () => (st.draft.length >= 3 ? finishDraft() : null));
+      m.addTo(cornerLayer);
+    });
+  }
+
   function drawDraft() {
+    drawCorners();
+    drawLive();
+  }
+
+  /** The shape so far, out to the mouse, and its length, area or radius. */
+  function drawLive() {
     draftLayer.clearLayers();
-    const colour = st.tool === 'area' ? AREA_COLOUR : COLOURS[st.features.length % COLOURS.length];
+    const colour = draftColour();
     const ll = st.draft.map(([lon, lat]) => [lat, lon]);
     const live = st.hover && ll.length ? [...ll, st.hover] : ll;
     const style = { color: colour, weight: 3, dashArray: '6 6', interactive: false, renderer };
@@ -136,14 +179,6 @@ export function createSession({ map, pane, isMobile, showTab, focusMap, toast, s
       for (let i = 1; i < live.length; i++) d += LF.latLng(live[i - 1]).distanceTo(live[i]);
       text = `${t('sessLength')}: ${fmtLength(d)}`;
     }
-    // Only the first corner of a polygon takes clicks (to close it); the rest let
-    // clicks and double-clicks through to the map.
-    ll.forEach((p, i) => {
-      const closer = i === 0 && isPoly();
-      const m = LF.circleMarker(p, { radius: i === 0 ? 7 : 5, color: colour, weight: 2, fillColor: '#fff', fillOpacity: 1, interactive: closer, bubblingMouseEvents: false, renderer });
-      if (closer) m.on('click', () => (st.draft.length >= 3 ? finishDraft() : null));
-      m.addTo(draftLayer);
-    });
     fill(box,
       h('p', { class: 'measure-hint' }, t(`drawHint_${st.tool}`)),
       h('p', { class: 'measure-result', 'aria-live': 'polite' }, text),
@@ -174,11 +209,12 @@ export function createSession({ map, pane, isMobile, showTab, focusMap, toast, s
     else L = LF.geoJSON(f.geometry, { ...style, style: () => style });
     L.on('click', (e) => {
       LF.DomEvent.stop(e);
-      if (st.tool) addDraftPoint(e.latlng);
+      if (st.tool) onDrawClick(e);
       else if (forwardClick?.(e.latlng)) return;
       else select(f.id, { show: true });
     });
-    if (f.name) L.bindTooltip(f.name, { permanent: f.kind === 'point', direction: 'right', className: 'sess-label', offset: f.kind === 'point' ? [0, 0] : [10, 0] });
+    // As text: a name from an imported file is not markup.
+    if (f.name) L.bindTooltip(h('span', null, f.name), { permanent: f.kind === 'point', direction: 'right', className: 'sess-label', offset: f.kind === 'point' ? [0, 0] : [10, 0] });
     return L;
   }
 
@@ -240,7 +276,7 @@ export function createSession({ map, pane, isMobile, showTab, focusMap, toast, s
       if (f.kind === 'circle') {
         const [elon, elat] = circleRing(c[0], c[1], f.radius, 4)[1];
         handle([elat, elon], 'radius', {
-          drag: (e) => { f.radius = +geodesicDistance(c[1], c[0], e.latlng.lat, e.latlng.lng).toFixed(2); geometryMoved(f); },
+          drag: (e) => { f.radius = +Math.min(MAX_RADIUS, geodesicDistance(c[1], c[0], e.latlng.lat, e.latlng.lng)).toFixed(2); geometryMoved(f); },
           dragend: () => { startEdit(id); render(); },
         });
       }
@@ -287,7 +323,9 @@ export function createSession({ map, pane, isMobile, showTab, focusMap, toast, s
 
   function add(kind, geometry, opts = {}, { select: sel = true, quiet = false } = {}) {
     const f = makeFeature(kind, geometry, opts, st.features.length);
+    f.no = st.seq[kind] = (st.seq[kind] || 0) + 1;
     st.features.push(f);
+    st.undo = null;
     changed();
     refresh(f);
     if (sel) select(f.id, { show: true });
@@ -321,14 +359,25 @@ export function createSession({ map, pane, isMobile, showTab, focusMap, toast, s
     byId.delete(f.id);
     st.profiles.delete(id);
     if (st.selected === id) { st.selected = null; map.removeLayer(cursor); }
+    st.undo = { f, index: i };
     dirty();
     render();
+  }
+
+  function undoDelete() {
+    if (!st.undo) return;
+    const { f, index } = st.undo;
+    st.undo = null;
+    st.features.splice(Math.min(index, st.features.length), 0, f);
+    changed();
+    refresh(f);
+    select(f.id);
   }
 
   function clearAll() {
     if (!st.features.length || !window.confirm(t('sessClearConfirm', { n: st.features.length }))) return;
     stopEdit();
-    st.features = []; st.selected = null; st.profiles.clear(); dirty();
+    st.features = []; st.selected = null; st.undo = null; st.profiles.clear(); dirty();
     map.removeLayer(cursor);
     drawShapes();
     render();
@@ -337,19 +386,22 @@ export function createSession({ map, pane, isMobile, showTab, focusMap, toast, s
   // ------------------------------------------------------------ import and export
 
   async function importFiles(files) {
+    // One message for all the files, so the first file's result is not covered by the next.
+    const lines = [];
+    const added = [];
     for (const file of files) {
       try {
-        const rows = await readFile(file.name, await file.arrayBuffer(), (s) => new DOMParser().parseFromString(s, 'application/xml'));
-        const added = rows.map(([kind, geometry, name, notes]) => add(kind, geometry, { name, notes, source: 'import' }, { select: false, quiet: true }));
-        toast(t('sessImported', { n: fmtNum(added.length, 0), file: file.name }));
-        if (added.length) {
-          const b = LF.latLngBounds(added.flatMap(bounds));
-          map.fitBounds(b, { padding: [40, 40], maxZoom: 18 });
-        }
+        const { rows, skipped } = await readFile(file.name, await file.arrayBuffer(), (s) => new DOMParser().parseFromString(s, 'application/xml'));
+        const got = rows.map(([kind, geometry, name, notes, extra]) => add(kind, geometry, { name, notes, source: 'import', ...extra }, { select: false, quiet: true }));
+        added.push(...got);
+        lines.push([t('sessImported', { n: fmtNum(got.length, 0), file: file.name }), skipped ? t('sessImportSkipped', { n: fmtNum(skipped, 0) }) : ''].filter(Boolean).join(' '));
       } catch (e) {
-        toast(t(`sessImportErr_${e instanceof ImportError ? e.message : 'badFile'}`));
+        const msg = t(`sessImportErr_${e instanceof ImportError ? e.message : 'badFile'}`);
+        lines.push(files.length > 1 ? `${file.name}: ${msg}` : msg);
       }
     }
+    if (lines.length) toast(lines.join('\n'), 3200 + 1600 * (lines.length - 1));
+    if (added.length) map.fitBounds(LF.latLngBounds(added.flatMap(bounds)), { padding: [40, 40], maxZoom: 18 });
     render();
   }
 
@@ -363,7 +415,8 @@ export function createSession({ map, pane, isMobile, showTab, focusMap, toast, s
 
   function exportAs([label, ext, type, write]) {
     const stamp = new Date().toISOString().slice(0, 10);
-    let list = st.features.filter((f) => f.visible);
+    // Untitled features go out under the name the list shows, so their rows can be told apart.
+    let list = st.features.filter((f) => f.visible).map((f) => (f.name ? f : { ...f, name: nameOf(f) }));
     if (project.active) {
       // A project exports only what lies inside its area: shapes are cut at the boundary.
       list = list.map((f) => clipFeature(f, project.clip)).filter(Boolean);
@@ -530,7 +583,11 @@ export function createSession({ map, pane, isMobile, showTab, focusMap, toast, s
         COLOURS.map((c, i) => h('label', { class: 'sess-colour', style: `--c:${c}` },
           h('input', { type: 'radio', name: 'sess-colour', value: c, checked: f.color === c || null, 'aria-label': `${t('sessColour')} ${i + 1}`, onchange: () => { f.color = c; changed(); refresh(f); render(); } })))),
       f.kind === 'circle' ? h('div', { class: 'field' }, h('label', { for: 'sess-radius' }, t('sessRadius')),
-        h('input', { id: 'sess-radius', type: 'number', min: '0.1', step: '0.1', value: String(f.radius), onchange: (e) => { const r = Number(e.target.value); if (r > 0) { f.radius = r; geometryMoved(f); if (st.editing) startEdit(f.id); render(); } } })) : null,
+        h('input', { id: 'sess-radius', type: 'number', min: '0.1', max: String(MAX_RADIUS), step: '0.1', value: String(f.radius), onchange: (e) => {
+          const r = Number(e.target.value);
+          if (!(r > 0 && r <= MAX_RADIUS)) { toast(t('sessRadiusRange', { max: fmtLength(MAX_RADIUS) })); e.target.value = String(f.radius); return; }
+          f.radius = r; geometryMoved(f); if (st.editing) startEdit(f.id); render();
+        } })) : null,
       h('dl', { class: 'facts' }, facts),
       segs.length ? h('details', { class: 'sess-segs' }, h('summary', null, `${t('sessSegments')} (${fmtNum(segs.length, 0)})`),
         h('div', { class: 'inner' }, h('table', { class: 'data' },
@@ -545,7 +602,7 @@ export function createSession({ map, pane, isMobile, showTab, focusMap, toast, s
                 h('dl', { class: 'facts compact' }, row(t('profLowest'), `${fmtNum(P.stats.min, 0)} m`), row(t('profHighest'), `${fmtNum(P.stats.max, 0)} m`),
                   row(t('profClimb'), `${fmtNum(P.stats.gain, 0)} m`), row(t('profDescent'), `${fmtNum(P.stats.loss, 0)} m`)),
                 h('button', { type: 'button', class: 'btn small', onclick: () => download(`bheka-profile-${new Date().toISOString().slice(0, 10)}.csv`, profileCSV(P), 'text/csv') }, t('profDownload'))]) : null,
-      f.kind === 'line' || f.kind === 'point' ? h('p', { class: 'note' }, t('sessElevNote'), ' ', h('a', { href: 'https://open-meteo.com/en/docs/elevation-api', target: '_blank', rel: 'noopener' }, 'Open-Meteo'), ' (CC BY 4.0).') : null,
+      f.kind === 'line' || f.kind === 'point' ? h('p', { class: 'note' }, t('sessElevNote'), ' ', h('a', { href: 'https://open-meteo.com/en/docs/elevation-api', target: '_blank', rel: 'noopener' }, 'Open-Meteo'), ' (CC BY 4.0). ', t('sessElevTwo')) : null,
       h('div', { class: 'actions' },
         h('button', { type: 'button', class: 'btn small', onclick: () => zoomTo(f) }, t('sessZoom')),
         editable ? h('button', { type: 'button', class: 'btn small', id: 'sess-edit', 'aria-pressed': String(st.editing === f.id), onclick: () => { if (st.editing === f.id) stopEdit(); else startEdit(f.id); render(); } }, t('sessEdit')) : null,
@@ -567,6 +624,8 @@ export function createSession({ map, pane, isMobile, showTab, focusMap, toast, s
         h('label', { class: 'btn small', for: 'sess-file' }, t('sessImport')), file,
         st.features.length ? h('button', { type: 'button', class: 'btn small', id: 'sess-clear', onclick: clearAll }, t('sessClear')) : null),
       h('p', { class: 'note' }, t('sessImportHint')),
+      st.undo ? h('p', { class: 'note sess-undo', role: 'status' }, t('sessDeleted', { name: nameOf(st.undo.f) }), ' ',
+        h('button', { type: 'button', class: 'link', id: 'sess-undo', onclick: undoDelete }, t('undo'))) : null,
       st.features.length
         ? [h('ul', { class: 'list-plain sess-list', id: 'sess-list' }, st.features.map(listRow)),
           h('p', { class: 'note', id: 'sess-totals' }, [t('sessTotals', { n: fmtNum(tot.count, 0) }), tot.length ? t('sessTotalLength', { v: fmtLength(tot.length) }) : null, tot.area ? t('sessTotalArea', { v: fmtArea(tot.area) }) : null].filter(Boolean).join(' · '))]
