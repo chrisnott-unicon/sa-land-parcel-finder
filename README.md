@@ -52,7 +52,7 @@ It is a static site with no server, no database, no sign-in and no tracking. It 
 - Share link, print/PDF report, directions, and save to the device.
 
 **Public procurement (Tenders tab)**
-- **Construction awards:** awards published on eTenders since 1 Dec 2023. On 11 Dec 2026 the map placed 4 302 awards worth R 232 897 105 304,39. 8 of those values, worth R 27 409 820 281,64, are flagged as probable capture errors and left out of the totals, shading and largest awards, which leaves R 205 487 285 022,75.
+- **Construction awards:** awards published on eTenders since 1 Dec 2023. On 11 Dec 2026 the map placed 4 304 awards worth R 232 983 276 313,39. 8 of those values, worth R 27 409 820 281,64, are flagged as probable capture errors and left out of the totals, shading and largest awards, which leaves R 205 573 456 031,75.
   - Shown as clustered points. Each cluster label gives the count and total value.
   - Point colour shows the enterprise type: EME, QSE, generic or not stated.
   - A red ring marks a supplier now on the restricted list. A dashed outline at the smallest size marks a value that is probably a capture error.
