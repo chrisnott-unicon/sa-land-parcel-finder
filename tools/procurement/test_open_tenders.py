@@ -56,9 +56,9 @@ class FakePlaces:
     """Places everything in one municipality, so the build tests need no boundaries."""
     name = {'AAA': 'Alpha'}
 
-    def place(self, town, prov, client, suburb=None):
+    def place(self, town, prov, client, suburb=None, desc=None):
         return (None if town == 'Nowhere' else
-                (-25.5, 28.5, 'AAA', 'Tender town on eTenders (GeoNames); often the client office, not the site', 'town'))
+                (-25.5, 28.5, 'AAA', 'Tender town on eTenders (GeoNames); often the client office, not the site', 'town', None))
 
 
 NOW = dt.datetime(2026, 12, 11, 16, 0, tzinfo=ot.SAST)
@@ -261,23 +261,23 @@ class Placement(unittest.TestCase):
             {'type': 'Feature', 'geometry': sq(28, -26), 'properties': {'code': 'AAA', 'name': 'Alpha', 'province': 'Gauteng'}},
             {'type': 'Feature', 'geometry': sq(29, -26), 'properties': {'code': 'BBB', 'name': 'Beta', 'province': 'Limpopo'}}]}
         gn = {'ALPHAVILLE': [(-25.5, 28.5)], 'TWINTOWN': [(-25.5, 29.5), (-25.6, 28.6)], 'BORDERTOWN': [(-25.5, 29.5)],
-              'SEA': [(-34.0, 18.0)]}
+              'SEA': [(-34.0, 18.0)], 'HILLTOWN': [(-25.2, 28.2)], 'LOWVILLE': [(-25.2, 29.2)]}
         nom = {'NOMTOWN': [-25.4, 28.4, 'Nomtown', 'town'], 'MISSING': None}
         self.p = ot.Places(munis, {'AAA': 'Old Alpha', 'BBB': 'Beta'}, gn, nom)
 
     def test_town_in_the_tender_province(self):
         self.assertEqual(self.p.place('Alphaville ', 'Gauteng', 'Dept of Works'),
-                         (-25.5, 28.5, 'AAA', 'Tender town on eTenders (GeoNames); often the client office, not the site', 'town'))
+                         (-25.5, 28.5, 'AAA', 'Tender town on eTenders (GeoNames); often the client office, not the site', 'town', None))
         self.assertEqual(self.p.place('TWINTOWN', 'Gauteng', 'X')[:3], (-25.6, 28.6, 'AAA'))       # the candidate in the province
         self.assertEqual(self.p.place('Nomtown', 'Gauteng', 'X')[3],
                          'Tender town on eTenders (OpenStreetMap); often the client office, not the site')
 
     def test_town_in_another_province_is_flagged(self):
         self.assertEqual(self.p.place('Bordertown', 'Gauteng', 'X')[2:], ('BBB', 'Tender town on eTenders (GeoNames); often the client '
-                                                                          'office, not the site', 'town (province differs from tender - check)'))
+                                                                          'office, not the site', 'town (province differs from tender - check)', None))
 
     def test_client_municipality(self):
-        la, lo, code, basis, prec = self.p.place('Alphaville', 'Gauteng', 'Beta Local Municipality')
+        la, lo, code, basis, prec, place = self.p.place('Alphaville', 'Gauteng', 'Beta Local Municipality')
         self.assertEqual((code, basis, prec), ('BBB', 'Client municipality', 'municipality (approximate point)'))
         self.assertTrue(29 < lo < 30 and -26 < la < -25)
         self.assertEqual(self.p.place('Nowhere', 'Gauteng', 'Old Alpha Municipality')[2], 'AAA')     # the Municipal Money name
@@ -285,9 +285,37 @@ class Placement(unittest.TestCase):
 
     def test_delivery_suburb_only_inside_the_province(self):
         self.assertEqual(self.p.place('N/A', 'Gauteng', 'X', suburb='Alphaville')[2:],
-                         ('AAA', 'Suburb of the bid delivery address on eTenders (GeoNames); often the client office, not the site', 'suburb'))
+                         ('AAA', 'Suburb of the bid delivery address on eTenders (GeoNames); often the client office, not the site', 'suburb', None))
         self.assertIsNone(self.p.place('N/A', 'Gauteng', 'X', suburb='Bordertown'))
         self.assertEqual(self.p.place('Alphaville', 'Gauteng', 'X', suburb='Twintown')[3][:11], 'Tender town')
+
+    def test_place_in_the_description_comes_first(self):
+        hill = (-25.2, 28.2, 'AAA', 'Place named in the description (GeoNames): Hilltown', 'place in description', 'Hilltown')
+        self.assertEqual(self.p.place('Alphaville', 'Gauteng', 'X', desc='Upgrade of Hilltown clinic'), hill)
+        self.assertEqual(self.p.place('Nowhere', 'Gauteng', 'X', desc='Upgrade of Hilltown clinic'), hill)
+        # over a town in another province, and over the delivery suburb
+        self.assertEqual(self.p.place('Bordertown', 'Gauteng', 'X', desc='Hilltown clinic'), hill)
+        self.assertEqual(self.p.place('N/A', 'Gauteng', 'X', suburb='Alphaville', desc='Hilltown clinic'), hill)
+        # a description that names only the town, or a place in another province, changes nothing
+        self.assertEqual(self.p.place('Alphaville', 'Gauteng', 'X', desc='ALPHAVILLE HALL')[4:], ('town', None))
+        self.assertEqual(self.p.place('Alphaville', 'Gauteng', 'X', desc='Lowville hall')[4:], ('town', None))
+
+    def test_place_in_the_description_inside_the_client_municipality(self):
+        # inside the client municipality: beats the municipality's representative point
+        self.assertEqual(self.p.place('Alphaville', 'Limpopo', 'Beta Local Municipality', desc='Roads in Lowville'),
+                         (-25.2, 29.2, 'BBB', 'Place named in the description (GeoNames): Lowville', 'place in description', 'Lowville'))
+        # outside it: not used
+        self.assertEqual(self.p.place('Alphaville', 'Gauteng', 'Beta Local Municipality', desc='Roads in Hilltown')[3:],
+                         ('Client municipality', 'municipality (approximate point)', None))
+
+    def test_build_publishes_the_place(self):
+        layer = ot.build([rec(1, town='Alphaville', province='Gauteng', desc='CONSTRUCTION OF A COMMUNITY HALL IN HILLTOWN'),
+                          rec(2, town='Alphaville', province='Gauteng')], NOW, self.p)[0]
+        props = [f['properties'] for f in layer['features']]
+        self.assertEqual([(p['place'], p['location_precision'], p['municipality']) for p in props],
+                         [('Hilltown', 'place in description', 'Alpha'), (None, 'town', 'Alpha')])
+        self.assertEqual(props[0]['town'], 'Alphaville')
+        self.assertEqual(layer['features'][0]['geometry'], {'type': 'Point', 'coordinates': [28.2, -25.2]})
 
     def test_unplaced(self):
         for town in ('Missing', 'Sea', '', None):

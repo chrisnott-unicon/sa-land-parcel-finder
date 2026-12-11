@@ -13,11 +13,14 @@ Inputs (all public):
 Outputs (EPSG:4326 GeoJSON):
   awards_construction.geojson, municipalities.geojson, restricted_suppliers.geojson,
   unplaced_awards.csv, excluded_awards.csv (award lines left out as not construction), build_meta.json
+
+Award points: a place the description names (places.py), else the client municipality, else the tender town.
 """
 import json, re, csv, collections, datetime as dt, sys, os
 from shapely.geometry import shape, Point, mapping
 from shapely.prepared import prep
 from rules import SCOPE, out_of_scope, value_check, etype, supplier_name, scrub_contacts   # scope, value, enterprise-type and privacy rules
+import places                                                                               # places named in descriptions
 
 SRC = sys.argv[1] if len(sys.argv) > 1 else '.'
 OUT = sys.argv[2] if len(sys.argv) > 2 else 'out'
@@ -110,6 +113,7 @@ def geocode(town, prov):
         if ok: return la, lo, c, src, 'town'
         best = best or (la, lo, c, src, 'town (province differs from tender - check)')
     return best
+PLACES = places.Places(GN, NOM, [(c, m['municipality.name']) for c, m in MUN.items()], muni_of, PROVNAME.get)
 
 # ---------- restricted suppliers (CSD register) ----------
 RS = json.load(open(P('restricted.json')))
@@ -165,13 +169,18 @@ for r in A:
         cm = client_muni(props['client'])
         props['client_municipality_code'] = cm
         gc = geocode(r.get('town'), r.get('province'))
-        if cm and (not gc or gc[2] != cm):
+        # A place the description names comes first: it is inside the client municipality, if there is one.
+        dp = PLACES.locate(desc, r.get('province'), cm, r.get('town'), gc[:2] if gc else None)
+        if dp:
+            gc = dp[:3] + ('description', dp[4])
+        elif cm and (not gc or gc[2] != cm):
             rp = REP[cm]; gc = (rp.y, rp.x, cm, 'client municipality', 'municipality (approximate point)')
         if not gc:
             unplaced.append(props); continue
         la, lo, code, src, prec = gc
         props.update({'municipality_code': code, 'municipality': MUN[code]['municipality.name'],
-                      'location_basis': 'Client municipality' if src == 'client municipality' else f'Tender town on eTenders ({src}); often the client office, not the site', 'location_precision': prec})
+                      'location_basis': dp[3] if dp else 'Client municipality' if src == 'client municipality' else f'Tender town on eTenders ({src}); often the client office, not the site', 'location_precision': prec,
+                      'place': dp[5] if dp else None})
         feats.append({'type': 'Feature', 'geometry': {'type': 'Point', 'coordinates': [round(lo, 5), round(la, 5)]},
                       'properties': props})
 
