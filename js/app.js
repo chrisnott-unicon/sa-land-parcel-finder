@@ -8,7 +8,8 @@ import { createCsgLayer } from './csg-layer.js';
 import { createMeasure } from './measure.js';
 import { settings, saved, recent } from './store.js';
 import { t, setLang, getLang, LANGS, translateDom } from './i18n.js';
-import { h, fill, icon, download, debounce } from './dom.js';
+import { h, fill, icon, download, debounce, copyText as copyToClipboard, copyButton, copyChip } from './dom.js';
+import { summaryText, sheetRow, verticesSheet, sidesSheet, sheetNum, plain } from './copy-text.js';
 import { createProcurement } from './procurement.js';
 import { createRefSet } from './refs.js';
 import { REF_SETS } from './refs-data.js';
@@ -32,21 +33,44 @@ function toast(msg) {
   toastTimer = setTimeout(() => el.classList.remove('show'), 3200);
 }
 
-async function copyText(text, label = t('copied')) {
-  try {
-    await navigator.clipboard.writeText(text);
-  } catch {
-    const ta = h('textarea', { class: 'sr-only' }, text);
-    document.body.append(ta);
-    ta.select();
-    document.execCommand('copy');
-    ta.remove();
-  }
-  toast(label);
-}
+const copyText = (text, label = t('copied')) => copyToClipboard(text, label);
+window.addEventListener('bheka:toast', (e) => toast(e.detail || t('copied')));
 
 function copyBtn(text, what) {
-  return h('button', { type: 'button', class: 'copy-btn', 'aria-label': `${t('copy')} ${what}`, title: t('copy'), onclick: () => copyText(text) }, icon('i-copy'));
+  return copyButton(text, `${t('copy')} ${what}`, t('copy'));
+}
+
+/** The label and shown value of each row of the fact lists in a pane, read when the button is pressed. */
+function shownFacts(root) {
+  const pairs = [];
+  for (const dl of root.querySelectorAll('dl.facts')) {
+    for (const dt of dl.querySelectorAll(':scope > dt')) {
+      const dd = dt.nextElementSibling;
+      pairs.push([dt.textContent, (dd?.querySelector('.val') || dd)?.textContent || '']);
+    }
+  }
+  return pairs;
+}
+
+const copySource = () => t('copySource', { url: location.href, date: fmtDate(Date.now()) });
+
+/** Servitude numbers and the reference-layer lines (ward, nearest school…) as they stand in the pane. */
+function extraFacts(root) {
+  const pairs = [];
+  const sv = [...root.querySelectorAll('#servitudes tbody tr')].map((r) => `${r.cells[0].textContent} (${r.cells[1].textContent})`);
+  if (sv.length) pairs.push([t('servitudes'), sv.join('; ')]);
+  for (const li of root.querySelectorAll('#ref-here li')) {
+    const [k, ...v] = li.textContent.split(': ');
+    pairs.push([k, v.join(': ')]);
+  }
+  return pairs;
+}
+
+/** A row of labelled copy buttons: [labelKey, text or function] pairs, null entries skipped. */
+function quickCopy(items) {
+  return h('div', { class: 'quick-copy no-print', role: 'group', 'aria-label': t('quickCopy') },
+    h('span', { class: 'qc-label' }, t('quickCopy')),
+    items.filter(Boolean).map(([key, text, message]) => copyChip(t(key), text, message || t('copiedWhat', { what: t(key) }))));
 }
 
 // ---------------------------------------------------------------- state
@@ -464,10 +488,12 @@ const statusChip = (code) => {
   return h('span', { class: `chip ${code === 'R' ? 'reg' : 'srv'}`, title: t(`${key}Help`) }, t(key));
 };
 
+// Every row can be copied: by default the text as shown, or a machine form given as copy.
 function factRow(label, value, { copy, mono, id } = {}) {
+  const val = h('span', { class: `val${mono ? ' mono' : ''}` }, value);
   return [
     h('dt', null, label),
-    h('dd', { id }, h('span', { class: `val${mono ? ' mono' : ''}` }, value), copy ? copyBtn(copy, label) : null),
+    h('dd', { id }, val, copyBtn(copy ?? (() => val.textContent), label)),
   ];
 }
 
@@ -543,6 +569,15 @@ function renderProperty(p) {
       h('button', { type: 'button', class: 'btn', onclick: printReport }, icon('i-print'), t('print')),
       h('a', { class: 'btn', href: `https://www.google.com/maps/dir/?api=1&destination=${p.lat.toFixed(6)},${p.lon.toFixed(6)}`, target: '_blank', rel: 'noopener' }, icon('i-route'), t('directions')),
     ),
+    quickCopy([
+      ['qcDescription', p.title],
+      a.ID ? ['qcSgCode', a.ID] : null,
+      ['qcSummary', () => summaryText(p.title, [...shownFacts(pane), ...extraFacts(pane)], copySource())],
+      ['qcSheetRow', () => sheetRow([[t('qcDescription'), p.title], ...shownFacts(pane)])],
+      sched ? ['qcVertices', verticesSheet(sched, { vertex: t('vertex') })] : null,
+      sched ? ['qcSides', sidesSheet(sched, { side: t('side'), length: t('length'), direction: t('direction') }, fmtAngle)] : null,
+      ['qcLink', () => shareUrl(), t('linkCopied')],
+    ]),
     facts,
     h('h3', { class: 'section-title' }, t('location')),
     location,
@@ -768,16 +803,23 @@ async function renderPointInfo(lat, lon, signal) {
   highlight.clearLayers();
   labels.clearLayers();
   const lo = toLo(lat, lon);
+  const utm = toUtm(lat, lon);
   const pane = $('#pane-property');
   const loc = h('dl', { class: 'facts' },
     factRow(t('decimalDeg'), `${fmtNum(lat, 6)}; ${fmtNum(lon, 6)}`, { copy: `${lat.toFixed(6)}, ${lon.toFixed(6)}`, mono: true }),
     factRow(t('dms'), `${fmtDms(lat, 'N', 'S')} ${fmtDms(lon, 'E', 'W')}`, { mono: true }),
     factRow(t('loCoordsLabel'), `Lo${lo.lo} Y ${fmtNum(lo.y, 2)} · X ${fmtNum(lo.x, 2)}`, { copy: `Lo${lo.lo} Y ${lo.y.toFixed(2)} X ${lo.x.toFixed(2)}`, mono: true }),
+    factRow(t('utm', { zone: utm.zone, hemi: utm.hemi }), `E ${fmtNum(utm.e, 1)} · N ${fmtNum(utm.n, 1)}`, { mono: true }),
     factRow(t('localMunic'), h('span', { id: 'f-local', class: 'skeleton' }, t('loading'))),
     factRow(t('province'), h('span', { id: 'f-province' }, '–')),
   );
   fill(pane, h('h2', { tabindex: '-1', id: 'prop-title' }, t('pointInfo')), h('p', { class: 'note' }, t('noParcelHere')), loc,
     h('div', { class: 'actions' }, h('button', { type: 'button', class: 'btn', id: 'add-placemark', onclick: () => session.addPoint(lat, lon) }, icon('i-draw'), t('sessAddPoint'))),
+    quickCopy([
+      ['qcSummary', () => summaryText(t('pointInfo'), [...shownFacts(pane), ...extraFacts(pane)], copySource())],
+      ['qcSheetRow', () => sheetRow(shownFacts(pane))],
+      ['qcLink', () => shareUrl(), t('linkCopied')],
+    ]),
     refHere());
   fillRefCards(lat, lon);
   try {
@@ -1311,6 +1353,14 @@ function setMeasure(on) {
 measureBtn.addEventListener('click', () => setMeasure(!measure.active));
 $('#measure-undo').addEventListener('click', () => measure.undo());
 $('#measure-clear').addEventListener('click', () => measure.clear());
+// Copies the readout and the points in Lo, so a measured line can go straight into a report or a spreadsheet.
+$('#measure-copy').addEventListener('click', () => {
+  const { points } = measure.shape;
+  if (!points.length) return;
+  const lo = toLo(points[0].lat, points[0].lng).lo;
+  const rows = points.map((p, i) => { const c = toLo(p.lat, p.lng, lo); return [i + 1, sheetNum(c.y), sheetNum(c.x)].join('\t'); });
+  copyText([plain($('#measure-box .measure-result').textContent), `#\tY (Lo${lo})\tX (Lo${lo})`, ...rows].join('\n'), t('copiedWhat', { what: t('measure') }));
+});
 $('#measure-done').addEventListener('click', () => setMeasure(false));
 $('#measure-save').addEventListener('click', () => {
   const { points, closed } = measure.shape;

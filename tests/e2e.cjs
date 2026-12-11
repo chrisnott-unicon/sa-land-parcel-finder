@@ -46,7 +46,7 @@ function terrariumTile(z, x, y) {
 }
 
 async function newPage(browser, opts) {
-  const ctx = await browser.newContext({ ...opts, serviceWorkers: 'block' });
+  const ctx = await browser.newContext({ permissions: ['clipboard-read', 'clipboard-write'], ...opts, serviceWorkers: 'block' });
   await ctx.route(TILE_HOSTS, (route) => {
     if (route.request().url().includes('nominatim')) return route.fulfill({ status: 200, contentType: 'application/json', body: '[]' });
     return route.fulfill({ status: 200, contentType: 'image/png', body: BLANK_PNG });
@@ -132,6 +132,35 @@ async function waitCsgImage(page) {
     await shot(d.page, 'desktop-erf');
   });
 
+  await step('quick copy puts the property details on the clipboard', async () => {
+    const copied = async (label) => {
+      await d.page.locator('#pane-property .quick-copy .chip-btn', { hasText: label }).click();
+      await d.page.waitForTimeout(100);
+      return d.page.evaluate(() => navigator.clipboard.readText());
+    };
+    assert.equal(await copied('SG code'), 'N0FT01400000064800000');
+    const sum = await copied('Summary');
+    assert.ok(sum.startsWith('Remainder of Erf 648 Hilton\n'), sum.slice(0, 80));
+    assert.match(sum, /SG code \(21-digit\): N0FT01400000064800000/);
+    assert.match(sum, /Local municipality: uMngeni/);
+    assert.match(sum, /\nSource: Chief Surveyor-General.*Check against the SG diagram/);
+    assert.doesNotMatch(sum, /[\u00a0\u202f]/); // plain spaces paste cleanly everywhere
+    const row = (await copied('Spreadsheet row')).split('\n');
+    assert.equal(row.length, 2);
+    assert.equal(row[0].split('\t').length, row[1].split('\t').length);
+    assert.ok(row[1].startsWith('Remainder of Erf 648 Hilton\tN0FT01400000064800000\t'), row[1].slice(0, 80));
+    const yx = (await copied('Boundary Y, X')).split('\n');
+    assert.equal(yx[0], 'Corner\tY (Lo31)\tX (Lo31)');
+    assert.match(yx[1], /^A\t-?\d+,\d{2}\t\d+,\d{2}$/);
+    const sides = (await copied('Sides')).split('\n');
+    assert.equal(sides[0], 'Side\tLength (m)\tDirection');
+    assert.equal(sides.length, yx.length);
+    assert.match(await copied('Link'), /#.*p=N0FT01400000064800000/);
+    await d.page.locator('#pane-property dl.facts dt', { hasText: 'Local municipality' }).locator('xpath=following-sibling::dd[1]').locator('.copy-btn').click();
+    await d.page.waitForTimeout(100);
+    assert.match(await d.page.evaluate(() => navigator.clipboard.readText()), /^uMngeni \(KZN222\)$/);
+  });
+
   await step('SG code search selects the parcel directly', async () => {
     await search(d.page, 'N0FT00000000087800002');
     await d.page.waitForFunction(() => document.querySelector('#prop-title')?.textContent.includes('Portion 2 of the Farm Stocklands and Oatlands No. 878'), null, { timeout: 60000 });
@@ -212,6 +241,12 @@ async function waitCsgImage(page) {
     const labels = await d.page.locator('.measure-label').allTextContents();
     assert.equal(labels.length, 2, labels.join(' | '));
     assert.ok(!labels.some((s) => /^0,00/.test(s)), labels.join(' | '));
+    await d.page.click('#measure-copy');
+    await d.page.waitForTimeout(100);
+    const m = (await d.page.evaluate(() => navigator.clipboard.readText())).split('\n');
+    assert.match(m[0], /^Distance: [\d ,]+ m/);
+    assert.match(m[1], /^#\tY \(Lo\d\d\)\tX \(Lo\d\d\)$/);
+    assert.equal(m.length, 2 + 3);
     await d.page.click('#measure-done');
   });
 
@@ -271,6 +306,12 @@ async function waitCsgImage(page) {
     assert.match(txt, /often the client office|Client municipality/);
     await d.page.waitForTimeout(400);
     await shot(d.page, 'desktop-award-popup');
+    await d.page.click('.proc-pop .quick-copy .chip-btn:has-text("Details")');
+    await d.page.waitForTimeout(100);
+    const award = (await d.page.evaluate(() => navigator.clipboard.readText())).replace(/\u00a0/g, ' ');
+    assert.ok(award.startsWith('Tender '), award.slice(0, 80));
+    assert.match(award, /\nValue: R \d{1,3}( \d{3})*,\d{2}/);
+    assert.match(award, /\nSource: .*eTenders/);
     await d.page.keyboard.press('Escape');
   });
 

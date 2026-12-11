@@ -1,9 +1,10 @@
 // Project sites read from tender documents: anchors when zoomed out, each
 // project's points when zoomed in, and the project list in the Tenders tab.
 
-import { h, fill, icon, debounce } from './dom.js';
+import { h, fill, icon, debounce, copyChip } from './dom.js';
 import { t } from './i18n.js';
-import { fmtNum } from './geo.js';
+import { fmtNum, toLo } from './geo.js';
+import { summaryText, bareTenderNo } from './copy-text.js';
 import { fmtIsoDate } from './procurement-data.js';
 import {
   TS_DATA, SITE_ZOOM, TS_GROUPS, groupById, prepareSites, pointDetail, crsKind, emptySiteFilter, filterSites, siteOrder, siteBounds,
@@ -72,12 +73,17 @@ export function createTenderSites({ map, focusMap, isMobile, requestOn, onLoad }
   const row = (label, value, attrs) => (value === null || value === undefined || value === '' ? null : [h('dt', null, label), h('dd', attrs || null, value)]);
   const flag = (text) => (text ? h('p', { class: 'pop-flag' }, icon('i-warn'), h('span', null, text)) : null);
 
+  const chip = (key, text) => copyChip(t(key), text, t('copiedWhat', { what: t(key) }));
+  const siteText = (s) => summaryText(s.project, [
+    [t('popTender'), bareTenderNo(s.tender_no)], [t('popClient'), s.client], [t('tsPopWork'), [s.library, s.category].filter(Boolean).join(' · ')],
+    [t('tsPopTown'), s.town], [t('tsPopMunicipality'), s.municipality]]);
+
   function sitePopup(s) {
     return h('div', { class: 'proc-pop' },
       h('p', { class: 'pop-kicker' }, t(s.located ? 'tsKickerLocated' : 'tsKickerApprox')),
       h('h3', null, s.project),
       h('dl', null,
-        row(t('popTender'), s.tender_no),
+        row(t('popTender'), bareTenderNo(s.tender_no)),
         row(t('popClient'), s.client),
         row(t('tsPopWork'), [s.library, s.category].filter(Boolean).join(' · ')),
         row(t('tsPopTown'), s.town),
@@ -87,6 +93,7 @@ export function createTenderSites({ map, focusMap, isMobile, requestOn, onLoad }
       flag(/some points/i.test(s.flag || '') ? t('tsFlagSome', { prov: s.province }) : s.flag ? t('tsFlagProvince', { prov: s.province }) : null),
       s.located ? h('div', { class: 'actions' },
         h('button', { type: 'button', class: 'btn small', onclick: () => showSite(s) }, icon('i-zoom'), t('tsShowPoints', { n: fmtNum(s.points, 0) }))) : null,
+      h('div', { class: 'quick-copy' }, chip('qcDetails', () => siteText(s)), s.tender_no ? chip('qcTenderNo', bareTenderNo(s.tender_no)) : null),
     );
   }
 
@@ -102,7 +109,7 @@ export function createTenderSites({ map, focusMap, isMobile, requestOn, onLoad }
         row(t('decimalDeg'), `${fmtNum(p.lat, 6)}; ${fmtNum(p.lon, 6)}`, { class: 'mono' }),
         row(t('tsPopConfidence'), t(`tsConf${p.confidence}`)),
         row(t('tsPopSource'), p.from_drawing ? t('tsPopSourceDrawing', { file: p.source_file, page: p.source_page }) : t('tsPopSourceVal', { file: p.source_file, page: p.source_page })),
-        row(t('popTender'), [s.tender_no, s.client].filter(Boolean).join(' · ')),
+        row(t('popTender'), [bareTenderNo(s.tender_no), s.client].filter(Boolean).join(' · ')),
         row(t('tsPopMunicipality'), p.municipality)),
       flag(crsKind(p.crs) === 'inferred' ? t('tsZoneInferred') : null),
       flag(p.confidence === 'Low' ? t('tsLowConfidence') : null),
@@ -110,6 +117,10 @@ export function createTenderSites({ map, focusMap, isMobile, requestOn, onLoad }
       flag(p.cape_datum ? t('tsCapeDatum') : null),
       s.points > 1 ? h('div', { class: 'actions' },
         h('button', { type: 'button', class: 'btn small', onclick: () => showSite(s) }, icon('i-zoom'), t('tsShowProject', { n: fmtNum(s.points, 0) }))) : null,
+      h('div', { class: 'quick-copy' },
+        chip('qcCoords', `${p.lat.toFixed(6)}, ${p.lon.toFixed(6)}`),
+        chip('loCoordsLabel', () => { const lo = toLo(p.lat, p.lon); return `Lo${lo.lo} Y ${lo.y.toFixed(2)} X ${lo.x.toFixed(2)}`; }),
+        chip('qcDetails', () => `${siteText(s)}\n${p.type}: ${pointDetail(p)}\n${t('decimalDeg')}: ${p.lat.toFixed(6)}, ${p.lon.toFixed(6)}`)),
     );
   }
 
@@ -207,7 +218,7 @@ export function createTenderSites({ map, focusMap, isMobile, requestOn, onLoad }
       h('p', { class: 'note', role: 'status' }, t('tsCount', { n: fmtNum(rows.length, 0), total: fmtNum(st.sites.length, 0) })),
       rows.slice(0, LIST_MAX).map((s) => h('button', { type: 'button', class: 'result', onclick: () => openSite(s) },
         h('span', { class: 't' }, s.project),
-        h('span', { class: 's' }, [s.tender_no, s.client, s.located ? t('tsPointsN', { n: fmtNum(s.points, 0) }) : t('tsApproxShort')].filter(Boolean).join(' · ')))),
+        h('span', { class: 's' }, [bareTenderNo(s.tender_no), s.client, s.located ? t('tsPointsN', { n: fmtNum(s.points, 0) }) : t('tsApproxShort')].filter(Boolean).join(' · ')))),
       rows.length > LIST_MAX ? h('p', { class: 'note' }, t('tsMore', { n: fmtNum(rows.length - LIST_MAX, 0) })) : null,
     ];
   }

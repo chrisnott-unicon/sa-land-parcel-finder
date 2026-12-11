@@ -1,7 +1,8 @@
 // Public procurement layers and the Tenders tab: construction awards (clustered
 // points), municipal shading and the restricted-supplier register.
 
-import { h, fill, icon, download, debounce } from './dom.js';
+import { h, fill, icon, download, debounce, copyChip } from './dom.js';
+import { summaryText, bareTenderNo } from './copy-text.js';
 import { t } from './i18n.js';
 import { settings } from './store.js';
 import { fmtNum } from './geo.js';
@@ -227,7 +228,7 @@ export function createProcurement({ map, pane, showTab, focusMap, isMobile }) {
     else if (r.date_check) notes.push(h('p', { class: 'pop-flag' }, icon('i-warn'), h('span', null, t('popDateCheck'))));
     if (/province differs/.test(r.location_precision || '')) notes.push(h('p', { class: 'pop-flag' }, icon('i-warn'), h('span', null, t('popProvinceDiffers', { prov: r.province }))));
     return h('div', { class: 'proc-pop' },
-      h('p', { class: 'pop-kicker' }, `${t('popTender')} ${r.tender_no || '–'}`),
+      h('p', { class: 'pop-kicker' }, `${t('popTender')} ${bareTenderNo(r.tender_no) || '–'}`),
       h('h3', null, r.description),
       h('dl', null,
         h('dt', null, t('popClient')), h('dd', null, r.client),
@@ -239,7 +240,23 @@ export function createProcurement({ map, pane, showTab, focusMap, isMobile }) {
       ),
       h('p', { class: 'pop-basis' }, r.location_basis),
       notes,
+      h('div', { class: 'quick-copy' },
+        copyChip(t('qcDetails'), () => awardText(r), t('copiedWhat', { what: t('qcDetails') })),
+        r.tender_no ? copyChip(t('qcTenderNo'), bareTenderNo(r.tender_no), t('copiedWhat', { what: t('qcTenderNo') })) : null,
+        copyChip(t('qcSupplier'), r.supplier, t('copiedWhat', { what: t('qcSupplier') }))),
     );
+  }
+
+  function awardText(r) {
+    return summaryText(`${t('popTender')} ${bareTenderNo(r.tender_no) || '–'}: ${r.description}`, [
+      [t('popClient'), r.client],
+      [t('popSupplier'), `${r.supplier} (${etypeLabel(r)})`],
+      [t('popValue'), `${fmtRand(r.award_value)}${r.value_check ? ` (${t('valueToCheck')})` : ''}`],
+      [t('popDate'), awardDate(r)],
+      [t('popCategory'), r.category],
+      [t('popPlace'), [r.town, r.municipality].filter(Boolean).join(', ')],
+      r.csd_restricted ? [t('legendRestricted'), r.csd_restriction?.by || ''] : null,
+    ].filter(Boolean), t('copySourceTenders', { date: fmtIsoDate(new Date().toISOString().slice(0, 10)) }));
   }
 
   // A date in the future or flagged by the build is shown with a warning, never as a plain award date.
@@ -409,6 +426,9 @@ export function createProcurement({ map, pane, showTab, focusMap, isMobile }) {
     const own = st.recs.filter((r) => r.client_municipality_code === code).sort((a, b) => (a.award_date < b.award_date ? 1 : -1));
     const restricted = st.rs.groups.filter((g) => g.code === code).flatMap((g) => g.items);
     const row = (label, value) => [h('dt', null, label), h('dd', null, h('span', { class: 'val' }, value))];
+    const muniText = () => summaryText(`${m.name} (${m.code}, ${m.province})`,
+      [...document.querySelectorAll('#proc-muni-card dl.facts > dt')].map((dt) => [dt.textContent, dt.nextElementSibling?.textContent || '']),
+      t('copySourceMuni', { date: fmtIsoDate(new Date().toISOString().slice(0, 10)) }));
     return h('section', { class: 'muni-card', id: 'proc-muni-card', 'aria-labelledby': 'proc-muni-title' },
       h('div', { class: 'muni-head' },
         h('h3', { id: 'proc-muni-title', tabindex: '-1' }, m.name),
@@ -422,6 +442,7 @@ export function createProcurement({ map, pane, showTab, focusMap, isMobile }) {
         row(t('muniToRestricted'), fmtNum(m.own_awards_to_restricted_suppliers || 0, 0)),
         row(t('muniRestrictedBy'), fmtNum(m.suppliers_restricted_by_municipality || 0, 0)),
       ),
+      h('div', { class: 'quick-copy' }, copyChip(t('qcDetails'), muniText, t('copiedWhat', { what: m.name }))),
       h('h4', null, t('muniIrregular')),
       irregularChart(m.irregular_expenditure),
       h('p', { class: 'note' }, t('muniIrregularNote')),
@@ -456,7 +477,8 @@ export function createProcurement({ map, pane, showTab, focusMap, isMobile }) {
 
   function rsItem(it) {
     return h('li', null,
-      h('div', null, h('strong', null, it.supplier), h('span', { class: 'mono muted' }, ` ${it.registration_no}`)),
+      h('div', null, h('strong', null, it.supplier), h('span', { class: 'mono muted' }, ` ${it.registration_no}`),
+        it.registration_no ? copyChip(t('qcRegNo'), it.registration_no, t('copiedWhat', { what: `${t('qcRegNo')} ${it.registration_no}` })) : null),
       h('div', { class: 'small' }, it.reason),
       h('div', { class: 'small muted' }, `${it.restricted_by} · ${fmtIsoDate(it.from)} – ${fmtIsoDate(it.to)}`));
   }

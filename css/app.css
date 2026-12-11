@@ -187,6 +187,12 @@ a { color: var(--brand-strong); }
 .copy-btn { flex: none; display: inline-grid; place-items: center; width: 30px; height: 30px; margin: -4px -4px -4px 0; border: 0; background: none; border-radius: 6px; color: var(--muted); cursor: pointer; }
 .copy-btn:hover { background: var(--surface-2); color: var(--text); }
 .copy-btn .icon { width: 16px; height: 16px; }
+.quick-copy { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 4px 0 12px; }
+.quick-copy .qc-label { font-size: .8rem; font-weight: 600; color: var(--muted); margin-right: 2px; }
+.chip-btn { display: inline-flex; align-items: center; gap: 5px; min-height: 32px; padding: 4px 10px; border-radius: 999px; font: inherit; font-size: .82rem; color: var(--text); background: var(--surface-2); border: 1px solid var(--border); cursor: pointer; }
+.chip-btn:hover { border-color: var(--muted); }
+.chip-btn:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
+.chip-btn .icon { width: 14px; height: 14px; color: var(--muted); }
 .section-title { margin: 22px 0 6px; font-size: 1rem; }
 .note { color: var(--muted); font-size: .85rem; }
 .warn { display: flex; gap: 10px; padding: 10px 12px; margin: 12px 0; border: 1px solid var(--warn-border); background: var(--warn-bg); color: var(--warn-text); border-radius: 8px; font-size: .9rem; }

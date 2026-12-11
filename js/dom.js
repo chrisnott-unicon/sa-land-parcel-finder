@@ -47,3 +47,30 @@ export const debounce = (fn, ms) => {
   let id;
   return (...args) => { clearTimeout(id); id = setTimeout(() => fn(...args), ms); };
 };
+
+/**
+ * Copies text to the clipboard. The message is shown by the app's toast,
+ * which listens for 'bheka:toast', so modules without a toast can copy too.
+ */
+export async function copyText(text, message = null) {
+  try {
+    await navigator.clipboard.writeText(text);
+  } catch {
+    const ta = h('textarea', { class: 'sr-only' }, text);
+    document.body.append(ta);
+    ta.select();
+    document.execCommand('copy');
+    ta.remove();
+  }
+  window.dispatchEvent(new CustomEvent('bheka:toast', { detail: message }));
+}
+
+/** Icon button that copies text, or what a function returns at the moment of the click. */
+export function copyButton(text, ariaLabel, title) {
+  return h('button', { type: 'button', class: 'copy-btn', 'aria-label': ariaLabel, title, onclick: () => copyText(typeof text === 'function' ? text() : text) }, icon('i-copy'));
+}
+
+/** Labelled chip that copies text (or a function's result) and shows a message. */
+export function copyChip(label, text, message) {
+  return h('button', { type: 'button', class: 'chip-btn', onclick: () => copyText(typeof text === 'function' ? text() : text, message) }, icon('i-copy'), label);
+}
