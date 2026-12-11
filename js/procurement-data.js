@@ -302,9 +302,9 @@ const csvCell = (v) => {
 };
 
 export function awardsToCSV(recs) {
-  const cols = ['tender_no', 'description', 'category', 'client', 'province', 'town', 'award_date', 'award_value', 'supplier',
+  const cols = ['tender_no', 'description', 'category', 'client', 'province', 'town', 'place', 'award_date', 'award_value', 'supplier',
     'enterprise_type', 'csd_restricted', 'value_check', 'municipality', 'municipality_code', 'location_basis', 'location_precision', 'latitude', 'longitude', 'possible_duplicate_of'];
-  const rows = recs.map((r) => [r.tender_no, r.description, r.category, r.client, r.province, r.town, r.award_date, r.award_value?.toFixed(2), r.supplier,
+  const rows = recs.map((r) => [r.tender_no, r.description, r.category, r.client, r.province, r.town, r.place || '', r.award_date, r.award_value?.toFixed(2), r.supplier,
     r.enterprise_type, r.csd_restricted ? 'yes' : 'no', r.value_check ? 'yes' : 'no', r.municipality, r.municipality_code, r.location_basis, r.location_precision, r.lat, r.lon, r.duplicateOf || '']);
   return [cols, ...rows].map((row) => row.map(csvCell).join(',')).join('\r\n') + '\r\n';
 }

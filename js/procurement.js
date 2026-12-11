@@ -261,7 +261,7 @@ export function createProcurement({ map, pane, showTab, focusMap, isMobile, base
         h('dt', null, t('popValue')), h('dd', { class: 'num' }, fmtRand(r.award_value)),
         h('dt', null, t('popDate')), h('dd', null, awardDate(r)),
         h('dt', null, t('popCategory')), h('dd', null, r.category),
-        h('dt', null, t('popPlace')), h('dd', null, [r.town, r.municipality].filter(Boolean).join(', ')),
+        h('dt', null, t('popPlace')), h('dd', null, [r.place || r.town, r.municipality].filter(Boolean).join(', ')),
       ),
       h('p', { class: 'pop-basis' }, r.location_basis),
       notes,
@@ -279,7 +279,7 @@ export function createProcurement({ map, pane, showTab, focusMap, isMobile, base
       [t('popValue'), `${fmtRand(r.award_value)}${r.value_check ? ` (${t('valueToCheck')})` : ''}`],
       [t('popDate'), awardDate(r)],
       [t('popCategory'), r.category],
-      [t('popPlace'), [r.town, r.municipality].filter(Boolean).join(', ')],
+      [t('popPlace'), [r.place || r.town, r.municipality].filter(Boolean).join(', ')],
       r.csd_restricted ? [t('legendRestricted'), r.csd_restriction?.by || ''] : null,
     ].filter(Boolean), t('copySourceTenders', { date: fmtIsoDate(new Date().toISOString().slice(0, 10)) }));
   }

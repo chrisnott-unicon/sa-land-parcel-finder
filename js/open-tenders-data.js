@@ -74,7 +74,7 @@ export function prepareOpen(fc, now = Date.now()) {
     if (!Number.isFinite(lat) || !Number.isFinite(lon)) continue;
     const days = daysLeft(p.closing, now);
     recs.push({ ...p, i: recs.length, lat, lon, closesAt, days, urgency: urgency(days),
-      hay: [p.tender_no, p.description, p.client, p.town, p.municipality, p.category].filter(Boolean).join(' ').toLowerCase() });
+      hay: [p.tender_no, p.description, p.client, p.town, p.place, p.municipality, p.category].filter(Boolean).join(' ').toLowerCase() });
   }
   return recs;
 }
@@ -103,9 +103,9 @@ const cell = (v) => {
 };
 
 export function openToCSV(recs) {
-  const cols = ['tender_no', 'description', 'category', 'client', 'province', 'town', 'municipality', 'published', 'closing',
+  const cols = ['tender_no', 'description', 'category', 'client', 'province', 'town', 'place', 'municipality', 'published', 'closing',
     'briefing_date', 'briefing_compulsory', 'briefing_venue', 'cidb_grade', 'etenders_url', 'location_precision', 'latitude', 'longitude'];
-  const rows = recs.map((r) => [r.tender_no, r.description, r.category, r.client, r.province, r.town, r.municipality, r.published, r.closing,
+  const rows = recs.map((r) => [r.tender_no, r.description, r.category, r.client, r.province, r.town, r.place || '', r.municipality, r.published, r.closing,
     r.briefing?.date || '', r.briefing ? (r.briefing.compulsory ? 'yes' : 'no') : '', r.briefing?.venue || '', r.cidb_grade || '',
     r.etenders_url, r.location_precision, r.lat, r.lon]);
   return [cols, ...rows].map((row) => row.map(cell).join(',')).join('\r\n') + '\r\n';
