@@ -362,7 +362,6 @@ fieldset.etypes legend { margin-bottom: 4px; }
 
 /* project sites from tender documents: diamonds for projects, squares for their points
    (award markers are circles), so shape tells the layers apart as well as colour */
-.ts-site, .ts-cluster { position: relative; }
 .ts-site::before, .lg-site::before { content: ''; position: absolute; inset: 3px; transform: rotate(45deg); border-radius: 2px;
   background: #2b2b2b; border: 2px solid #fff; box-shadow: 0 1px 4px rgba(0, 0, 0, .35); }
 .ts-site.approx::before, .lg-site.approx::before { background: #fff; border: 2px dashed #2b2b2b; }

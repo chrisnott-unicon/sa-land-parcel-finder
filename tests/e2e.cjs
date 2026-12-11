@@ -274,6 +274,19 @@ async function waitCsgImage(page) {
     assert.ok(await d.page.isChecked('#proc-layer-sites'));
     await d.page.evaluate(() => { const m = window.__slpf.map; m.closePopup(); m.setView([-29.0, 25.0], 6, { animate: false }); });
     await d.page.waitForSelector('.ts-cluster');
+    await d.page.waitForTimeout(400);
+    // Leaflet places every marker absolutely; a marker style that changes that stacks them and pushes them out to sea.
+    const adrift = await d.page.evaluate(() => {
+      const map = window.__slpf.map;
+      const box = map.getContainer().getBoundingClientRect();
+      return [...document.querySelectorAll('.leaflet-marker-icon')].filter((el) => {
+        const r = el.getBoundingClientRect();
+        if (!r.width) return false;
+        const at = map.containerPointToLatLng([r.left + r.width / 2 - box.left, r.top + r.height / 2 - box.top]);
+        return getComputedStyle(el).position !== 'absolute' || at.lat < -35.3;
+      }).map((el) => el.className);
+    });
+    assert.deepEqual(adrift, []);
     assert.match(await d.page.textContent('.proc-legend'), /Project sites.*Located from its documents.*Approximate/);
     await d.page.click('#ts-section summary');
     await d.page.waitForSelector('#ts-list .result');
