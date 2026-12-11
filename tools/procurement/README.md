@@ -38,6 +38,46 @@ Every line left out is listed with its rule in `data/procurement/excluded_awards
 - Supplier names are upper case with brackets balanced: eTenders wraps many names in brackets and cuts some off inside one.
 - `RENAME` in `build_layers.py` gives current names where Municipal Money still has an old one (NW383 Mahikeng).
 
+## Placement
+
+The eTenders town is usually the client's office. SANRAL's N3 upgrade at Hammarsdale (N.003-020-2023/1) was plotted at its Pietermaritzburg office. `build_layers.py` (awards) and `open_tenders.py` (open tenders) therefore place a record in this order:
+1. At a place the description names, found by `places.py`. Both scripts use this one file.
+2. At a point inside the client municipality, when the client is a municipality and the town falls elsewhere or cannot be placed.
+3. At the tender town: GeoNames (`ZA.txt`), then `nom.json`. The first candidate inside a municipality of the tender's province wins. Otherwise the first candidate inside any municipality is used, marked `town (province differs from tender - check)`.
+
+**Places in the description** (`places.py`)
+- Candidates are GeoNames postal places and the settlements in `nom.json`. A `nom.json` entry counts only if its OpenStreetMap kind is a settlement (city, town, village, hamlet, suburb, quarter, neighbourhood, locality, residential, railway) and its name is the cached name. The cached "CAPE" (Cape Town) and "MKHUZE" (a road in eThekwini) therefore do not count.
+- Names are matched as whole words, ignoring case and accents. The longest name at each position wins, and names have 4 letters or more.
+- Never counted:
+  - province names, district names, and municipal names that are not a place's name ("Msukaligwa", "City of Cape Town");
+  - `STOP`: Central, Industria, Station, North, South, East, West, Rugby, Highveld, Bedford (Bedford Orthopaedic Unit, Mthatha) and Dube (Dube TradePort, and schools named after John Dube);
+  - a name after a `PREFIX` word: New, Port, Fort, Mount, Mt, East, West, North, South, Upper, Lower, Great, Greater, Little, Old, Kwa, Lake, Farm or Under. "New Hanover" is not Hanover, and "under cost centre Newcastle" names an office;
+  - a name before a `SUFFIX` word: Street, Road, Avenue, Drive, Lane, Crescent, Boulevard, Park, TradePort, River, Corridor, Regional, Cost (centre), Local, Municipality, Metro, District, Region, Province, Cluster or Circuit, with their short forms and plurals;
+  - a name in a list that ends in Municipalities, Districts or Regions ("eMalahleni, Emakhazeni & Steve Tshwete Municipalities");
+  - the ends of a PRASA corridor ("Corridor 10 Roodepoort to Industria").
+- **Guard.** The place must lie in a municipality of the tender's province. If the client is a municipality, the place must lie in it. Otherwise, if the description names municipalities ("… Local Municipality", "City of …"), it must lie in one of them.
+- A name is skipped:
+  - when its points that pass the guard are more than 10 km apart. This applies to Cape Town, Durban, Pretoria and other large places, and to Simon's Town;
+  - when GeoNames has more of its points in other provinces than in the tender's. One of GeoNames' Durban points is in Johannesburg.
+- `WRONG` drops GeoNames points that a check of the 11 Dec 2026 matches found far from their place: Amersfoort, Joubertina, Kareedouw, Elandsfontein, Dundonald, Mkhuhlu and Kabokweni.
+- Nothing changes if the only places left are the tender town, or places within 5 km of where the town is plotted.
+- Several places within 50 km of each other are plotted between them. Otherwise the record is plotted at the first place named.
+- **Output.**
+  - `location_precision` is "place in description".
+  - `location_basis` reads, for example, "Place named in the description (GeoNames): Hammarsdale", "Places named in the description (GeoNames): Edenburg, Reddersburg; plotted between them" or "…; plotted at the first".
+  - `place` holds the places' names joined by ", ". It is null for records placed another way.
+  - `municipality_code` and `municipality` follow the point. `town` stays as published.
+  - `client_municipality_code` and the municipal totals do not change.
+- **11 Dec 2026.**
+  - 443 of 4 279 placed award lines (427 tenders) were placed this way. 26 of them were awards whose town could not be placed.
+  - 17 of 211 placed open tenders were placed this way. eTenders could not be reached from the build machine that day, so the published open tenders were re-placed from their published fields (see Open tenders, Placement).
+- **Review.**
+  - Every accepted name was checked against its point, and the relocated awards were read in full while the rules were set.
+  - A fresh random sample of 60 relocated award tenders had no wrong placement. All 17 open tenders were read too.
+  - Records with several sites, and roads between two places, sit at one of the places or between them.
+  - A few GeoNames postal points sit some kilometres from the centre of their place, for example Boitekong, Ndabakazi and Letaba.
+- Tenders whose province is "National" are never moved, because no municipality passes the province guard. On 11 Dec 2026, 41 of the 128 National award lines named a place.
+
 ## Scheduled refresh
 
 `.github/workflows/refresh-procurement.yml` runs `update.py`. Times are SAST; GitHub may start a scheduled run late when it is busy.
@@ -150,11 +190,15 @@ Every line left out is listed with its rule in `data/procurement/excluded_awards
 - The rules were written for award lines, and "panel of" counts as professional or other services. On 11 Dec 2026, 21 of the 44 open tenders left out were panels of contractors for building, civil, electrical or maintenance work. They are listed in `open_tenders_excluded.csv`.
 
 **Placement**
-- As for awards, with `build_layers.py`'s rules:
-  - The town is looked up in GeoNames (`ZA.txt`), then in `nom.json`.
-  - The first candidate inside a municipality of the tender's province wins. Otherwise the first candidate inside any municipality is used, marked `town (province differs from tender - check)`. Tenders whose province is "National" get this mark, as awards do.
-  - A client that is a municipality is placed at that municipality when the town falls elsewhere or cannot be placed.
-- A town that cannot be placed falls back to the suburb of the bid delivery address, but only inside the tender's province, because suburb names such as "CBD" recur across the country. These tenders have `location_precision` "suburb".
+- As for awards (see Placement above), with the same `places.py`:
+  - A place the description names comes first.
+  - Then a client that is a municipality is placed at that municipality, when the town falls elsewhere or cannot be placed.
+  - Then the town is looked up in GeoNames (`ZA.txt`), then in `nom.json`. The first candidate inside a municipality of the tender's province wins. Otherwise the first candidate inside any municipality is used, marked `town (province differs from tender - check)`. Tenders whose province is "National" get this mark, as awards do.
+- A town that cannot be placed falls back to the suburb of the bid delivery address, but only inside the tender's province, because suburb names such as "CBD" recur across the country. These tenders have `location_precision` "suburb". A place in the description beats the suburb too.
+- **11 Dec 2026.** eTenders reset every connection from the build machine, so the feed could not be fetched again. The published tenders were placed again from their published town, province, client and description.
+  - Without the description, the rule gave back every published point.
+  - A tender placed at its delivery suburb keeps that point unless its description names a place, because the suburb is not published.
+  - The 23 unplaced tenders could not be rebuilt as features from the CSV. On the next fetch, 2 of them will be placed by their description: Engcobo and Mthatha.
 - The boundaries are the published `municipalities.json`. Points are tested with `shapely`, as in the award build.
 - **Nominatim.** In the daily job, towns that neither GeoNames nor `nom.json` knows go to Nominatim through `update.py`'s geocoder, which caches them in `nom.json`. Towns without three letters in a row, such as "N/A", are not sent. `--no-nominatim` places from the caches only.
 - Tenders that cannot be placed go to `open_tenders_unplaced.csv`, not to the GeoJSON.
@@ -163,7 +207,7 @@ Every line left out is listed with its rule in `data/procurement/excluded_awards
 - Feature properties:
   - `tender_id`, `tender_no`, `description`, `category`, `method`, `client`, `province`, `town`;
   - `published`, `closing`, `briefing`, `cidb_grade`, `etenders_url`, `documents`;
-  - `municipality_code`, `municipality`, `location_basis` and `location_precision`, as for awards.
+  - `municipality_code`, `municipality`, `location_basis`, `location_precision` and `place`, as for awards.
 - `meta` members:
   - `built`: the time of the run that last changed the files, ISO 8601 SAST;
   - `source`;
@@ -322,5 +366,9 @@ python3 muni_finance.py
 
 ## Not done yet
 
-- **Geocoding.** Placing awards at the tender town is the weakest part of the data. Geocoding the place names in tender descriptions would improve it.
+- **Geocoding.** Most records still sit at the tender town, which is the weakest part of the data. The description rule (see Placement) does not reach:
+  - "National" tenders;
+  - large places whose GeoNames points are far apart, such as Cape Town, Durban and Pretoria;
+  - sites named only by a street, school or farm.
+  The town lookup itself still uses every GeoNames point, including the stray ones. For example, a tender town "Durban" with province Gauteng is placed at GeoNames' Johannesburg point for a Durban postcode.
 - **Boundaries and GeoNames** are refreshed by hand.

@@ -20,6 +20,7 @@ Exit codes when run on its own: 0 done, 2 the source failed or returned nothing,
 """
 import collections, csv, datetime as dt, json, os, re, shutil, sys, tempfile, time, urllib.parse
 
+import places as described
 import rules
 import update
 
@@ -133,9 +134,10 @@ def parse(x):
 # ------------------------------------------------------------------ placing
 
 class Places:
-    """Towns to points the way build_layers.py places awards: GeoNames postal places, then the Nominatim cache,
-    keeping the first candidate inside a municipality of the tender's province; a client that is a municipality
-    and is not where the town fell is placed at that municipality instead."""
+    """Tenders to points the way build_layers.py places awards: at a place the description names, if places.py
+    finds one; else at the town, from GeoNames postal places, then the Nominatim cache, keeping the first candidate
+    inside a municipality of the tender's province; a client that is a municipality and is not where the town fell
+    is placed at that municipality instead."""
 
     def __init__(self, munis, mm_names, gazetteer, nom):
         from shapely.geometry import shape, Point
@@ -153,6 +155,8 @@ class Places:
                 names[c].add(n.split(' (')[0])
         self.mnames = sorted(((n, c) for c in names for n in names[c]), key=lambda x: -len(x[0]))
         self.gn, self.nom = gazetteer, nom
+        self.described = described.Places(gazetteer, nom, list(self.name.items()) + list(mm_names.items()),
+                                          self.muni_of, self.prov.get)
 
     @classmethod
     def from_files(cls, nom):
@@ -192,22 +196,27 @@ class Places:
             best = best or (la, lo, c, src, 'town (province differs from tender - check)')
         return best
 
-    def place(self, town, prov, client, suburb=None):
-        """(lat, lon, municipality code, location_basis, location_precision), or None. A town that cannot be
-        placed falls back to the suburb of the bid delivery address, but only inside the tender's province:
-        suburb names such as "CBD" recur across the country."""
+    def place(self, town, prov, client, suburb=None, desc=None):
+        """(lat, lon, municipality code, location_basis, location_precision, place), or None; place is the names
+        of the places in the description the point is at, else None. A town that cannot be placed falls back to the
+        suburb of the bid delivery address, but only inside the tender's province: suburb names such as "CBD"
+        recur across the country."""
         cm = self.client_muni(client)
         gc, basis = self.geocode(town, prov), 'Tender town on eTenders ({}); often the client office, not the site'
         if not gc and suburb:
             g = self.geocode(suburb, prov)
             if g and g[4] == 'town':
                 gc, basis = g[:4] + ('suburb',), 'Suburb of the bid delivery address on eTenders ({}); often the client office, not the site'
+        # A place the description names comes first: it is inside the client municipality, if there is one.
+        dp = self.described.locate(desc, prov, cm, town, gc[:2] if gc else None)
+        if dp:
+            return dp
         if cm and (not gc or gc[2] != cm):
-            return self.rep[cm].y, self.rep[cm].x, cm, 'Client municipality', 'municipality (approximate point)'
+            return self.rep[cm].y, self.rep[cm].x, cm, 'Client municipality', 'municipality (approximate point)', None
         if not gc:
             return None
         la, lo, code, src, prec = gc
-        return la, lo, code, basis.format(src), prec
+        return la, lo, code, basis.format(src), prec, None
 
 
 # ------------------------------------------------------------------ build
@@ -242,13 +251,13 @@ def build(listed, now, places):
     for r, x in keep:
         props = {k: r[k] for k in FEATURE_KEYS}
         props['closing'] = iso(r['closing'])
-        pl = places.place(x.get('town'), x.get('province'), r['client'], x.get('surburb'))   # sic
+        pl = places.place(x.get('town'), x.get('province'), r['client'], x.get('surburb'), r['description'])   # sic
         if not pl:
             unplaced.append({c: props[c] for c in UNPLACED_COLS})
             continue
-        la, lo, code, basis, prec = pl
+        la, lo, code, basis, prec, place = pl
         props.update({'municipality_code': code, 'municipality': places.name[code],
-                      'location_basis': basis, 'location_precision': prec})
+                      'location_basis': basis, 'location_precision': prec, 'place': place})
         feats.append({'type': 'Feature', 'geometry': {'type': 'Point', 'coordinates': [round(lo, 5), round(la, 5)]},
                       'properties': props})
     rows = [{**{c: r[c] for c in EXCLUDED_COLS}, 'closing': iso(r['closing'])} for r in excluded]

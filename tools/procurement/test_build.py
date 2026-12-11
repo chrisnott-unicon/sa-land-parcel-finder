@@ -127,5 +127,93 @@ class SupplierName(unittest.TestCase):
             self.assertEqual(rules.supplier_name(raw), want, repr(raw))
 
 
+class DescriptionPlace(unittest.TestCase):
+    """places.py, which both build_layers.py and open_tenders.py use, on made-up square municipalities."""
+    SQUARES = [('ETH', 'eThekwini', 'KwaZulu-Natal', 30, -30), ('KZN225', 'Msunduzi', 'KwaZulu-Natal', 29, -30),
+               ('KZN252', 'Newcastle', 'KwaZulu-Natal', 29, -28), ('KZN254', 'Dannhauser', 'KwaZulu-Natal', 30, -28),
+               ('JHB', 'City of Johannesburg', 'Gauteng', 27, -27)]
+    GN = {'HAMMARSDALE': [(-29.8, 30.65)], 'CATO RIDGE': [(-29.73, 30.58)], 'PIETERMARITZBURG': [(-29.6, 29.4)],
+          'SCOTTSVILLE': [(-29.62, 29.42)], 'NEWCASTLE': [(-27.75, 29.93)], 'UTRECHT': [(-27.65, 30.33)],
+          'NATAL': [(-29.5, 30.5)], 'HANOVER': [(-29.4, 30.5)], 'DUBE': [(-29.6, 30.9)],
+          'TWINVILLE': [(-29.2, 30.2), (-29.9, 29.9)], 'DURBAN': [(-29.86, 30.98), (-29.88, 30.95), (-26.12, 27.05)],
+          'ROODEPOORT': [(-26.15, 27.87)], 'UMGUNGUNDLOVU': [(-29.6, 29.9)], 'AMERSFOORT': [(-26.9833, 28.85)]}
+    NOM = {'NOMVILLE': [-29.3, 30.3, 'Nomville, eThekwini', 'suburb'], 'CAPE': [-33.9, 18.4, 'Cape Town, City of Cape Town', 'city'],
+           'MKHUZE': [-29.8, 30.9, 'Mkhuze Road, eThekwini', 'road'], 'GONE': None}
+    HAMMARSDALE = ('SANRAL N.003-020-2023/1 - FOR THE UPGRADE OF NATIONAL ROUTE 3, SECTION 2, FROM HAMMARSDALE INTERCHANGE '
+                   '(KM 8.825) to UITKOMST (KM 15.500)')
+    KZN = 'KwaZulu-Natal'
+
+    def setUp(self):
+        import places
+        self.places = places
+        prov = {c: p for c, _, p, _, _ in self.SQUARES}
+        muni_of = lambda la, lo: next((c for c, _, _, x, y in self.SQUARES if x <= lo < x + 1 and y <= la < y + 1), None)
+        munis = [(c, n) for c, n, _, _, _ in self.SQUARES] + [('DC22', 'Umgungundlovu'), ('KZN253', 'Emadlangeni')]
+        self.p = places.Places(self.GN, self.NOM, munis, muni_of, prov.get)
+
+    def test_hammarsdale(self):
+        # SANRAL's N3 upgrade was plotted at its Pietermaritzburg office
+        self.assertEqual(self.p.locate(self.HAMMARSDALE, self.KZN, None, 'Pietermaritzburg', (-29.6, 29.4)),
+                         (-29.8, 30.65, 'ETH', 'Place named in the description (GeoNames): Hammarsdale', 'place in description',
+                          'Hammarsdale'))
+
+    def test_word_rules(self):
+        names = self.p.names
+        self.assertEqual(names('REPAIRS IN KWAZULU-NATAL AND AT THE NATAL MUSEUM'), [])          # province names
+        self.assertEqual(names('IN UMGUNGUNDLOVU'), [])                                           # district names
+        self.assertEqual(names('NEW HANOVER SCHOOL'), [])
+        self.assertEqual(names('HANOVER SCHOOL'), ['HANOVER'])
+        self.assertEqual(names('Block A cold room located at Dube TradePort Corporation'), [])
+        self.assertEqual(names('JOHN DUBE SECONDARY SCHOOL'), [])                                  # STOP
+        self.assertEqual(names('HAMMARSDALE ROAD, PIETERMARITZBURG REGIONAL OFFICE'), [])
+        self.assertEqual(names('Centre, Hammarsdale'), ['HAMMARSDALE'])                            # a comma parts the words
+        self.assertEqual(names('ROAD L1429 WITHIN UTRECHT AREA OFFICE UNDER COST CENTRE NEWCASTLE'), ['UTRECHT'])
+        self.assertEqual(names('Newcastle Cost Centre'), [])
+        self.assertEqual(names('CORRIDOR 10 ROODEPOORT TO INDUSTRIA: NEW STATION'), [])           # the line's ends
+        self.assertEqual(names('ROODEPOORT STATION'), ['ROODEPOORT'])
+        self.assertEqual(names('NEWCASTLE, DANNHAUSER & EMADLANGENI MUNICIPALITIES - CLUSTER 3'), [])
+        self.assertEqual(names('NEWCASTLE HOSPITAL, NEWCASTLE'), ['NEWCASTLE'])
+
+    def test_gazetteers(self):
+        self.assertEqual(self.p.at['NOMVILLE'], [(-29.3, 30.3, 'OpenStreetMap')])
+        for k in ('CAPE', 'MKHUZE', 'GONE', 'AMERSFOORT'):      # not the settlement of that name, or a GeoNames point found wrong
+            self.assertNotIn(k, self.p.at)
+        self.assertEqual(self.p.label['CATO RIDGE'], 'Cato Ridge')
+
+    def test_ambiguous_names_are_skipped(self):
+        self.assertIsNone(self.p.locate('TWINVILLE CLINIC', self.KZN))                     # two points 110 km apart
+        self.assertEqual(self.p.locate('TWINVILLE CLINIC', self.KZN, 'ETH')[:3], (-29.2, 30.2, 'ETH'))
+        # more of the name's points in another province than in the tender's
+        self.assertIsNone(self.p.locate('DURBAN TO JOHANNESBURG PIPELINE', 'Gauteng'))
+        self.assertEqual(self.p.locate('DURBAN HARBOUR', self.KZN)[:3], (-29.86, 30.98, 'ETH'))
+
+    def test_several_places(self):
+        la, lo, code, basis, prec, place = self.p.locate('FROM CATO RIDGE TO HAMMARSDALE', self.KZN)
+        self.assertEqual((round(la, 3), round(lo, 3), code), (-29.765, 30.615, 'ETH'))
+        self.assertEqual(basis, 'Places named in the description (GeoNames): Cato Ridge, Hammarsdale; plotted between them')
+        self.assertEqual(place, 'Cato Ridge, Hammarsdale')
+        self.assertEqual(self.p.locate('NEWCASTLE AND HAMMARSDALE CLINICS', self.KZN),
+                         (-27.75, 29.93, 'KZN252', 'Places named in the description (GeoNames): Newcastle, Hammarsdale; plotted '
+                          'at the first', 'place in description', 'Newcastle, Hammarsdale'))
+        self.assertEqual(self.p.locate('NOMVILLE AND HAMMARSDALE HALLS', self.KZN)[3][:62],
+                         'Places named in the description (OpenStreetMap, GeoNames): Nom')
+
+    def test_the_town_alone_changes_nothing(self):
+        pmb = ('Pietermaritzburg', (-29.6, 29.4))
+        self.assertIsNone(self.p.locate('PIETERMARITZBURG CITY HALL', self.KZN, None, *pmb))
+        self.assertIsNone(self.p.locate('SCOTTSVILLE POOL', self.KZN, None, *pmb))         # 3 km from where the town is plotted
+        self.assertIsNone(self.p.locate('CONSTRUCTION OF A COMMUNITY HALL', self.KZN, None, *pmb))
+
+    def test_guards(self):
+        self.assertIsNone(self.p.locate(self.HAMMARSDALE, 'Gauteng'))                        # another province
+        self.assertIsNone(self.p.locate(self.HAMMARSDALE, self.KZN, 'KZN225'))               # the client is Msunduzi
+        self.assertEqual(self.p.locate(self.HAMMARSDALE, self.KZN, 'ETH')[2], 'ETH')
+        # a municipality the description names
+        self.assertIsNone(self.p.locate('HAMMARSDALE HALL, MSUNDUZI LOCAL MUNICIPALITY', self.KZN))
+        self.assertEqual(self.p.locate('HAMMARSDALE HALL, ETHEKWINI MUNICIPALITY', self.KZN)[2], 'ETH')
+        self.assertEqual(self.p.scan('ROODEPOORT DEPOT, CITY OF JOHANNESBURG'), (['ROODEPOORT'], {'JHB'}))
+        self.assertEqual(self.p.scan('NEWCASTLE, DANNHAUSER & EMADLANGENI MUNICIPALITIES')[1], {'KZN252', 'KZN254', 'KZN253'})
+
+
 if __name__ == '__main__':
     unittest.main()

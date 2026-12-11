@@ -60,7 +60,7 @@ It is a static site with no server, no database, no sign-in and no tracking. It 
 - Share link, print/PDF report, directions, and save to the device. The link is rebuilt from the view and the selected parcel, so nothing else in the address bar is copied. The printed report has the map above the card. A link pasted into an open tab opens its parcel, and Back and Forward step through the parcels opened.
 
 **Public procurement (Tenders tab)**
-- **Construction awards:** awards published on eTenders since 1 Dec 2023. On 11 Dec 2026 the map placed 4 253 awards worth R 231 074 482 313,24. 8 of those values, worth R 27 409 820 281,64, are flagged as probable capture errors and left out of the totals, shading and largest awards, which leaves R 203 664 662 031,60.
+- **Construction awards:** awards published on eTenders since 1 Dec 2023. On 11 Dec 2026 the map placed 4 279 awards worth R 231 660 454 854,76. 8 of those values, worth R 27 409 820 281,64, are flagged as probable capture errors and left out of the totals, shading and largest awards, which leaves R 204 250 634 573,12.
   - Shown as clustered points. Each cluster label gives the count and total value.
   - Point colour shows the enterprise type: EME, QSE, generic or not stated.
   - A red ring marks a supplier now on the restricted list. A dashed outline at the smallest size marks a value that is probably a capture error.
@@ -228,7 +228,7 @@ The browser calls the CSG ArcGIS REST service directly. The service allows cross
 6. **Procurement data.**
    - It is published government data shown as received.
    - **Matching:** awards are matched to the restricted list by company name only, not registration number.
-   - **Location:** award points sit at the tender's town, which is often the client's office.
+   - **Location:** a record sits at a place its description names when one can be found reliably: 443 of the 4 279 placed award lines and 17 of the 211 placed open tenders on 11 Dec 2026 (rules in `tools/procurement/README.md`, Placement). The others sit at the tender's town, which is often the client's office.
    - **Capture errors:** some values and dates are capture errors. On 11 Dec 2026:
      - 8 placed awards worth R 27 409 820 281,64 are flagged as probable value errors (far above the CIDB grade the tender asks for, or R 1 bn or more for repairs or a small asset such as a school). The site leaves them out of every total;
      - 5 placed awards carry a doubtful date.
