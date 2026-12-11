@@ -4,8 +4,6 @@
 
 const en = {
   appName: 'Bheka',
-  appTagline: 'Free property boundary search using Chief Surveyor-General data',
-  unofficial: 'Unofficial',
   skipToSearch: 'Skip to search',
   skipToMap: 'Skip to map',
   searchLabel: 'Search for a property',
@@ -496,8 +494,6 @@ const en = {
 
 const af = {
   appName: 'Bheka',
-  appTagline: 'Gratis soektog na eiendomsgrense met data van die Landmeter-generaal',
-  unofficial: 'Nie-amptelik',
   skipToSearch: 'Gaan na soek',
   skipToMap: 'Gaan na kaart',
   searchLabel: 'Soek ’n eiendom',
@@ -932,8 +928,6 @@ const af = {
 
 const zu = {
   appName: 'Bheka',
-  appTagline: 'Usesho lwamahhala lwemingcele yempahla lusebenzisa imininingwane kaSurveyor-General',
-  unofficial: 'Akusikho okusemthethweni',
   skipToSearch: 'Yiya ekuseshweni',
   skipToMap: 'Yiya emephini',
   searchLabel: 'Sesha impahla',
