@@ -1,6 +1,6 @@
 """Refresh the procurement layers in data/procurement.
 
-    python3 update.py daily       awarded construction tenders on eTenders, recent ones
+    python3 update.py daily       awarded construction tenders on eTenders, recent ones, and the open tenders (open_tenders.py)
     python3 update.py weekly      Restricted Suppliers report, plus a full eTenders sweep
     python3 update.py quarterly   Municipal Money cubes (municipalities, uifwexp, audit_opinions)
     python3 update.py backfill    full eTenders sweep; use it to create or rebuild src/st2.json
@@ -505,7 +505,21 @@ def refresh(mode, work):
             if new_log:
                 w.writeheader()
             w.writerow(row)
+    if mode == 'daily':
+        open_changed, open_written = refresh_open_tenders(work)
+        changed, written = changed + open_changed, written + [f for f in open_written if f not in written]
     summary(mode, row, changed, written)
+
+
+def refresh_open_tenders(work):
+    """The open construction tenders (open_tenders.py). Any failure is noted and their published files stay
+    as they were, so it never stops the award refresh."""
+    try:
+        import open_tenders
+        return open_tenders.refresh(work)
+    except Exception as e:
+        note(f'open tenders not refreshed, their published files stay as they were: {e}')
+        return [], []
 
 
 def main():
@@ -533,4 +547,5 @@ def main():
 
 
 if __name__ == '__main__':
+    sys.modules['update'] = sys.modules[__name__]      # open_tenders.py imports update: share this run's connection and notes
     sys.exit(main())

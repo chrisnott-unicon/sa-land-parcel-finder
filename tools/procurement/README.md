@@ -101,6 +101,112 @@ Every line left out is listed with its rule in `data/procurement/excluded_awards
     - 4 of 12 awarded tenders tested failed on the single-release endpoint.
 - The eTenders site feed is the source `st2.json` was built from. It has all of these fields and filters by category on the server.
 
+## Open tenders
+
+`open_tenders.py` publishes the construction tenders that are open for bids. The daily job runs it after the award refresh.
+
+| File in `data/procurement/` | Content |
+|---|---|
+| `open_tenders.json` | GeoJSON points, one per open tender that could be placed. Its `meta` member holds the counts. |
+| `open_tenders_unplaced.csv` | Open tenders that could not be placed: `tender_no, client, province, town, category, closing, description`. |
+| `open_tenders_excluded.csv` | Open tenders in the construction categories left out by the scope rules: the same columns plus `rule`. |
+
+**Source**
+- The award refresh's feed, with status 1 instead of 2: `https://www.etenders.gov.za/Home/TenderFilter/?status=1&category=…`. Status 1 is the list of tenders eTenders shows as advertised (`status` "Published"). The client, retries, User-Agent and construction categories are `update.py`'s.
+- The list is short, so every run reads it whole: 299 tenders in 3 pages of 100 on 11 Dec 2026, in about 10 s. No date window is needed.
+- A tender is open when its `closing_Date` is after the time of the run, in SAST. eTenders gives local times with no offset, and the build reads them as SAST (UTC+2). A tender closing at 23:30 on 11 Dec has therefore closed for a run at 00:30 SAST on 12 Dec, although that is still 11 Dec in UTC.
+- The run at 02:00 SAST keeps a tender that closes at 11:00 that day. The map should hide a tender once its `closing` has passed.
+- Every run builds the files afresh, so tenders that have closed drop out.
+
+**Fields** (eTenders feed, status 1, 11 Dec 2026)
+
+| eTenders field | Published as |
+|---|---|
+| `id` | `tender_id`. The OCDS ocid is `ocds-9t57fa-` followed by this number. |
+| `tender_No` | `tender_no` |
+| `description` | `description`, with e-mail addresses and phone numbers removed |
+| `category` | `category` |
+| `type` | `method`: Request for Bid(Open-Tender), Request for Quotation, Request for Proposal, … |
+| `organ_of_State` | `client` |
+| `province`, `town` | `province`, `town` (`town` with e-mail addresses and phone numbers removed) |
+| `date_Published` | `published` (date) |
+| `closing_Date` | `closing`, ISO 8601 with `+02:00` |
+| `briefingSession`, `briefingCompulsory`, `compulsory_briefing_session`, `briefingVenue` | `briefing`: `{date, compulsory, venue}`, or `null` when there is no briefing session. Despite its name, `compulsory_briefing_session` holds the date of any briefing. |
+| `description`, else `conditions` | `cidb_grade`, by `rules.cidb_grade`. On 11 Dec 2026, 34 of 299 notices gave the grade in the description and 39 more only in their special conditions. `conditions` itself is not published. |
+| `supportDocument[]` | `etenders_url`: the eTenders download link of the first active document, in the form the OCDS API uses (`https://www.etenders.gov.za/home/Download?blobName=…`). eTenders has no page per tender, so a tender with no documents links to the list of open tenders. `documents`: the number of active documents. |
+| `surburb` (sic), the suburb of the bid delivery address | Not published. Used only to place a tender whose town cannot be placed. |
+
+- **Not given by eTenders:**
+  - **Value.** The feed has no amount for advertised tenders, and the OCDS API gives `tender.value.amount` 0 in all 1 040 releases read. The layer has no value field.
+  - **Title.** There is only the description; OCDS `tender.title` is the tender number.
+- **Never read:**
+  - `contactPerson`, `email`, `telephone`, `fax` and `username`;
+  - the uploader of each document, `supportDocument[].updatedBy`;
+  - the street address and postal code of the bid delivery address.
+
+**Construction only**
+- The feed is filtered on the server by the same construction categories as the awards. The build checks each record against `CAT` again; `meta.listed_other_category` counts any that fail.
+- `rules.out_of_scope` is applied to the description. There is no supplier yet, so the consulting-firm rule never applies.
+- The rules were written for award lines, and "panel of" counts as professional or other services. On 11 Dec 2026, 21 of the 44 open tenders left out were panels of contractors for building, civil, electrical or maintenance work. They are listed in `open_tenders_excluded.csv`.
+
+**Placement**
+- As for awards, with `build_layers.py`'s rules:
+  - The town is looked up in GeoNames (`ZA.txt`), then in `nom.json`.
+  - The first candidate inside a municipality of the tender's province wins. Otherwise the first candidate inside any municipality is used, marked `town (province differs from tender - check)`. Tenders whose province is "National" get this mark, as awards do.
+  - A client that is a municipality is placed at that municipality when the town falls elsewhere or cannot be placed.
+- A town that cannot be placed falls back to the suburb of the bid delivery address, but only inside the tender's province, because suburb names such as "CBD" recur across the country. These tenders have `location_precision` "suburb".
+- The boundaries are the published `municipalities.json`. Points are tested with `shapely`, as in the award build.
+- **Nominatim.** In the daily job, towns that neither GeoNames nor `nom.json` knows go to Nominatim through `update.py`'s geocoder, which caches them in `nom.json`. Towns without three letters in a row, such as "N/A", are not sent. `--no-nominatim` places from the caches only.
+- Tenders that cannot be placed go to `open_tenders_unplaced.csv`, not to the GeoJSON.
+
+**`open_tenders.json`**
+- Feature properties:
+  - `tender_id`, `tender_no`, `description`, `category`, `method`, `client`, `province`, `town`;
+  - `published`, `closing`, `briefing`, `cidb_grade`, `etenders_url`, `documents`;
+  - `municipality_code`, `municipality`, `location_basis` and `location_precision`, as for awards.
+- `meta` members:
+  - `built`: the time of the run that last changed the files, ISO 8601 SAST;
+  - `source`;
+  - `listed`, `listed_other_category` and `listed_not_open` (past closing or undated);
+  - `open` (= `placed` + `unplaced`), `placed`, `unplaced`;
+  - `excluded`, and `excluded_by_rule` with a count for each rule;
+  - `closing_earliest`, `closing_latest`;
+  - `briefing_venues_withheld`.
+- Features are sorted by closing time. The file is compact JSON, like the other layers.
+
+**Privacy**
+- Descriptions, towns and briefing venues lose e-mail addresses and phone numbers. A briefing venue that names a person, such as "Ms …" or "MR …", is dropped and counted in `briefing_venues_withheld`. A place named after a person ("1 Dr Lategan Road") or "MS Teams" is kept.
+- The build stops and writes nothing if any field of the three files still holds an e-mail address or a phone number, if a contact field appears, if a briefing venue names a person, or if `etenders_url` is not on `www.etenders.gov.za`. The error names the file and the feature or row, not the value.
+- The phone pattern skips numbers joined to a word, "/" or "-". SANRAL contract numbers such as N.012-016-2026/1 therefore pass, while "082 123 4567", "+27 82 123 4567" and "(031) 266 8382" are caught.
+- `test_open_tenders.py` checks the parser against a saved record whose contact fields were replaced by made-up values, and checks that none of them comes through.
+
+**Daily refresh and failures**
+- `update.py daily` calls `refresh_open_tenders` after the award layers have been compared and copied.
+- The files are replaced only when the tenders differ from the published ones. A run that finds the same tenders leaves the files and their `built` time alone.
+- The files it changes join the run's list of changed layers. The workflow therefore tests, commits and redeploys even when no award layer changed; its `git add data/procurement …` includes the new files. A town that Nominatim geocoded is written to `src/nom.json` and committed with them.
+- `meta.json` `updated` and `data/update_log.csv` describe the awards, and the open tenders leave them alone.
+- **Failures.** If the open-tender step fails (fetch, build or privacy check), the run summary notes it, its published files stay as they were and the award refresh carries on. If eTenders is down, the award fetch fails first and the run commits nothing.
+- Run on its own, `python3 open_tenders.py [--no-nominatim]` exits 2 if the source fails and 4 if the build or the privacy check fails.
+
+**Why not the OCDS API for open tenders?** It was tested again on 11 Dec 2026.
+- **Endpoints:** `GET https://ocds-api.etenders.gov.za/api/OCDSReleases?PageNumber=&PageSize=&dateFrom=&dateTo=`, filtered by publication date, and `/api/OCDSReleases/release/{ocid}`.
+- **Fields in every release:**
+  - top level: `ocid` (`ocds-9t57fa-<eTenders id>`), `id`, `date` (publication), `tag` (`["compiled"]`), `initiationType`, `language`, `buyer {id, name}`, and `parties`, `awards` and `contracts`, which are empty for advertised tenders;
+  - `planning {rationale, budget.description, documents}`;
+  - `tender`: `id`, `title` (the tender number), `description`, `status`, `mainProcurementCategory`, `additionalProcurementCategories`, `value {amount, currency}`, `tenderPeriod {startDate, endDate}`, `tenderers` (empty), `procuringEntity {id, name}`, `procurementMethod`, `procurementMethodDetails`;
+  - `tender.documents[]`: `id`, `documentType`, `title`, `description`, `url`, `datePublished`, `dateModified`, `format`, `language`.
+- **Missing for this layer:**
+  - `tender.status` is "" in all 1 040 releases read (940 published 1–11 Dec and 100 published Oct–Nov 2026), so "active" cannot be read.
+  - There is no eTenders category. `mainProcurementCategory` is works, services, goods or "", and does not match: 44 of the 107 open construction tenders found were "services".
+  - There is no province, town, delivery address or briefing. `parties` is empty, so the releases carry no contact points either.
+  - `tender.value.amount` is 0.
+- **Times:** `tenderPeriod.endDate` equals the feed's `closing_Date` for all 107 tenders compared, but ends in "Z". The times are SAST, not UTC.
+- **Window:** the oldest open construction tender on 11 Dec 2026 was published on 3 Aug 2026, with a one-year bid period. A window would need at least 130 days, about 13 000 releases at about 100 a day.
+- **Errors:**
+  - Reading 1–11 Dec 2026 in pages of 100 took 41 requests. 7 of 12 pages failed with HTTP 500, and 8 of their 28 quarter-pages of 25 failed again.
+  - Up to 200 of about 1 140 releases were lost. 8 of the 115 open construction tenders published in that window were among them.
+  - 2 of 4 open tenders failed on the single-release endpoint.
+
 ## Rebuild by hand
 
 Needs Python 3 with `shapely`, and `pdftotext` from poppler.
