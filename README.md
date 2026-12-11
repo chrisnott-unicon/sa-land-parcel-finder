@@ -70,6 +70,7 @@ It is a static site with no server, no database, no sign-in and no tracking. It 
   - audit outcome
 - **Municipality panel:** click a municipality to see its audit outcome, its own awards, a three-year irregular expenditure chart, the suppliers it has restricted and a link to Municipal Money.
   - **Infrastructure finance:** capital budget against spending by year, capital spending by function, conditional infrastructure grants (allocation, spent, unspent), repairs and maintenance against the 8 % of PPE norm (MFMA Circular 71), and the municipal switchboard and website, with a copy button.
+- **Shared town points:** where awards, open tenders and project sites sit on the same town point, their symbols line up side by side, with the award on the point. When a cluster fans out, the other layers' symbols on that point fade until it closes.
 - **Open tenders:** construction tenders open for bids on eTenders, refreshed daily. Pins are coloured by days to closing; the list filters by text, province, closing window and CIDB grade, and the shown tenders download as CSV. Each popup copies the details, tender number or closing date. Contact names, e-mail addresses and phone numbers are never read or published.
 - **Filters:** province, municipality, client, supplier, value range, date range, enterprise type and restricted suppliers only.
   - The summary gives totals, the EME share and the largest supplier.

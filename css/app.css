@@ -427,6 +427,8 @@ table.data.fin .sub { display: block; color: var(--muted); font-size: .78rem; wh
 .leaflet-tooltip.proc-tip { font-size: 12px; }
 /* Zoomed in to parcels, a click identifies the parcel, so the municipality's figures stay out of the way. */
 .parcel-zoom .leaflet-tooltip.proc-tip { display: none; }
+/* Symbols of other layers under a fanned-out cluster (see declutter.js). */
+.dc-dim { opacity: .2 !important; pointer-events: none; }
 
 /* ---------- KwaZulu-Natal reference layers */
 .kzn-theme > summary .kzn-on { font-weight: 400; color: var(--muted); }

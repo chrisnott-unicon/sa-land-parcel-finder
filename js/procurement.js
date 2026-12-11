@@ -9,6 +9,7 @@ import { fmtNum } from './geo.js';
 import { PROVINCES } from './parcel.js';
 import { createTenderSites } from './tender-sites.js';
 import { createOpenTenders } from './open-tenders.js';
+import { createDeclutter } from './declutter.js';
 import { FIN_DATA, REPAIRS_NORM_PCT, capitalRows, functionRows, grantRows, grantTotals, telHref } from './muni-finance-data.js';
 import {
   PROC_DATA, ETYPES, RESTRICTED_COLOR, METRICS, fmtRand, fmtRandShort, fmtIsoDate, fmtPct,
@@ -106,6 +107,14 @@ export function createProcurement({ map, pane, showTab, focusMap, isMobile }) {
       if (host) fill(host, ot.section());
     },
   });
+
+  // Awards keep their point; restricted-supplier badges, open tenders and project sites step aside.
+  createDeclutter(map, [
+    { layer: cluster, rank: 0 },
+    { layer: rsLayer, rank: 1 },
+    { layer: ot.layer, rank: 2 },
+    ...ts.layers.map((layer) => ({ layer, rank: 3 })),
+  ]);
 
   function awardMarker(r) {
     const m = LF.circleMarker([r.lat, r.lon], {

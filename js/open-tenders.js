@@ -212,5 +212,5 @@ export function createOpenTenders({ map, focusMap, isMobile, requestOn, onLoad }
       h('div', { class: 'inner', id: 'ot-inner' }, body()));
   }
 
-  return { ensureLoaded, setVisible, legendBlock, section, openTender, state: st };
+  return { ensureLoaded, setVisible, legendBlock, section, openTender, state: st, layer: cluster };
 }

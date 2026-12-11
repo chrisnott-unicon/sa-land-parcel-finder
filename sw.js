@@ -8,7 +8,7 @@ const SHELL = [
   'js/app.js', 'js/config.js', 'js/arcgis.js', 'js/search.js', 'js/parcel.js', 'js/geo.js', 'js/export.js',
   'js/csg-layer.js', 'js/measure.js', 'js/store.js', 'js/i18n.js', 'js/dom.js', 'js/procurement.js', 'js/procurement-data.js',
   'js/tender-sites.js', 'js/tender-sites-data.js', 'js/refs.js', 'js/refs-data.js', 'js/session.js', 'js/session-data.js',
-  'js/project.js', 'js/project-data.js', 'js/install.js', 'js/copy-text.js', 'js/water.js', 'js/open-tenders.js', 'js/open-tenders-data.js', 'js/muni-finance-data.js', 'icons/apple-touch-icon.png',
+  'js/project.js', 'js/project-data.js', 'js/install.js', 'js/copy-text.js', 'js/water.js', 'js/open-tenders.js', 'js/open-tenders-data.js', 'js/muni-finance-data.js', 'js/declutter.js', 'icons/apple-touch-icon.png',
 ];
 // Reference layer files carry their set's version (?v=), so a cached copy is right until
 // the version changes. They keep their own cache across releases, the oldest dropped

@@ -266,5 +266,5 @@ export function createTenderSites({ map, focusMap, isMobile, requestOn, onLoad }
       h('div', { class: 'inner', id: 'ts-inner' }, body()));
   }
 
-  return { ensureLoaded, setVisible, legendBlock, section, openSite, state: st };
+  return { ensureLoaded, setVisible, legendBlock, section, openSite, state: st, layers: [low, high] };
 }
