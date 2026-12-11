@@ -230,6 +230,8 @@ table.data th { color: var(--muted); font-weight: 600; }
 .swatch.hatch { background: repeating-linear-gradient(135deg, currentColor 0 2px, transparent 2px 5px); }
 .swatch.dash { border-style: dashed; height: 0; border-width: 2px 0 0; margin-top: 2px; }
 .swatch.point { width: 12px; height: 12px; border-radius: 50%; background: currentColor; margin: 0 5px; }
+.swatch.water { border: 0; background: linear-gradient(90deg, rgba(250, 5, 5, 0.3), rgba(5, 0, 250, 0.98)); }
+.facts .water-note { display: block; margin-top: 2px; font-size: 0.85em; }
 .layer-row .scale-note { margin-left: auto; font-size: .75rem; color: var(--muted); }
 .basemaps { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin: 8px 0 4px; }
 .basemaps label { display: flex; align-items: center; gap: 8px; padding: 10px; border: 1px solid var(--border); border-radius: 8px; cursor: pointer; }

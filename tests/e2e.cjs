@@ -39,10 +39,23 @@ function terrariumTile(z, x, y) {
       raw[o] = Math.floor(v / 256); raw[o + 1] = Math.floor(v) % 256; raw[o + 2] = Math.floor((v % 1) * 256); raw[o + 3] = 255;
     }
   }
+  return pngOf(W, raw, zlib);
+}
+
+// An RGBA PNG from filtered scanlines (a 0 filter byte, then the pixels, per row).
+function pngOf(W, raw, zlib) {
   const crc = (b) => { let c = ~0; for (const x of b) { c ^= x; for (let k = 0; k < 8; k++) c = (c >>> 1) ^ (0xedb88320 & -(c & 1)); } return ~c >>> 0; };
   const chunk = (type, data) => { const len = Buffer.alloc(4); len.writeUInt32BE(data.length); const td = Buffer.concat([Buffer.from(type), data]); const c = Buffer.alloc(4); c.writeUInt32BE(crc(td)); return Buffer.concat([len, td, c]); };
   const ihdr = Buffer.alloc(13); ihdr.writeUInt32BE(W, 0); ihdr.writeUInt32BE(W, 4); ihdr[8] = 8; ihdr[9] = 6;
   return Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), chunk('IHDR', ihdr), chunk('IDAT', zlib.deflateSync(raw)), chunk('IEND', Buffer.alloc(0))]);
+}
+
+// A surface water tile where every pixel saw water in 40 % of observations (alpha 102).
+function waterTile() {
+  const zlib = require('zlib');
+  const W = 256, row = 1 + W * 4, raw = Buffer.alloc(row * W);
+  for (let j = 0; j < W; j++) for (let i = 0; i < W; i++) raw.set([153, 0, 102, 102], j * row + 1 + i * 4);
+  return pngOf(W, raw, zlib);
 }
 
 async function newPage(browser, opts) {
@@ -56,6 +69,8 @@ async function newPage(browser, opts) {
     const n = new URL(route.request().url()).searchParams.get('latitude').split(',').length;
     return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ elevation: Array.from({ length: n }, (_, i) => 1000 + 40 * Math.sin(i / 10)) }) });
   });
+  const WATER_PNG = waterTile();
+  await ctx.route(/global-surface-water\/tiles2021\/occurrence/, (route) => route.fulfill({ status: 200, contentType: 'image/png', headers: { 'access-control-allow-origin': '*' }, body: WATER_PNG }));
   const tileRequests = [];
   await ctx.route(/elevation-tiles-prod\/terrarium/, (route) => {
     const [z, x, y] = route.request().url().match(/(\d+)\/(\d+)\/(\d+)\.png/).slice(1).map(Number);
@@ -132,6 +147,14 @@ async function waitCsgImage(page) {
     await shot(d.page, 'desktop-erf');
   });
 
+  await step('the property card reads the surface water on the parcel', async () => {
+    await d.page.waitForFunction(() => !document.querySelector('#f-water')?.classList.contains('skeleton'), null, { timeout: 30000 });
+    const w = (await d.page.textContent('#f-water')).replace(/\u00a0/g, ' ');
+    // Every stub pixel saw water 40 % of the time: all of the parcel, never half the time.
+    assert.match(w, /^[\d ]+ m², 100 % of the parcel, in up to about 40 % of observations Source: EC JRC\/Google/, w);
+    assert.doesNotMatch(w, /half the time/);
+  });
+
   await step('quick copy puts the property details on the clipboard', async () => {
     const copied = async (label) => {
       await d.page.locator('#pane-property .quick-copy .chip-btn', { hasText: label }).click();
@@ -143,6 +166,7 @@ async function waitCsgImage(page) {
     assert.ok(sum.startsWith('Remainder of Erf 648 Hilton\n'), sum.slice(0, 80));
     assert.match(sum, /SG code \(21-digit\): N0FT01400000064800000/);
     assert.match(sum, /Local municipality: uMngeni/);
+    assert.match(sum, /Surface water seen 1984–2021: [\d ]+ m², 100 % of the parcel/);
     assert.match(sum, /\nSource: Chief Surveyor-General.*Check against the SG diagram/);
     assert.doesNotMatch(sum, /[\u00a0\u202f]/); // plain spaces paste cleanly everywhere
     const row = (await copied('Spreadsheet row')).split('\n');
@@ -266,6 +290,14 @@ async function waitCsgImage(page) {
     await d.page.click('#tab-layers');
     await d.page.waitForTimeout(400);
     await shot(d.page, 'desktop-layers');
+  });
+
+  await step('surface water layer: tiles load, the footer credits EC JRC/Google', async () => {
+    await d.page.check('#water-layer');
+    await d.page.waitForSelector('.gsw-layer img.leaflet-tile-loaded', { timeout: 15000 });
+    assert.match(await d.page.textContent('footer .credits'), /EC JRC\/Google/);
+    await d.page.uncheck('#water-layer');
+    await d.page.waitForFunction(() => !document.querySelector('.gsw-layer') && !/JRC/.test(document.querySelector('footer .credits').textContent));
   });
 
   await step('tenders tab loads the procurement layers', async () => {

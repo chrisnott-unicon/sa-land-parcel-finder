@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://csggis.dlrrd.gov.za https://tile.openstreetmap.org https://server.arcgisonline.com https://a.tile.opentopomap.org https://b.tile.opentopomap.org https://c.tile.opentopomap.org; connect-src 'self' https://csggis.dlrrd.gov.za https://nominatim.openstreetmap.org https://api.open-meteo.com https://s3.amazonaws.com; manifest-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://csggis.dlrrd.gov.za https://tile.openstreetmap.org https://server.arcgisonline.com https://a.tile.opentopomap.org https://b.tile.opentopomap.org https://c.tile.opentopomap.org https://storage.googleapis.com; connect-src 'self' https://csggis.dlrrd.gov.za https://nominatim.openstreetmap.org https://api.open-meteo.com https://s3.amazonaws.com https://storage.googleapis.com; manifest-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
   <meta name="referrer" content="strict-origin-when-cross-origin">
   <title>Bheka – free SA property boundaries, erf and SG code search</title>
   <meta name="description" content="Look up any erf, farm or holding in South Africa: boundaries, SG codes, areas, servitudes and Lo coordinates from Chief Surveyor-General data. Free, no sign-in.">
@@ -196,6 +196,13 @@
       <li>Contours at 1 m and 2 m therefore show the shape of the ground, not its true levels. Use them for planning and early layouts only. Levels, drainage, earthworks quantities and anything on a building plan need a survey by a land surveyor.</li>
       <li>Heights are orthometric (EGM96 geoid), close to the SA Land Levelling Datum but not tied to it.</li>
       <li>A project area is limited to 0,1&nbsp;ha to 2&nbsp;500&nbsp;ha and 20&nbsp;km across, and to 40 terrain tiles, 300&nbsp;000 contour vertices and 2&nbsp;000 parcels, so that one project does not load the free services behind Bheka or your device.</li>
+    </ul>
+    <h3>Surface water (Layers tab and property card)</h3>
+    <p>The surface water layer and the property card's reading come from the <a href="https://global-surface-water.appspot.com/" rel="noopener">JRC Global Surface Water</a> occurrence map (Source: EC JRC/Google; Pekel et al. 2016, <em>Nature</em> 540: 418–422), produced under the Copernicus Programme and free to use without restriction. It shows how often open water was seen on 30&nbsp;m Landsat images from 1984 to 2021, from red (seldom) to blue (always). Bheka reads the map's own tiles in your browser, so the card's area is counted in cells of about 17&nbsp;m and rounded; a parcel smaller than a cell is read at its middle.</p>
+    <ul>
+      <li>It shows open water seen from space: dams, rivers, pans and flooded land. Water under trees or reeds, small streams and wetlands that are only wet ground are missed.</li>
+      <li>It is not a flood line. The 1:100 year flood line that section 144 of the National Water Act requires on township layouts, and the 1:50 year line many municipalities also ask for, need a hydrological study; a wetland boundary needs a delineation to the DWS field method.</li>
+      <li>Dams built or drained since 2021 are not shown as they are now.</li>
     </ul>
     <h3>Public procurement (Tenders tab)</h3>
     <p>Published government data shown as received. A restriction or a concentration of awards is not a finding of wrongdoing.</p>

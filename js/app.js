@@ -16,6 +16,7 @@ import { REF_SETS } from './refs-data.js';
 import { createSession } from './session.js';
 import { arcgisRing, MAX_PARCELS } from './project-data.js';
 import { detectPlatform, canInstall, isStandalone } from './install.js';
+import { GSW, GSW_CREDIT, parcelWater } from './water.js';
 
 const LF = window.L;
 const $ = (sel, root = document) => root.querySelector(sel);
@@ -80,6 +81,7 @@ const state = {
   layersOn: new Set(settings.get('layers', null) ?? LAYER_GROUPS.flatMap((g) => g.layers.filter((l) => l.on).map((l) => l.id))),
   basemap: settings.get('basemap', 'streets'),
   opacity: settings.get('opacity', 0.9),
+  water: settings.get('water', false),
   vertexLabels: false,
   lastResults: null,
 };
@@ -194,6 +196,22 @@ const csgLayer = createCsgLayer({
   onError: () => setServiceState(false),
 });
 csgLayer.addTo(map);
+
+// Above the basemap, under the cadastre.
+const waterLayer = LF.tileLayer(GSW.url, {
+  maxZoom: 21,
+  maxNativeZoom: GSW.maxZoom,
+  opacity: 0.85,
+  zIndex: 2,
+  className: 'gsw-layer',
+  credit: GSW_CREDIT,
+});
+function setWater(on) {
+  state.water = on;
+  settings.set('water', on);
+  if (on) waterLayer.addTo(map); else map.removeLayer(waterLayer);
+}
+if (state.water) waterLayer.addTo(map);
 
 const highlight = LF.featureGroup().addTo(map);
 const labels = LF.layerGroup().addTo(map);
@@ -531,6 +549,7 @@ function renderProperty(p) {
     recorded !== null ? factRow(t('areaRecorded'), fmtArea(recorded)) : null,
     gridArea ? factRow(t('areaComputed'), fmtArea(gridArea)) : null,
     perimeter ? factRow(t('perimeter'), fmtLength(perimeter)) : null,
+    p.rings.length ? factRow(t('waterSeen'), h('span', { class: 'skeleton', id: 'f-water' }, t('loading'))) : null,
     d.place && (p.layer === LYR.FARM_PORTION) ? factRow(t('farm'), d.place) : null,
     d.place && [LYR.ERVEN, LYR.HOLDING, LYR.PUBLIC_PLACE, LYR.STREET].includes(p.layer) ? factRow(t('township'), d.place) : null,
     d.division ? factRow(d.divisionIsCode ? t('division') : t('adminDistrict'), d.divisionIsCode ? d.division : titleCase(d.division)) : null,
@@ -610,6 +629,30 @@ function renderProperty(p) {
   );
   if (p.context) fillContext(p);
   fillRefCards(p.lat, p.lon);
+  if (p.rings.length) fillWater(p);
+}
+
+// Surface water seen on the parcel; the newest selection wins if the user moves on.
+let waterJob = null;
+function fillWater(p) {
+  waterJob?.abort();
+  const job = (waterJob = new AbortController());
+  const done = (...content) => {
+    const el = $('#f-water');
+    if (!el || job !== waterJob) return;
+    el.classList.remove('skeleton');
+    fill(el, ...content);
+  };
+  parcelWater(p.rings, { signal: job.signal }).then((st) => {
+    // 30 m cells: areas to the nearest 10 m² or hundredth of a hectare, no finer.
+    const area = (m2) => (m2 >= 10000 ? `${fmtNum(m2 / 10000, 2)}\u00a0ha` : `${fmtNum(Math.round(m2 / 10) * 10, 0)}\u00a0m²`);
+    const pct = st.share * 100;
+    done(st.waterCells
+      ? [t('waterSeenValue', { area: area(st.waterArea), pct: fmtNum(pct, pct < 10 ? 1 : 0), max: st.maxOccurrence }),
+        st.oftenCells ? t('waterOften', { area: area(st.waterArea * (st.oftenCells / st.waterCells)) }) : '']
+      : t('waterNone'),
+    h('span', { class: 'note water-note' }, ` ${t('waterNote')}`));
+  }).catch(() => { if (!job.signal.aborted) done(t('loadFailed')); });
 }
 
 function fillContext(p) {
@@ -1174,6 +1217,14 @@ function renderLayersPane() {
       h('div', { class: 'range-row' },
         h('label', { for: 'opacity' }, t('cadastreOpacity')),
         h('input', { type: 'range', id: 'opacity', min: '0.2', max: '1', step: '0.1', value: String(state.opacity), oninput: (e) => { state.opacity = Number(e.target.value); csgLayer.setOpacity(state.opacity); settings.set('opacity', state.opacity); } })),
+    ),
+    h('fieldset', { class: 'layer-group' },
+      h('legend', null, t('grpWater')),
+      h('label', { class: 'layer-row' },
+        h('input', { type: 'checkbox', id: 'water-layer', checked: state.water || null, onchange: (e) => setWater(e.target.checked) }),
+        h('span', { class: 'swatch water', 'aria-hidden': 'true' }),
+        h('span', null, t('lyrSurfaceWater'))),
+      h('p', { class: 'note' }, t('waterLayerNote')),
     ),
     LAYER_GROUPS.map((g) => h('fieldset', { class: 'layer-group' },
       h('legend', null, t(g.key)),

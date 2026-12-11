@@ -28,6 +28,7 @@ It is a static site with no server, no database, no sign-in and no tracking. It 
   - provinces, districts and municipalities
 - Basemaps: street map, aerial imagery, topographic map or none.
 - Layer opacity control.
+- Surface water overlay: how often open water was seen on Landsat images from 1984 to 2021 (JRC Global Surface Water), red for seldom to blue for always. Not a flood line.
 - Locate me; identify at the map centre; distance and area measuring on the ellipsoid; full screen.
 - Live coordinate read-out.
 
@@ -37,6 +38,7 @@ It is a static site with no server, no database, no sign-in and no tracking. It 
   - SG code
   - recorded area and the area of the drawn boundary, with a warning when they differ by more than 1 %
   - perimeter
+  - surface water seen on the parcel from 1984 to 2021: area, share and how often
   - township or farm, registration division, local and district municipality and province
   - sectional scheme details
   - the dates the CSG last changed and loaded the record
@@ -44,6 +46,7 @@ It is a static site with no server, no database, no sign-in and no tracking. It 
 - Servitudes over the parcel, and other parcels at the same point.
 - A boundary schedule: every side with its direction (SA convention, measured from grid south), grid length and ground length, and numbered corners that can be shown on the map.
 - All raw CSG attributes.
+- Quick copy: the description, SG code, a labelled summary with its source, a spreadsheet row (tab-separated, decimal comma, no thousands separator), the boundary corners in Lo Y, X, the sides and the link. Every fact row has its own copy button; the measure tool, award and project-site popups copy theirs too.
 - Downloads:
   - KML (Google Earth)
   - GeoJSON
@@ -171,6 +174,7 @@ The browser calls the CSG ArcGIS REST service directly. The service allows cross
 | Contours and heights (project only) | Terrain Tiles on the Registry of Open Data on AWS, `https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png` (Terrarium PNG, height = R × 256 + G + B ÷ 256 − 32 768 m). Over South Africa the tiles carry SRTM, courtesy of the U.S. Geological Survey (public domain). |
 | Parcels in a project area (on request only) | The same CSG MapServer, one polygon query per parcel layer with only the fields that layer has |
 | Elevations (on request only) | Open-Meteo Elevation API, `https://api.open-meteo.com/v1/elevation`, serving Copernicus DEM GLO-90; up to 100 points a request |
+| Surface water (layer and card) | JRC Global Surface Water occurrence tiles 2021, `https://storage.googleapis.com/global-surface-water/tiles2021/occurrence/{z}/{x}/{y}.png`, to zoom 13. The card reads the tiles over the parcel in the browser (CORS open): alpha ÷ 2,55 ≈ per cent of observations with water; at most 9 tiles, a coarser zoom for large farms. |
 | Basemaps | OpenStreetMap, Esri World Imagery, OpenTopoMap |
 | Project sites (Tenders tab) | `data/tender_sites/`, built by `tools/tender_sites/build.py` from a bundle of coordinates read from the tender documents. Not refreshed automatically. |
 | Other provinces and SADC layers (Layers tab) | `data/sa/` and `data/sadc/`, built by `tools/sa/build.py` (which then runs the tiler, `tools/tiles/tile.py`) from the 64 province theme KMZ files and the 9 SADC files of the national GIS set compiled on 6 Dec 2026 (sources listed under risks, item 9). Not refreshed automatically. |
@@ -377,4 +381,5 @@ python3 -m unittest discover -s tools/tiles
 - **Build tools (not part of the site):** shapely (BSD-3-Clause), and poppler's `pdftotext` (GPL), which the workflow installs and runs as a separate program.
 - **Cadastral data:** © Chief Surveyor-General, DLRRD. It is not covered by this licence.
 - **Map tiles:** © their respective providers.
+- **Surface water:** Source: EC JRC/Google (Pekel et al. 2016, Nature 540: 418–422); produced under the Copernicus Programme, free of charge and without restriction of use.
 - **Elevations:** Open-Meteo (CC BY 4.0); Copernicus DEM GLO-90 © DLR e.V. 2010–2014 and © Airbus Defence and Space GmbH 2014–2018, provided under COPERNICUS by the European Union and ESA.
