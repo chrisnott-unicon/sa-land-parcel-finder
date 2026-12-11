@@ -11,6 +11,16 @@ export const PROC_DATA = {
   restricted: 'data/procurement/restricted.json',
   meta: 'data/procurement/meta.json',
   unplaced: 'data/procurement/unplaced_awards.csv',
+  excluded: 'data/procurement/excluded_awards.csv',
+};
+
+// The scope rules in tools/procurement/rules.py, by the name the build records.
+export const EXCLUDED_RULE_KEY = {
+  'professional or other services': 'exclProfessional',
+  'supply and delivery only': 'exclSupply',
+  'radar equipment': 'exclRadar',
+  'equipment maintenance': 'exclMaintenance',
+  'consulting firm, no construction named': 'exclConsulting',
 };
 
 // Enterprise classes. Colours are the validated three-slot categorical set
@@ -26,9 +36,11 @@ export const RESTRICTED_COLOR = '#dc3c3d';
 /** eTenders free-text enterprise type -> EME, QSE, GEN (generic/large) or OTHER. */
 export function normaliseEtype(raw) {
   const s = String(raw ?? '').trim().toLowerCase();
-  if (/^(eme\b|eme\s*\d|exempted)/.test(s)) return 'EME';
-  if (/^(qse|qualifying small)/.test(s)) return 'QSE';
-  if (/^(gen\b|generic|lme\b|large)/.test(s)) return 'GEN';
+  // Must match etype() in tools/procurement/build_layers.py. "Emerging" is the
+  // name many bidders give an EME; company names and certificate notes stay Other.
+  if (/\beme\b|\beme\d|exempt|emerging/.test(s)) return 'EME';
+  if (/\bqse|qualifying small/.test(s)) return 'QSE';
+  if (/^gen?\b|generic|\blme\b|^large/.test(s)) return 'GEN';
   return 'OTHER';
 }
 
@@ -141,11 +153,13 @@ export function summarise(recs) {
   const bySupplier = new Map();
   for (const r of recs) {
     const v = r.award_value || 0;
+    if (r.csd_restricted) restricted++;
+    // A value flagged as a likely capture error is reported on its own and kept
+    // out of every total, share and ranking.
+    if (r.value_check) { flaggedN++; flaggedValue += v; continue; }
     value += v;
     if (r.etype === 'EME') eme += v;
     if (r.duplicateOf) { dupN++; dupValue += v; }
-    if (r.csd_restricted) restricted++;
-    if (r.value_check) { flaggedN++; flaggedValue += v; }
     bySupplier.set(r.supplier, (bySupplier.get(r.supplier) || 0) + v);
   }
   const top = [...bySupplier].sort((a, b) => b[1] - a[1])[0] || null;

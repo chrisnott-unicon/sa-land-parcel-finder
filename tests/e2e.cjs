@@ -11,6 +11,10 @@ const fs = require('fs');
 const BASE = process.argv[2] || 'http://127.0.0.1:8080/';
 // The procurement data is refreshed on a schedule, so expected figures come from its meta.json.
 const META = JSON.parse(fs.readFileSync(require('path').join(__dirname, '..', 'data', 'procurement', 'meta.json'), 'utf8'));
+// Values flagged as probable capture errors are left out of the totals and the largest awards.
+const AWARDS = JSON.parse(fs.readFileSync(require('path').join(__dirname, '..', 'data', 'procurement', 'awards.json'), 'utf8')).features.map((f) => f.properties);
+const FLAGGED_VALUE = AWARDS.filter((a) => a.value_check).reduce((s, a) => s + a.award_value, 0);
+const TOP_CLEAN = [...AWARDS].filter((a) => !a.value_check).sort((a, b) => b.award_value - a.award_value)[0];
 const SITES = JSON.parse(fs.readFileSync(require('path').join(__dirname, '..', 'data', 'tender_sites', 'sites.json'), 'utf8'));
 const KZN = JSON.parse(fs.readFileSync(require('path').join(__dirname, '..', 'data', 'kzn', 'index.json'), 'utf8'));
 const SA = JSON.parse(fs.readFileSync(require('path').join(__dirname, '..', 'data', 'sa', 'index.json'), 'utf8'));
@@ -169,6 +173,27 @@ async function waitCsgImage(page) {
     assert.match(await d.page.textContent('#pane-saved'), /Erf 648 Hilton/);
   });
 
+  await step('Lo text copied from the property searches back to the same point', async () => {
+    const [lo, dec] = await d.page.evaluate(() => {
+      const texts = [...document.querySelectorAll('#pane-property *')].filter((e) => !e.children.length).map((e) => e.textContent);
+      return [texts.find((s) => /^Lo\d\d Y .+ · X /.test(s)), texts.find((s) => /^[−-]?\d+,\d{6}; \d+,\d{6}$/.test(s))];
+    });
+    assert.ok(lo && dec, `${lo} | ${dec}`);
+    const [lat, lon] = dec.replace('−', '-').split('; ').map((s) => Number(s.replace(',', '.')));
+    await d.page.evaluate(() => { window.__slpf.map.setView([-26.2, 28.0], 10, { animate: false }); });
+    await search(d.page, lo);
+    await d.page.waitForFunction(() => document.querySelector('#tab-results .count')?.textContent === '1', null, { timeout: 10000 });
+    const c = await d.page.evaluate(() => window.__slpf.map.getCenter());
+    assert.ok(Math.abs(c.lat - lat) < 2e-6 && Math.abs(c.lng - lon) < 2e-6, `${JSON.stringify(c)} vs ${dec} from ${lo}`);
+    await d.page.waitForFunction(() => document.querySelector('#prop-title')?.textContent.includes('Erf 648 Hilton'), null, { timeout: 60000 });
+  });
+
+  await step('a search with no match clears the Results count', async () => {
+    await search(d.page, 'Qqzxv Wwyyk');
+    await d.page.waitForFunction(() => /No matching property|did not answer/.test(document.querySelector('#pane-results')?.textContent || ''), null, { timeout: 90000 });
+    assert.equal(await d.page.locator('#tab-results .count').count(), 0);
+  });
+
   await step('coordinates and Lo search', async () => {
     await search(d.page, 'Lo31 Y 61536.9 X 3269652.31');
     await d.page.waitForFunction(() => document.querySelector('#prop-title'), null, { timeout: 60000 });
@@ -181,7 +206,12 @@ async function waitCsgImage(page) {
     const box = await d.page.locator('#map').boundingBox();
     await d.page.mouse.click(box.x + 300, box.y + 300);
     await d.page.mouse.click(box.x + 600, box.y + 300);
-    assert.match(await d.page.textContent('#measure-distance'), /Distance: [\d ,]+ (m|km)/);
+    assert.match(await d.page.textContent('#measure-distance'), /Distance: [\d ,]+ m/);
+    // A double-click ends the line without adding a zero-length side.
+    await d.page.mouse.dblclick(box.x + 600, box.y + 450);
+    const labels = await d.page.locator('.measure-label').allTextContents();
+    assert.equal(labels.length, 2, labels.join(' | '));
+    assert.ok(!labels.some((s) => /^0,00/.test(s)), labels.join(' | '));
     await d.page.click('#measure-done');
   });
 
@@ -208,7 +238,8 @@ async function waitCsgImage(page) {
     await d.page.click('#tab-tenders');
     await d.page.waitForSelector('#proc-summary', { timeout: 30000 });
     const sum = (await d.page.textContent('#proc-summary')).replace(/\u00a0/g, ' ');
-    assert.ok(sum.includes(`${group(META.awards_placed)} awards worth ${rand(META.awards_value_placed)}`), sum);
+    assert.ok(sum.includes(`${group(META.awards_placed)} awards worth ${rand(Math.round((META.awards_value_placed - FLAGGED_VALUE) * 100) / 100)}`), sum);
+    assert.equal(await d.page.textContent('#proc-top .result .t >> nth=0'), TOP_CLEAN.supplier);
     await d.page.waitForSelector('.proc-cluster');
     assert.equal(await d.page.locator('.leaflet-procMuni-pane path').count(), META.municipalities);
     assert.equal((await d.page.textContent('.proc-legend .lg-updated')).replace(/\u00a0/g, ' '), `Data updated ${dateText(META.updated || META.published || META.built)}`);

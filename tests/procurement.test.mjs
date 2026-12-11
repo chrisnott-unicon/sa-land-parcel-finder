@@ -12,10 +12,10 @@ const load = (f) => JSON.parse(readFileSync(new URL(`../data/procurement/${f}`, 
 
 test('enterprise types from eTenders free text', () => {
   const cases = {
-    EME: 'EME', 'EME 1': 'EME', 'Exempted enterprise': 'EME',
+    EME: 'EME', 'EME 1': 'EME', 'Exempted enterprise': 'EME', 'EXEMPT MICRO ENTERPRISE ': 'EME', GE: 'GEN', SMME: 'OTHER', 'NDC General Building Construction  Services ': 'OTHER',
     QSE: 'QSE', 'QSE 1': 'QSE', QSE1: 'QSE', 'Qualifying small Enterprise': 'QSE', 'Qualifying Small Enterprise (QSE)': 'QSE',
     GEN: 'GEN', 'Generic ': 'GEN', 'Generic Enterprice': 'GEN', LME: 'GEN',
-    SANAS: 'OTHER', 'Close Corporation': 'OTHER', 'Emerging Enterprise': 'OTHER', F6: 'OTHER', 'Semilson Group': 'OTHER',
+    SANAS: 'OTHER', 'Close Corporation': 'OTHER', 'Emerging Enterprise': 'EME', F6: 'OTHER', 'Semilson Group': 'OTHER',
   };
   for (const [raw, want] of Object.entries(cases)) assert.equal(normaliseEtype(raw), want, raw);
   assert.equal(normaliseEtype(null), 'OTHER');
@@ -122,13 +122,15 @@ test('summary totals reconcile', () => {
   const { recs } = sample();
   const s = summarise(recs);
   assert.equal(s.count, 4);
-  assert.equal(s.value, 1e6 + 1e6 + 5e9 + 250000);
+  // The flagged R 5 bn line is counted, but its value stays out of the totals.
+  assert.equal(s.value, 1e6 + 1e6 + 250000);
   assert.equal(s.duplicates, 1);
   assert.equal(s.duplicateValue, 1e6);
   assert.equal(s.flagged, 1);
   assert.equal(s.flaggedValue, 5e9);
   assert.equal(s.restricted, 1);
-  assert.equal(s.topSupplier.name, 'BETA BUILD');
+  assert.equal(s.topSupplier.name, 'ACME CIVILS');
+  assert.equal(s.suppliers, 2);
   assert.ok(Math.abs(s.emeShare - (100 * 2e6) / s.value) < 1e-9);
 });
 
@@ -200,4 +202,57 @@ test('published data: the refresh date and log are well formed', () => {
   const [head, ...rows] = text.trim().split(/\r?\n/);
   assert.equal(head, 'date,job,tenders_fetched,added,removed,date_check,value_check,unplaced,awards_placed,awards_value_placed,restricted_companies');
   for (const r of rows) assert.match(r, /^\d{4}-\d{2}-\d{2},(daily|weekly|quarterly|backfill),/);
+});
+
+// ------------------------------------------------------------ data checks added with the procurement data fixes
+
+test('published data: award dates after the build date are flagged as doubtful', () => {
+  const { built } = load('meta.json');
+  for (const f of load('awards.json').features) {
+    const p = f.properties;
+    if (p.award_date > built) assert.equal(p.date_check, true, `${p.tender_no} ${p.supplier} ${p.award_date}`);
+  }
+});
+
+test('published data: restricted register rows are not run together', () => {
+  for (const { properties: r } of load('restricted.json').features) {
+    assert.ok(!/\d{4}-\d\d-\d\d/.test(r.restricted_by), `date in restricted_by: ${r.restricted_by}`);
+    assert.ok(!/Generated on|Name of (Supplier|Person)/i.test(`${r.supplier} ${r.restricted_by} ${r.reason}`), r.supplier);
+    // A name ending in " 20" or " 201" ends in a piece of another row's registration number;
+    // "SURNAME, F" is a person's row run into a company's.
+    assert.ok(!/\s(19|20)\d?$/.test(r.supplier), `stray number in ${r.supplier}`);
+    assert.ok(!/\b[A-Z][A-Z'-]+, [A-Z]/.test(r.supplier), `person's name in row ${r.registration_no}`);
+    assert.match(r.from, /^\d{4}-\d\d-\d\d$/);
+    assert.match(r.to, /^\d{4}-\d\d-\d\d$/);
+  }
+});
+
+test('published data: excluded award lines are recorded in meta', () => {
+  const meta = load('meta.json');
+  const rules = Object.values(meta.awards_excluded_by_rule);
+  assert.equal(rules.reduce((s, r) => s + r.count, 0), meta.awards_excluded_not_construction);
+  const cents = rules.reduce((s, r) => s + Math.round(r.value * 100), 0);
+  assert.equal(cents, Math.round(meta.awards_value_excluded_not_construction * 100));
+  const csv = readFileSync(new URL('../data/procurement/excluded_awards.csv', import.meta.url), 'utf8').trim().split(/\r?\n/);
+  assert.equal(csv[0], 'tender_no,client,award_date,award_value,supplier,rule,description');
+  assert.equal(csv.length - 1, meta.awards_excluded_not_construction);
+});
+
+test('published data: supplier names, enterprise types and municipality names are clean', () => {
+  for (const { properties: p } of load('awards.json').features) {
+    const open = (p.supplier.match(/\(/g) || []).length;
+    assert.equal(open, (p.supplier.match(/\)/g) || []).length, p.supplier);
+    if (p.enterprise_type !== null) assert.equal(p.enterprise_type, p.enterprise_type.trim());
+  }
+  const nw383 = load('municipalities.json').features.find((f) => f.properties.code === 'NW383');
+  assert.equal(nw383.properties.name, 'Mahikeng');
+});
+
+test('published data: known capture errors in award values are flagged', () => {
+  const awards = load('awards.json').features.map((f) => f.properties);
+  for (const re of [/SIYAKHULA SECONDARY SCHOOL/, /SITE 3, IN DIMBAZA/]) {
+    const big = awards.filter((p) => re.test(p.description) && p.award_value >= 1e9);
+    assert.ok(big.length > 0, String(re));
+    for (const p of big) assert.equal(p.value_check, true, `${p.tender_no} ${p.supplier}`);
+  }
 });

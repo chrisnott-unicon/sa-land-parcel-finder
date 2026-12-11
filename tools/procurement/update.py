@@ -28,7 +28,7 @@ ROOT = os.path.normpath(os.path.join(HERE, '..', '..'))
 SRC = os.path.join(HERE, 'src')
 SITE = os.path.join(ROOT, 'data', 'procurement')
 LOG = os.path.join(ROOT, 'data', 'update_log.csv')
-LAYERS = ['awards.json', 'municipalities.json', 'restricted.json', 'unplaced_awards.csv']
+LAYERS = ['awards.json', 'municipalities.json', 'restricted.json', 'unplaced_awards.csv', 'excluded_awards.csv']
 PERIOD_FROM = '2023-12-01'            # build_layers.py drops earlier award dates
 
 ETENDERS_PAGE = 'https://www.etenders.gov.za/Home/opportunities?id=2'

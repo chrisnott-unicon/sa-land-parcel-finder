@@ -80,16 +80,6 @@
 "by": "Health - Free State"
 },
 {
-"n": 12,
-"name": "BAFUNE CONSTRUCTION AND ELECTRICAL 35 Name of Person",
-"reg": "2008/156638/23",
-"type": "Restricted Supplier",
-"reason": "Engaged in corrupt and fraudulent practices in competing for a contract",
-"frm": "2026-07-09",
-"to": "2036-01-09",
-"by": "Eskom Generated on: 2026-09-15 15:56:03"
-},
-{
 "n": 13,
 "name": "Bain & Company South Africa Incorporated",
 "reg": "1996/000558/10",
@@ -160,16 +150,6 @@
 "by": "National: Department of Tourism"
 },
 {
-"n": 24,
-"name": "BOON GROUP 35 Name of Person         Ide",
-"reg": "2019/563877/07",
-"type": "Restricted Supplier",
-"reason": "Collusive bidding and fronting",
-"frm": "2024-09-13",
-"to": "2029-09-12",
-"by": "City of Cape Town Metropolitan Municipality Generated on: 2026-09-15 15:56:03"
-},
-{
 "n": 30,
 "name": "CANYON BLUE GROUP",
 "reg": "2016/415584/07",
@@ -178,16 +158,6 @@
 "frm": "2026-07-18",
 "to": "2030-01-18",
 "by": "Eskom"
-},
-{
-"n": 35,
-"name": "CHARD BANI 35 Name of Person         Ide",
-"reg": "2013/058577/07",
-"type": "Restricted Supplier",
-"reason": "Fraud",
-"frm": "2025-09-30",
-"to": "2035-10-01",
-"by": "Perishable Products Export Control Board Generated on: 2026-09-15 15:56:03"
 },
 {
 "n": 37,
@@ -240,16 +210,6 @@
 "by": "Transnet Limited"
 },
 {
-"n": 49,
-"name": "DIBUSEENG BUSINESS ENTERPRISE 35 Name of Person",
-"reg": "2014/067732/07",
-"type": "Restricted Supplier",
-"reason": "Fraud",
-"frm": "2026-07-20",
-"to": "2034-07-18",
-"by": "Eskom Generated on: 2026-09-15 15:56:03"
-},
-{
 "n": 50,
 "name": "Digital Audio Recording Transcriptions (Pty) Ltd",
 "reg": "1997/009323/07",
@@ -268,16 +228,6 @@
 "frm": "2026-06-15",
 "to": "2036-06-16",
 "by": "Transnet Limited"
-},
-{
-"n": 52,
-"name": "Ditsebi Solutions (Pty) Ltd DLAMINI, NTOKOZO MXOLISI 92",
-"reg": "2004/035276/07",
-"type": "Restricted Supplier",
-"reason": "Non-performance and Fraud pplier   Fraud",
-"frm": "2020-07-07",
-"to": "2031-06-08",
-"by": "DTIC 2030-09-15 City of Cape Town Metropolitan Municipality"
 },
 {
 "n": 54,
@@ -320,16 +270,6 @@
 "by": "Drakenstein - WC Local Municipality"
 },
 {
-"n": 61,
-"name": "ECHO HOLDINGS 202 35 Name of Person",
-"reg": "2020/085845/07",
-"type": "Restricted Supplier",
-"reason": "Collusive bidding and fronting",
-"frm": "2026-07-17",
-"to": "2030-03-17",
-"by": "Eskom Generated on: 2026-09-15 15:56:03"
-},
-{
 "n": 62,
 "name": "Eden Medical Enterprise (Pty) Ltd",
 "reg": "2012/051618/07",
@@ -348,16 +288,6 @@
 "frm": "2026-07-08",
 "to": "2036-07-08",
 "by": "Eskom"
-},
-{
-"n": 65,
-"name": "Ensemble Trading 2053 CC ENVIRON IMPACT SOLUTIONS 20",
-"reg": "1999/046261/23",
-"type": "Restricted Supplier",
-"reason": "Non-delivery Supplier   Submission of Fraudulent Competency Certificate and Sales Contract of Vehicles",
-"frm": "2022-05-15",
-"to": "2027-05-14",
-"by": "Midvaal Local Municipality 2027-09-18 Eskom"
 },
 {
 "n": 67,
@@ -408,16 +338,6 @@
 "frm": "2018-12-13",
 "to": "2028-12-13",
 "by": "NPA"
-},
-{
-"n": 73,
-"name": "FIRST STORAGE CENTRE 35 Name of Person         Ide",
-"reg": "2013/096803/07",
-"type": "Restricted Supplier",
-"reason": "Collusive bidding and fronting",
-"frm": "2025-01-02",
-"to": "2035-01-01",
-"by": "City of Cape Town Metropolitan Municipality Generated on: 2026-09-15 15:56:03"
 },
 {
 "n": 74,
@@ -510,16 +430,6 @@
 "by": "MICTSETA"
 },
 {
-"n": 92,
-"name": "HLOMUKANHLANHLA IDS INDUSTRY SERVICE AND 20 PLANT CONSTRUCTION AFRICA",
-"reg": "2014/168890/07",
-"type": "Restricted Supplier",
-"reason": "Submission of Fraudulent Invoices for goods never received by the department upplier   Misrepresentation of information",
-"frm": "2023-03-29",
-"to": "2033-03-29",
-"by": "City of Ekurhuleni Metropolitan Municipality 2036-01-10 Eskom"
-},
-{
 "n": 94,
 "name": "ILT GROUP",
 "reg": "2009/110776/23",
@@ -550,26 +460,6 @@
 "by": "State Information Technology Agency"
 },
 {
-"n": 97,
-"name": "INGELOSI TRADING 239 35 Name of Person           I",
-"reg": "2005/141114/23",
-"type": "Restricted Supplier",
-"reason": "Misrepresentation of information",
-"frm": "2025-09-12",
-"to": "2035-09-11",
-"by": "Amatola Water Board Generated on: 2026-09-15 15:56:03"
-},
-{
-"n": 98,
-"name": "INHOUSE QUANTITY SURVEYORS ITANI LAWRANCE TSHIKOMBA 81",
-"reg": "2009/057827/23",
-"type": "Restricted Supplier",
-"reason": "Failure to deliver as per the contractual obligations er   Fraud and Corruption",
-"frm": "2023-08-07",
-"to": "2028-08-06",
-"by": "Economic Development, Environmental Affairs and Tourism - Coega Development Corporation 2036-06-15 Transnet Limited"
-},
-{
 "n": 100,
 "name": "IVIWE MULTI PURPOSE",
 "reg": "2013/038492/07",
@@ -588,26 +478,6 @@
 "frm": "2026-07-09",
 "to": "2031-01-09",
 "by": "Eskom"
-},
-{
-"n": 103,
-"name": "JEVDO ENTERPRISES JIST PROJECT MANAGEMENT 200 WORKS",
-"reg": "2008/258121/23",
-"type": "Restricted Supplier",
-"reason": "Non - Declaration of Interest er   Fraud and Corruption",
-"frm": "2023-09-04",
-"to": "2028-09-03",
-"by": "Drakenstein - WC Local Municipality 2036-01-08 Eskom"
-},
-{
-"n": 108,
-"name": "K AND L HARDWARE AND INDUSTRIAL REQUISITES 35 Name of Person",
-"reg": "2000/020989/23",
-"type": "Restricted Supplier",
-"reason": "Engaged in corrupt and fraudulent practices in competing for a contract",
-"frm": "2026-07-09",
-"to": "2036-01-09",
-"by": "Eskom Generated on: 2026-09-15 15:56:03"
 },
 {
 "n": 110,
@@ -710,16 +580,6 @@
 "by": "Development Bank of Southern Africa"
 },
 {
-"n": 133,
-"name": "LESEDI LA RONA CONSTRUCTION AND PROJECTS f 35 Name of Person          Id",
-"reg": "2013/034238/07",
-"type": "Restricted Supplier",
-"reason": "Fraud",
-"frm": "2025-01-03",
-"to": "2035-01-04",
-"by": "City of Ekurhuleni Metropolitan Municipality Generated on: 2026-09-15 15:56:03"
-},
-{
 "n": 135,
 "name": "LSI AGENCIES",
 "reg": "2017/081893/07",
@@ -740,26 +600,6 @@
 "by": "Armaments Corporation of South Africa"
 },
 {
-"n": 138,
-"name": "Lylacorp (Pty) Ltd MABE, OLEBOGENG AUBREY 8511",
-"reg": "2011/145067/07",
-"type": "Restricted Supplier",
-"reason": "Fraud and Corruption r   Fraud",
-"frm": "2020-10-26",
-"to": "2030-10-25",
-"by": "MICTSETA 2027-01-14 Development Bank of Southern Africa"
-},
-{
-"n": 146,
-"name": "MAFATE CC HOLDINGS f 35 Name of Person         Ide",
-"reg": "2017/154180/07",
-"type": "Restricted Supplier",
-"reason": "Engaged in corrupt and fraudulent practices in competing for a contract",
-"frm": "2026-07-14",
-"to": "2030-01-14",
-"by": "Eskom Generated on: 2026-09-15 15:56:03"
-},
-{
 "n": 148,
 "name": "MAFU ENTERPRISES",
 "reg": "2014/056525/07",
@@ -778,16 +618,6 @@
 "frm": "2025-06-27",
 "to": "2035-06-27",
 "by": "Armaments Corporation of South Africa"
-},
-{
-"n": 158,
-"name": "MAKHOYA HYGIENE AND CLEANING SERVICES f 35 Name of Person MAKOLA, MONENG MICHAEL 8111",
-"reg": "2015/313553/07",
-"type": "Restricted Supplier",
-"reason": "Misrepresentation of information plier   Submission of Fraudulent Invoices for goods never received by the department",
-"frm": "2025-10-23",
-"to": "2027-10-22",
-"by": "Home Affairs - National Generated on: 2026-09-15 15:56:03 2033-03-30 City of Ekurhuleni Metropolitan Municipality"
 },
 {
 "n": 171,
@@ -900,16 +730,6 @@
 "by": "Eskom"
 },
 {
-"n": 205,
-"name": "M-JNR AND OLWETHU CONSULTING MKWANAZI, ARISTIDES ZAZA 63",
-"reg": "2014/035097/07",
-"type": "Restricted Supplier",
-"reason": "Failure to deliver as per the contractual obligations Supplier   Poor performance",
-"frm": "2026-07-01",
-"to": "2036-06-30",
-"by": "Provincial Treasury - Eastern Cape 2029-02-15 City of Johannesburg - Joburg Water"
-},
-{
 "n": 210,
 "name": "MODIBA ENGINEERING SERVICES",
 "reg": "2016/012308/07",
@@ -918,16 +738,6 @@
 "frm": "2026-07-09",
 "to": "2031-02-09",
 "by": "Eskom"
-},
-{
-"n": 220,
-"name": "MOKHINE GROUP f 35 Name of Person",
-"reg": "2014/038106/07",
-"type": "Restricted Supplier",
-"reason": "Engaged in corrupt and fraudulent practices in competing for a contract",
-"frm": "2026-07-09",
-"to": "2029-01-09",
-"by": "Eskom Generated on: 2026-09-15 15:56:03"
 },
 {
 "n": 224,
@@ -1020,16 +830,6 @@
 "by": "Cape Winelands - WC District Municipality"
 },
 {
-"n": 277,
-"name": "NICOLAS PRINS CONSTRUCTION NKATINGI, MATIMBA COLLEN 84",
-"reg": "2018/339545/07",
-"type": "Tender Defaulter",
-"reason": "Failure to deliver as per the contractual obligations pplier   Collusive bidding and fronting",
-"frm": "2024-11-15",
-"to": "2029-11-14",
-"by": "City of Cape Town Metropolitan Municipality 2029-09-12 City of Cape Town Metropolitan Municipality"
-},
-{
 "n": 280,
 "name": "NKRUMAH TEXTILE AND CLOTHING",
 "reg": "2020/536411/07",
@@ -1078,16 +878,6 @@
 "frm": "2026-06-15",
 "to": "2036-06-16",
 "by": "Transnet Limited"
-},
-{
-"n": 287,
-"name": "NTOKOMALO YAMA SEZANE CONSTRUCTION f 35 Name of Person",
-"reg": "2017/354812/07",
-"type": "Restricted Supplier",
-"reason": "Fraud",
-"frm": "2024-06-21",
-"to": "2034-06-20",
-"by": "City of Johannesburg - Joburg Water Generated on: 2026-09-15 15:56:03"
 },
 {
 "n": 288,
@@ -1140,16 +930,6 @@
 "by": "Transnet Limited"
 },
 {
-"n": 304,
-"name": "PHIWOLETHO PHOSHOKO, LESETJA SNELL 750",
-"reg": "2014/004758/07",
-"type": "Restricted Supplier",
-"reason": "Fraud ier   Submission of Fraudulent Invoices for goods never received by the department",
-"frm": "2026-07-08",
-"to": "2036-02-08",
-"by": "Eskom 2033-03-28 City of Ekurhuleni Metropolitan Municipality"
-},
-{
 "n": 309,
 "name": "PINCORE SOLUTIONS",
 "reg": "2013/227031/07",
@@ -1170,16 +950,6 @@
 "by": "City of Ekurhuleni Metropolitan Municipality"
 },
 {
-"n": 312,
-"name": "POTMAN TRADING AND PROJECTS f 35 Name of Person Precy Construction Catering Cleaning Services CC",
-"reg": "2015/264052/07",
-"type": "Restricted Supplier",
-"reason": "Fraud upplier   Fraudulent B-BBEE Certificate",
-"frm": "2024-11-08",
-"to": "2034-11-08",
-"by": "Armaments Corporation of South Africa Generated on: 2026-09-15 15:56:03 2031-09-28 Department of Public Works and Infrastructure"
-},
-{
 "n": 314,
 "name": "Prezys 011 (Pty) Ltd",
 "reg": "2014/181397/07",
@@ -1188,16 +958,6 @@
 "frm": "2021-09-29",
 "to": "2031-09-28",
 "by": "Department of Public Works and Infrastructure"
-},
-{
-"n": 315,
-"name": "PRIME PROBE PRINS, NICOLAS CORNELUIS 80",
-"reg": "2012/108312/07",
-"type": "Restricted Supplier",
-"reason": "Misrepresentation of information upplier   Failure to deliver as per the contractual obligations",
-"frm": "2026-07-10",
-"to": "2030-01-10",
-"by": "Eskom 2029-11-14 City of Cape Town Metropolitan Municipality"
 },
 {
 "n": 317,
@@ -1250,16 +1010,6 @@
 "by": "City of Ekurhuleni Metropolitan Municipality"
 },
 {
-"n": 330,
-"name": "REAGETSWE TRADING 261 REES-GIBBS, DEAN MICHAEL 93",
-"reg": "2005/107104/23",
-"type": "Restricted Supplier",
-"reason": "Submission of Fraudulent Invoices for goods never received by the department r   Collusive bidding and fronting",
-"frm": "2023-03-28",
-"to": "2033-03-28",
-"by": "City of Ekurhuleni Metropolitan Municipality 2035-01-01 City of Cape Town Metropolitan Municipality"
-},
-{
 "n": 332,
 "name": "REMOTENET",
 "reg": "2013/092988/07",
@@ -1268,16 +1018,6 @@
 "frm": "2025-12-05",
 "to": "2035-12-05",
 "by": "Wholesale and Retail Sector Education and Training Authority"
-},
-{
-"n": 333,
-"name": "RIHLAZANA AUCTIONS GAUTENG f 35 Name of Person",
-"reg": "2010/146495/23",
-"type": "Restricted Supplier",
-"reason": "Poor performance",
-"frm": "2023-07-11",
-"to": "2033-07-11",
-"by": "Agriculture - Limpopo Generated on: 2026-09-15 15:56:03"
 },
 {
 "n": 334,
@@ -1318,16 +1058,6 @@
 "frm": "2025-06-13",
 "to": "2035-12-13",
 "by": "Armaments Corporation of South Africa"
-},
-{
-"n": 339,
-"name": "SANCROWIZ SANDTRONICS ENGINEERING 201",
-"reg": "2011/030833/23",
-"type": "Restricted Supplier",
-"reason": "Supplier submitted a fraudulent BBBEE Certificate upplier   Fraud",
-"frm": "2025-05-19",
-"to": "2035-05-18",
-"by": "Correctional Services - National 2029-11-18 Eskom"
 },
 {
 "n": 343,
@@ -1400,16 +1130,6 @@
 "by": "Limpopo Department of Agriculture and Rural Development"
 },
 {
-"n": 358,
-"name": "SIFIRI TRADING AND PROJECTS SIKHONDE, NANKIE DORCAS 780",
-"reg": "2008/003805/23",
-"type": "Restricted Supplier",
-"reason": "Submission of Fraudulent Invoices for goods never received by the department upplier   Fraud",
-"frm": "2023-03-30",
-"to": "2033-03-30",
-"by": "City of Ekurhuleni Metropolitan Municipality 2035-01-03 City of Ekurhuleni Metropolitan Municipality"
-},
-{
 "n": 367,
 "name": "Southern Cape Health Care CC",
 "reg": "2009/209099/23",
@@ -1470,16 +1190,6 @@
 "by": "Eskom"
 },
 {
-"n": 376,
-"name": "TENACITY MANAGEMENT SERVICES TENO TRADING ENTERPRISE 201",
-"reg": "2013/190585/07",
-"type": "Restricted Supplier",
-"reason": "Fraud pplier   Engaged in corrupt and fraudulent practices in competing for a contract",
-"frm": "2025-09-15",
-"to": "2030-09-14",
-"by": "City of Cape Town Metropolitan Municipality 2034-12-18 Eskom"
-},
-{
 "n": 379,
 "name": "THABANGMOSA TRADING ENTERPRISE",
 "reg": "2015/321361/07",
@@ -1488,26 +1198,6 @@
 "frm": "2025-01-02",
 "to": "2035-01-03",
 "by": "City of Ekurhuleni Metropolitan Municipality"
-},
-{
-"n": 380,
-"name": "THATO YA BAGOTSI INVESTMENT The Business Zone 2154 CC t Uni-Trade f 35 Name of Person",
-"reg": "2004/010584/23",
-"type": "Restricted Supplier",
-"reason": "Poor performance pplier   Misrepresentation of information",
-"frm": "2026-04-14",
-"to": "2036-04-14",
-"by": "Public Works, Roads and Infrastructure - Limpopo 2028-09-03 Western Cape: Department of Health Generated on: 2026-09-15 15:56:03"
-},
-{
-"n": 382,
-"name": "The Delphic Oracle 80 CC t/a Promac Trading Tiragatso Trading 6 cc trad Compafrique",
-"reg": "2002/076333/23",
-"type": "Restricted Supplier",
-"reason": "Misrepresentation of information Supplier   Poor performance overcharging and taking assets of the SEDA: Limpopo.",
-"frm": "2018-09-04",
-"to": "2028-09-03",
-"by": "Western Cape: Department of Health 2028-06-14 Small Enterprise Development Agency (SEDA)"
 },
 {
 "n": 384,
@@ -1540,26 +1230,6 @@
 "by": "Eskom"
 },
 {
-"n": 387,
-"name": "TONGAMA GROUP TRANSFRONTIER PROJECTS 2013",
-"reg": "2015/113479/07",
-"type": "Restricted Supplier",
-"reason": "Poor performance Supplier   Failure to deliver as per the contractual obligations",
-"frm": "2026-04-14",
-"to": "2036-04-14",
-"by": "Public Works, Roads and Infrastructure - Limpopo 2028-07-27 South African Broadcasting Corporation Limited"
-},
-{
-"n": 389,
-"name": "TRIBAL SHACKBUSSINESS ENTERPRISES TRIPLE DESIRE TRADING AND 2 PROJECTS 241",
-"reg": "2014/204125/07",
-"type": "Restricted Supplier",
-"reason": "Submission of Fraudulent Invoices for goods never received by the department Supplier   Fraud",
-"frm": "2023-03-28",
-"to": "2033-03-28",
-"by": "City of Ekurhuleni Metropolitan Municipality 2035-01-04 City of Ekurhuleni Metropolitan Municipality"
-},
-{
 "n": 395,
 "name": "ULUNDI SOLUTIONS",
 "reg": "2020/937272/07",
@@ -1568,16 +1238,6 @@
 "frm": "2022-09-14",
 "to": "2032-09-13",
 "by": "State Information Technology Agency"
-},
-{
-"n": 396,
-"name": "UVUYO CONSTRUCTION VILAKAZI, FREDDIE SIBUSISO VILAKAZI, THABANI RUDWICK 8 VUKUKHANYE ENTERPRISES 2014",
-"reg": "2021/824958/07",
-"type": "Restricted Supplier",
-"reason": "Non-and-Poor performance er   Submission of Fraudulent Invoices for goods never received by the department er   Fraud and conflict of interest er   Fraud",
-"frm": "2023-10-19",
-"to": "2033-10-19",
-"by": "Hessequa - WC Local Municipality 2033-03-28 City of Ekurhuleni Metropolitan Municipality 2036-01-09 Eskom 2035-01-04 City of Ekurhuleni Metropolitan Municipality"
 },
 {
 "n": 400,
@@ -1620,16 +1280,6 @@
 "by": "Amatola Water Board"
 },
 {
-"n": 404,
-"name": "ZERBACRAFT f 35 Name of Person          Id",
-"reg": "2016/002733/07",
-"type": "Restricted Supplier",
-"reason": "Poor performance",
-"frm": "2026-04-26",
-"to": "2036-04-26",
-"by": "Public Works, Roads and Infrastructure - Limpopo Generated on: 2026-09-15 15:56:03"
-},
-{
 "n": 405,
 "name": "ZSM DEVELOPERS AND PROJECTS",
 "reg": "2013/192219/07",
@@ -1638,15 +1288,5 @@
 "frm": "2024-09-20",
 "to": "2029-09-19",
 "by": "City of Cape Town Metropolitan Municipality"
-},
-{
-"n": 409,
-"name": "Zwangavho Trading 6 cc f 35",
-"reg": "2006/181516/23",
-"type": "Restricted Supplier",
-"reason": "Submission of Fraudulent Competency Certificate and Sales Contract of Vehicles",
-"frm": "2018-03-01",
-"to": "2028-02-28",
-"by": "Midvaal Local Municipality Generated on: 2026-09-15 15:56:03"
 }
 ]

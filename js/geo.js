@@ -245,9 +245,9 @@ export function fmtArea(m2) {
   return `${fmtNum(m2, 2)}${NBSP}m²`;
 }
 
+/** Lengths are always in metres to the centimetre, as on SG diagrams, so sides and perimeters compare at a glance. */
 export function fmtLength(m) {
   if (!Number.isFinite(m)) return '–';
-  if (m >= 1000) return `${fmtNum(m / 1000, 3)}${NBSP}km`;
   return `${fmtNum(m, 2)}${NBSP}m`;
 }
 

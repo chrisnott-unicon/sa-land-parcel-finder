@@ -12,11 +12,12 @@ Inputs (all public):
 
 Outputs (EPSG:4326 GeoJSON):
   awards_construction.geojson, municipalities.geojson, restricted_suppliers.geojson,
-  unplaced_awards.csv, build_meta.json
+  unplaced_awards.csv, excluded_awards.csv (award lines left out as not construction), build_meta.json
 """
 import json, re, csv, collections, datetime as dt, sys, os
 from shapely.geometry import shape, Point, mapping
 from shapely.prepared import prep
+from rules import SCOPE, out_of_scope, value_check, etype, supplier_name   # scope, value and enterprise-type rules
 
 SRC = sys.argv[1] if len(sys.argv) > 1 else '.'
 OUT = sys.argv[2] if len(sys.argv) > 2 else 'out'
@@ -25,8 +26,6 @@ P = lambda f: os.path.join(SRC, f)
 
 # ---------- construction filter (same rule as the benchmark dashboard) ----------
 CAT = re.compile(r'construct|civil engineering|services: (building|civil|electrical)', re.I)
-EXCL = re.compile(r'consult|professional|psp|panel of|feasibility|design guidelines|catering|cleaning|'
-                  r'security service|guarding|repair of portable|analyser|calibration', re.I)
 
 def amt(s):
     if s is None: return None
@@ -54,7 +53,9 @@ NAMEFIX = {'Big Five Hlabisa': 'KZN276', 'City of Cape Town': 'CPT', 'Dr Pixley 
            'Modimolle/Mookgophong': 'LIM368', 'Ngquza Hill': 'EC153', 'Nqutu': 'KZN242',
            'Sol Plaatjie': 'NC091', 'The Msunduzi': 'KZN225', 'Thembisile': 'MP315',
            # Names shared with municipalities disestablished in 2016; match the current one.
-           'Mbombela': 'MP326', 'Naledi': 'NW392'}
+           'Mbombela': 'MP326', 'Naledi': 'NW392', 'Mahikeng': 'NW383'}
+# Current names where Municipal Money still has the old one; munis.json is replaced every quarter, so rename here.
+RENAME = {'NW383': 'Mahikeng'}
 nk = lambda s: re.sub(r'[^a-z]', '', s.lower())
 byname = {nk(m['municipality.name']): c for c, m in MUN.items() if m['municipality.category'] in ('A', 'B')}
 G = json.load(open(P('mun.geojson')))
@@ -68,6 +69,11 @@ for f in G['features']:
     if not code: raise SystemExit(f'Unmatched boundary: {nm}')
     POLY.append((code, geom, prep(geom)))
 PROVNAME = {c: MUN[c]['municipality.province_name'] for c, _, _ in POLY}
+NAMES = {c: {MUN[c]['municipality.name'].split(' (')[0]} for c in PROVNAME}   # every name a client or register may use
+for c, nm in RENAME.items():
+    if c in MUN:
+        MUN[c]['municipality.name'] = nm
+        NAMES.setdefault(c, set()).add(nm)
 REP = {c: g.representative_point() for c, g, _ in POLY}
 def muni_of(lat, lon):
     pt = Point(lon, lat)
@@ -76,7 +82,7 @@ def muni_of(lat, lon):
     return None
 
 # ---------- client is a municipality? ----------
-MNAMES = sorted(((MUN[c]['municipality.name'].split(' (')[0], c) for c in PROVNAME), key=lambda x: -len(x[0]))
+MNAMES = sorted(((nm, c) for c in PROVNAME for nm in NAMES[c]), key=lambda x: -len(x[0]))
 def client_muni(client):
     cl = client or ''
     if not re.search(r'municipal|metro|city of', cl, re.I) or re.search(r'district', cl, re.I): return None
@@ -123,32 +129,38 @@ def date_check(d, closing):
         return d < (dt.date.fromisoformat((closing or '')[:10]) - dt.timedelta(days=365)).isoformat()
     except ValueError:
         return False
-feats, unplaced, seen = [], [], set()
+feats, unplaced, excluded, seen = [], [], [], set()
 for r in A:
-    if not CAT.search(r.get('category') or '') or EXCL.search(r.get('description') or ''): continue
+    if not CAT.search(r.get('category') or ''): continue
+    desc = re.sub(r'\s+', ' ', r.get('description') or '').strip()
     for a in (r.get('awards') or []):
         d = (a.get('date') or a.get('awardDate') or '')[:10]
         if d < '2023-12-01': continue
-        win = re.sub(r'\s+', ' ', a.get('company') or '').strip().upper().strip('()')
+        win = supplier_name(a.get('company'))
         v = amt(a.get('amt') or a.get('tenderAmount'))
         if not v or v < 10000 or v > 2e10: continue
         key = (r['id'], win, v, d)
         if key in seen: continue          # eTenders repeats some award lines
         seen.add(key)
+        why = out_of_scope(desc, win)
+        if why:
+            excluded.append({'tender_no': (r.get('tender_No') or '').strip(), 'client': (r.get('organ_of_State') or '').strip(),
+                             'award_date': d, 'award_value': round(v, 2), 'supplier': win, 'rule': why, 'description': desc})
+            continue
         rs = RIDX.get(cname(win))
         props = {
             'tender_id': r['id'], 'tender_no': (r.get('tender_No') or '').strip(),
-            'description': re.sub(r'\s+', ' ', r.get('description') or '').strip(),
+            'description': desc,
             'category': r.get('category'), 'client': (r.get('organ_of_State') or '').strip(),
             'province': r.get('province'), 'town': (r.get('town') or '').strip(),
             'award_date': d, 'award_value': round(v, 2) if v else None,
-            'supplier': win, 'enterprise_type': a.get('etype') or a.get('enterpriseType') or None,
+            'supplier': win, 'enterprise_type': (a.get('etype') or a.get('enterpriseType') or '').strip() or None,
             'csd_restricted': bool(rs),
             'csd_restriction': ({'reason': rs['reason'], 'from': rs['frm'], 'to': rs['to'],
                                  'by': rs['by'], 'active': rs['frm'] <= today <= rs['to'],
                                  'restricted_after_award': rs['frm'] > d} if rs else None),
         }
-        props['value_check'] = bool(v >= 1e9 and re.search(r'repair|refurb|maint|renovat|site \d', props['description'], re.I))
+        props['value_check'] = value_check(v, desc)
         props['date_check'] = date_check(d, r.get('closing_Date'))
         cm = client_muni(props['client'])
         props['client_municipality_code'] = cm
@@ -168,6 +180,9 @@ json.dump({'type': 'FeatureCollection', 'name': 'awards_construction', 'features
 with open(os.path.join(OUT, 'unplaced_awards.csv'), 'w', newline='', encoding='utf-8') as fh:
     w = csv.writer(fh); cols = ['tender_no', 'client', 'province', 'town', 'award_date', 'award_value', 'supplier', 'description']
     w.writerow(cols); [w.writerow([u[c] for c in cols]) for u in unplaced]
+with open(os.path.join(OUT, 'excluded_awards.csv'), 'w', newline='', encoding='utf-8') as fh:
+    w = csv.writer(fh); cols = ['tender_no', 'client', 'award_date', 'award_value', 'supplier', 'rule', 'description']
+    w.writerow(cols); [w.writerow([x[c] for c in cols]) for x in excluded]
 
 # ---------- municipal polygons ----------
 IRR = collections.defaultdict(dict)
@@ -182,14 +197,13 @@ for f in feats + [{'properties': u} for u in unplaced]:
     if not p.get('client_municipality_code') or p.get('value_check'): continue
     g = agg[p['client_municipality_code']]; v = p['award_value'] or 0
     g['n'] += 1; g['v'] += v; g['sup'][p['supplier']] += v
-    if p['enterprise_type'] == 'EME': g['eme'] += v
+    if etype(p['enterprise_type']) == 'EME': g['eme'] += v
     if p['csd_restricted']: g['rs'] += 1
 rby = collections.Counter()
 for e in RCO:
-    for code in PROVNAME:
-        m = MUN[code]
-        if len(m['municipality.name']) > 3 and \
-           re.search(r'\b' + re.escape(m['municipality.name'].split(' (')[0]) + r'\b', e['by'], re.I) and 'municipal' in e['by'].lower():
+    if 'municipal' not in e['by'].lower(): continue
+    for nm, code in MNAMES:
+        if len(nm) > 3 and re.search(r'\b' + re.escape(nm) + r'\b', e['by'], re.I):
             rby[code] += 1; e['by_code'] = code; break
 mf = []
 fy = lambda y: f'{y-1}/{str(y)[2:]}'
@@ -234,6 +248,11 @@ meta = {'built': today, 'awards_placed': len(feats), 'awards_unplaced': len(unpl
         'awards_date_check': sum(p['date_check'] for p in [f['properties'] for f in feats] + unplaced),
         'awards_value_check': sum(p['value_check'] for p in [f['properties'] for f in feats] + unplaced),
         'restricted_companies': len(RCO), 'restricted_with_location': sum(1 for f in rf if f['geometry']),
-        'municipalities': len(mf), 'period_from': '2023-12-01'}
+        'municipalities': len(mf), 'period_from': '2023-12-01',
+        'awards_excluded_not_construction': len(excluded),
+        'awards_value_excluded_not_construction': round(sum(x['award_value'] for x in excluded), 2),
+        'awards_excluded_by_rule': {name: {'count': sum(x['rule'] == name for x in excluded),
+                                           'value': round(sum(x['award_value'] for x in excluded if x['rule'] == name), 2)}
+                                    for name, _ in SCOPE}}
 json.dump(meta, open(os.path.join(OUT, 'build_meta.json'), 'w'), indent=1)
 print(json.dumps(meta, indent=1))

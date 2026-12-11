@@ -52,10 +52,11 @@ It is a static site with no server, no database, no sign-in and no tracking. It 
 - Share link, print/PDF report, directions, and save to the device.
 
 **Public procurement (Tenders tab)**
-- **Construction awards:** awards published on eTenders since 1 Dec 2023. On 6 Dec 2026 the map placed 4 494 awards worth R 242 086 921 049,42.
+- **Construction awards:** awards published on eTenders since 1 Dec 2023. On 11 Dec 2026 the map placed 4 302 awards worth R 232 897 105 304,39. 8 of those values, worth R 27 409 820 281,64, are flagged as probable capture errors and left out of the totals, shading and largest awards, which leaves R 205 487 285 022,75.
   - Shown as clustered points. Each cluster label gives the count and total value.
   - Point colour shows the enterprise type: EME, QSE, generic or not stated.
-  - A red ring marks a supplier now on the restricted list. A dashed outline marks a value that is probably a capture error.
+  - A red ring marks a supplier now on the restricted list. A dashed outline at the smallest size marks a value that is probably a capture error.
+  - Lines that are not construction work (professional services, supply only, radar, transformer or locomotive maintenance) are left out and listed in `data/procurement/excluded_awards.csv`; the Tenders tab gives the count and value by rule.
 - **Award popups:** tender number, description, client, supplier, value as R 1 234 567,89 and date as 24 Nov 2026.
   - Every popup says how the point was placed.
   - It also warns about restricted suppliers, probable capture errors, repeated lines, future dates and towns outside the tender's province.
@@ -208,9 +209,11 @@ The browser calls the CSG ArcGIS REST service directly. The service allows cross
    - It is published government data shown as received.
    - **Matching:** awards are matched to the restricted list by company name only, not registration number.
    - **Location:** award points sit at the tender's town, which is often the client's office.
-   - **Capture errors:** some values and dates are capture errors. On 6 Dec 2026:
-     - 6 placed awards worth R 20 223 884 229,22 are flagged as probable value errors;
-     - 6 carry a doubtful date, one of them after 6 Dec 2026.
+   - **Capture errors:** some values and dates are capture errors. On 11 Dec 2026:
+     - 8 placed awards worth R 27 409 820 281,64 are flagged as probable value errors (far above the CIDB grade the tender asks for, or R 1 bn or more for repairs or a small asset such as a school). The site leaves them out of every total;
+     - 5 placed awards carry a doubtful date.
+   - **Not construction:** 1 054 award lines worth R 34 314 137 154,41 are left out by the scope rules in `tools/procurement/rules.py`.
+   - **CIDB grade limits** in `rules.py` are not yet checked against the gazette.
    - **Left out:** award lines that eTenders marks as deleted, and lines that repeat the tender number, supplier and value of an earlier line.
    - Naming companies as restricted carries reputational risk. Keep the disclaimer prominent.
    - The data is refreshed by a scheduled GitHub Action (see below). The map shows the date of the last change.

@@ -234,7 +234,7 @@ export function createTenderSites({ map, focusMap, isMobile, requestOn, onLoad }
         h('label', { class: 'field wide' }, h('span', null, t('tsSearch')),
           h('input', { id: 'ts-q', type: 'search', value: st.filter.q, autocomplete: 'off', oninput: debounce((e) => { st.filter = { ...st.filter, q: e.target.value }; applyFilter(); }, 200) })),
         h('label', { class: 'field wide' }, h('span', null, t('tsLibrary')),
-          h('select', { id: 'ts-library', onchange: (e) => { st.filter = { ...st.filter, library: e.target.value }; applyFilter(); } },
+          h('select', { id: 'ts-library', 'aria-label': t('tsLibrary'), onchange: (e) => { st.filter = { ...st.filter, library: e.target.value }; applyFilter(); } },
             [['', t('any')], ...libraries.map((l) => [l, l])].map(([v, text]) => h('option', { value: v, selected: v === st.filter.library || null }, text))))),
       h('div', { id: 'ts-list' }, list()),
       h('div', { class: 'actions' },

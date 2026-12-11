@@ -30,29 +30,34 @@ export function normaliseSgCode(text) {
 const inSaLat = (v) => v <= -21.5 && v >= -35.5;
 const inSaLon = (v) => v >= 15.5 && v <= 33.5;
 
-function parseCoordinates(raw) {
+// A number as South Africans write it: 61536.9, 61536,9, 61 536,9 or 3 260 657,31, with
+// a space or no-break space between thousands and a hyphen or minus sign.
+const NUM = String.raw`[-\u2212]?\d{1,3}(?:[ \u00a0\u202f]\d{3})+(?:[.,]\d+)?|[-\u2212]?\d+(?:[.,]\d+)?`;
+const LABELLED = new RegExp(String.raw`\b([YX])\s*[:=]?\s*(${NUM})`, 'g');
+const toNumber = (s) => parseFloat(s.replace(/[ \u00a0\u202f]/g, '').replace('\u2212', '-').replace(',', '.'));
+const isLo = (Y, X) => Number.isFinite(Y) && Number.isFinite(X) && Math.abs(Y) < 400000 && X > 2300000 && X < 4000000;
+
+function parseCoordinates(raw, loZoneHint) {
   const t = raw.trim().toUpperCase();
 
-  // Lo coordinates: "Lo31 Y 61536.9 X 3269652.31" or "LO31 61536.9 3269652.31"
+  // Lo coordinates: "Lo31 Y 61536.9 X 3269652.31", "LO31 61536.9 3269652.31", or the site's
+  // own "Y 75 975,23 · X 3 265 120,57", which carries no zone: the map's zone is used then.
   const lo = t.match(/\bLO\s*(1[5-9]|2\d|3[13])\b/);
-  if (lo) {
-    const cm = parseInt(lo[1], 10);
-    const rest = t.replace(lo[0], ' ');
-    const y = rest.match(/\bY\s*[:=]?\s*(-?\d+(?:[.,]\d+)?)/);
-    const x = rest.match(/\bX\s*[:=]?\s*(-?\d+(?:[.,]\d+)?)/);
-    let Y, X;
-    if (y && x) {
-      Y = parseFloat(y[1].replace(',', '.'));
-      X = parseFloat(x[1].replace(',', '.'));
-    } else {
-      const nums = rest.match(/-?\d+(?:\.\d+)?/g) || [];
-      if (nums.length === 2) [Y, X] = nums.map(Number);
-    }
-    if (Number.isFinite(Y) && Number.isFinite(X) && Math.abs(Y) < 400000 && X > 2300000 && X < 4000000 && cm % 2 === 1) {
-      const p = fromLo(Y, X, cm);
-      return { kind: 'point', lat: p.lat, lon: p.lon, source: 'lo', lo: { y: Y, x: X, cm } };
-    }
-    return null;
+  const rest = lo ? t.replace(lo[0], ' ') : t;
+  const labels = {};
+  for (const m of rest.matchAll(LABELLED)) labels[m[1]] ??= toNumber(m[2]);
+  let Y = labels.Y;
+  let X = labels.X;
+  if (lo && !isLo(Y, X)) {
+    const nums = [...rest.matchAll(new RegExp(NUM, 'g'))].map((m) => toNumber(m[0]));
+    if (nums.length === 2) [Y, X] = nums;
+  }
+  if (lo || isLo(Y, X)) {
+    const cm = lo ? parseInt(lo[1], 10) : loZoneHint;
+    if (!isLo(Y, X) || (cm && cm % 2 !== 1)) return null;
+    if (!cm) return { kind: 'hint', key: 'hintLoZone' };
+    const p = fromLo(Y, X, cm);
+    return { kind: 'point', lat: p.lat, lon: p.lon, source: 'lo', lo: { y: Y, x: X, cm }, zoneAssumed: !lo };
   }
 
   // Degrees, minutes, seconds with hemisphere letters.
@@ -87,14 +92,14 @@ function parseCoordinates(raw) {
  *   farm {number, portion, remainder, division, name}, holding {...},
  *   name {text}, hint {key}
  */
-export function parseQuery(raw) {
+export function parseQuery(raw, { loZone = null } = {}) {
   const text = String(raw || '').trim();
   if (!text) return [];
 
   const code = normaliseSgCode(text);
   if (code) return [{ kind: 'sg', code }];
 
-  const point = parseCoordinates(text);
+  const point = parseCoordinates(text, loZone);
   if (point) return [point];
 
   const tokens = text
@@ -210,7 +215,7 @@ export function describeIntent(i) {
   const por = i.remainder ? (i.portion ? `Remainder of Portion ${i.portion} of ` : 'Remainder of ') : i.portion ? `Portion ${i.portion} of ` : '';
   switch (i.kind) {
     case 'sg': return `SG code ${i.code}`;
-    case 'point': return `${i.lat.toFixed(6)}, ${i.lon.toFixed(6)}`;
+    case 'point': return i.lo ? `Lo${i.lo.cm} Y ${i.lo.y} X ${i.lo.x}` : `${i.lat.toFixed(6)}, ${i.lon.toFixed(6)}`;
     case 'erf': return `${por}Erf ${i.number}, township starting “${i.town}”`;
     case 'farm': return `${por}Farm ${i.name ? i.name + ' ' : ''}No. ${i.number}${i.division ? ' ' + i.division : ''}`;
     case 'holding': return `${por}Holding ${i.number}${i.name ? ' ' + i.name : ''}`;

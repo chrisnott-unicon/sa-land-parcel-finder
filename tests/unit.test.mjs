@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import {
-  toLo, fromLo, toUtm, loZone, polygonArea, boundarySchedule, fmtNum, fmtArea, fmtDms, fmtAngle,
+  toLo, fromLo, toUtm, loZone, polygonArea, boundarySchedule, fmtNum, fmtArea, fmtLength, fmtDms, fmtAngle,
   parseAngle, geodesicDistance, vertexLabel, loDirection, gridBearing,
 } from '../js/geo.js';
 import { parseQuery, buildQueries, normaliseSgCode, sqlText } from '../js/search.js';
@@ -117,6 +117,48 @@ test('search: coordinates', () => {
   assert.deepEqual([f.lat, f.lon], [-29.555, 30.305]);
 });
 
+test('search: Lo coordinates in South African number format', () => {
+  const near = (i, lat, lon, tol = 1e-6) => assert.ok(i.kind === 'point' && Math.abs(i.lat - lat) < tol && Math.abs(i.lon - lon) < tol, JSON.stringify(i));
+  const ref = fromLo(61536.9, 3260657.31, 31);
+  const [a] = parseQuery('Lo31 Y 61 536,9 X 3260657,31');
+  near(a, ref.lat, ref.lon);
+  assert.deepEqual(a.lo, { y: 61536.9, x: 3260657.31, cm: 31 });
+  near(parseQuery('Lo31 Y 61\u00a0536,9 · X 3\u202f260\u202f657,31')[0], ref.lat, ref.lon);
+  near(parseQuery('lo31 y=61536.9 x=3260657.31')[0], ref.lat, ref.lon);
+  near(parseQuery('Lo31 61 536,9 3 260 657,31')[0], ref.lat, ref.lon);
+  // The property panel's own text, copied without the zone, takes the zone of the map view.
+  const [b] = parseQuery('Y 75 975,23 · X 3 265 120,57', { loZone: 31 });
+  const refB = fromLo(75975.23, 3265120.57, 31);
+  near(b, refB.lat, refB.lon);
+  assert.equal(b.zoneAssumed, true);
+  assert.deepEqual(parseQuery('Y 75 975,23 · X 3 265 120,57'), [{ kind: 'hint', key: 'hintLoZone' }]);
+  // West of the central meridian Y is positive; east of it the panel shows a minus sign (U+2212).
+  const [c] = parseQuery('Lo29 Y \u221212 345,6 X 3 300 000,0');
+  const refC = fromLo(-12345.6, 3300000, 29);
+  near(c, refC.lat, refC.lon);
+  assert.ok(c.lon > 29);
+  // Every point copied from the panel or the coordinate box searches back to itself.
+  for (const [lat, lon] of [[-29.5432581, 30.3651151], [-25.7479, 28.2293], [-33.9249, 18.4241], [-22.95, 30.48]]) {
+    const lo = toLo(lat, lon);
+    near(parseQuery(`Y ${fmtNum(lo.y, 2)} · X ${fmtNum(lo.x, 2)}`, { loZone: lo.lo })[0], lat, lon, 1e-6);
+    near(parseQuery(`Lo${lo.lo} Y ${lo.y.toFixed(2)} X ${lo.x.toFixed(2)}`)[0], lat, lon, 1e-6);
+    near(parseQuery(`Lo${lo.lo} Y ${fmtNum(lo.y, 2)} · X ${fmtNum(lo.x, 2)}`, { loZone: lo.lo === 31 ? 19 : 31 })[0], lat, lon, 1e-6);
+    near(parseQuery(`${fmtNum(lat, 5)}; ${fmtNum(lon, 5)}  ·  Lo${lo.lo} Y ${fmtNum(lo.y, 0)} X ${fmtNum(lo.x, 0)}`)[0], lat, lon, 1e-4);
+  }
+  // Even-numbered zones do not exist, and an erf search is not mistaken for a coordinate.
+  assert.equal(parseQuery('Lo30 Y 61 536,9 X 3 260 657,31')[0].kind, 'hint');
+  assert.equal(parseQuery('Erf 75 Howick')[0].kind, 'erf');
+  assert.equal(parseQuery('-29,501583; 30,216478')[0].lat, -29.501583);
+});
+
+test('lengths stay in metres and areas switch to hectares at 1 ha', () => {
+  const plain = (s) => s.replace(/[\u00a0\u202f]/g, ' ');
+  assert.equal(plain(fmtLength(530.345)), '530,35 m');
+  assert.equal(plain(fmtLength(1026.4)), '1 026,40 m');
+  assert.equal(plain(fmtArea(9999.4)), '9 999,40 m²');
+  assert.equal(plain(fmtArea(12345)), '1,2345 ha (12 345 m²)');
+});
+
 test('search: erven', () => {
   assert.deepEqual(parseQuery('Erf 648 Hilton'), [{ kind: 'erf', number: 648, portion: null, remainder: false, town: 'HILTON' }]);
   assert.deepEqual(parseQuery('RE/648 Hilton')[0], { kind: 'erf', number: 648, portion: null, remainder: true, town: 'HILTON' });
@@ -202,4 +244,10 @@ test('CSV has the vertex and side tables', () => {
   assert.match(c, /Vertex,Latitude,Longitude,Y \(Lo31\),X \(Lo31\)/);
   assert.match(c, /\r\nAB,69\.13,/);
   assert.equal(safeFileName('Remainder of Erf 648 Hilton', 'N0FT01400000064800000'), 'Remainder-of-Erf-648-Hilton_N0FT01400000064800000');
+});
+
+test('every interface string is translated into Afrikaans and isiZulu', async () => {
+  const { missingKeys } = await import('../js/i18n.js');
+  assert.deepEqual(missingKeys('af'), []);
+  assert.deepEqual(missingKeys('zu'), []);
 });

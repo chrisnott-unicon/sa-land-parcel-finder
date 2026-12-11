@@ -19,6 +19,25 @@ All sources are public.
 
 **Construction categories.** `update.py` reads the eTenders category list and keeps the categories that match the `CAT` rule in `build_layers.py`: Civil engineering, Construction, Construction of buildings, Services: Building, Services: Civil, Services: Electrical, and Specialised construction activities. If eTenders adds or renames a matching category, the run summary says so.
 
+**Construction scope.** These categories also hold work that is not construction. `rules.py` leaves out an award line when, in this order:
+- the description is professional or other services: consultants, engineers or architects appointed, construction monitoring or supervision, catering, cleaning, security and the like (`EXCL`);
+- it is supply and delivery only: goods, materials or spares, with no installation, erection, construction, repair or other work named;
+- it is radar equipment, unless a tower or other construction is named;
+- it is maintenance or repair of transformers, switchgear or locomotives, with no construction, building or civil work named;
+- the supplier's name contains "consult" and the description names no construction at all. Many firms called "consulting" build, so their name alone is not enough: on TCTA's MCWAP-2A, Entsika Consulting Services is Sinohydro's joint-venture partner, and the two award lines add up to the R 17,2 bn contract.
+
+Every line left out is listed with its rule in `data/procurement/excluded_awards.csv`, and `meta.json` gives the count and value in `awards_excluded_not_construction`, `awards_value_excluded_not_construction` and `awards_excluded_by_rule`.
+
+**Checks on awards.**
+- `value_check` marks a value that is probably a capture error. Such a line stays in the layer but is left out of the municipal totals. It is set when:
+  - the description asks for a CIDB grade ("8 GB or higher", "7CE", "grade 6") and the value is more than 5 times that grade's upper limit. The limits are in `CIDB_GRADE_LIMIT` in `rules.py`, believed to be those of the 2019 adjustment (Government Gazette 42561) and still to be checked against the gazette. The margin allows for VAT, escalation and term contracts, which reach 3 to 5,4 times the limit (the 5,4 one is flagged); the capture errors found were 38 to 88 times it;
+  - or the value is R 1 bn or more for a school, clinic, hall, house, toilets, library, community centre, road repair or similar small asset;
+  - or the value is R 1 bn or more for repair, refurbishment, maintenance or renovation work, or for a numbered site.
+- `date_check` marks an award date after the build date, or more than a year before the tender closed.
+- `enterprise_type` is the type as published, trimmed. The municipal EME share classes it with `etype` in `rules.py`: EME if it contains the word "eme", "exempted micro" or "emerging"; else QSE if it contains "qse" or "qualifying small"; else GEN if it starts with "gen" or "large", or contains "generic" or the word "lme"; else Other.
+- Supplier names are upper case with brackets balanced: eTenders wraps many names in brackets and cuts some off inside one.
+- `RENAME` in `build_layers.py` gives current names where Municipal Money still has an old one (NW383 Mahikeng).
+
 ## Scheduled refresh
 
 `.github/workflows/refresh-procurement.yml` runs `update.py`. Times are SAST; GitHub may start a scheduled run late when it is busy.
@@ -49,7 +68,7 @@ All sources are public.
 - The User-Agent names the project and the repository URL. It does not include anyone's e-mail address.
 
 **Commit rule**
-- The run rebuilds into a temporary folder and compares `awards.json`, `municipalities.json`, `restricted.json` and `unplaced_awards.csv` with the published files.
+- The run rebuilds into a temporary folder and compares `awards.json`, `municipalities.json`, `restricted.json`, `unplaced_awards.csv` and `excluded_awards.csv` with the published files.
 - Only if one of them changed does it:
   - copy the layers and the changed inputs in;
   - set `meta.json` `updated`;
@@ -60,8 +79,7 @@ All sources are public.
 **Log**
 - `data/update_log.csv` has one row per run that changed the layers. Its columns are date, job, tenders_fetched, added, removed, date_check, value_check, unplaced, awards_placed, awards_value_placed and restricted_companies.
 - `added` and `removed` compare award lines (placed and unplaced) with the previous build, by tender number + supplier + value.
-- `date_check` counts award dates after the build date, or more than a year before the tender closed.
-- `value_check` counts values of R 1 bn or more on repair or maintenance work.
+- `date_check` and `value_check` count the award lines with those flags (see Checks on awards).
 - Every run, changed or not, writes the same figures to the run's summary page in Actions.
 
 **Failures**
@@ -101,7 +119,13 @@ curl -sL https://ocpo.treasury.gov.za/RestrictedSupplier/RestrictedSuppliersRepo
 pdftotext -layout rs.pdf rs.txt && python3 parse_restricted.py rs.txt rs.json
 ```
 
-Keep only the rows whose `reg` is a company number (`2012/189440/07`) before saving as `src/restricted.json`.
+`parse_restricted.py` writes companies only, and stops with an error, writing nothing, if any row looks run together with another:
+- pdftotext shifts the columns from page to page and wraps long cells, so a row is found by the line with its number and both dates, and its wrapped lines by blank lines between rows or, failing those, by the next row number;
+- the parse fails if the row numbers do not run 1, 2, 3, … without a gap, if cells are centred in their rows with no blank lines between rows (a wrapped line could then belong to either row), or if a page has numbers but no row could be read;
+- a row fails if it has a date in its name, reason or Restricted By text, page header or footer text, text left of the names, a person's name (`SURNAME, F`), or a name ending in a stray piece of a registration number (` 20`, ` 19` or ` 201`). Numbered names such as `Ensemble Trading 2053 CC` pass.
+- `test_parse_restricted.py` holds small text samples of these layouts. The parser was written while the report could not be downloaded, so it has not yet been run on the real report.
+
+If it fails, read the rows it names in `rs.txt` and fix the parser; do not publish the register by hand. Save its output as `src/restricted.json`.
 
 ```bash
 python3 build_layers.py src out

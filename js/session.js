@@ -509,7 +509,7 @@ export function createSession({ map, pane, isMobile, showTab, focusMap, toast, s
     if (f.kind === 'point') {
       const utm = toUtm(m.lat, m.lon);
       facts.push(row(t('decimalDeg'), `${fmtNum(m.lat, 6)}; ${fmtNum(m.lon, 6)}`), row(t('dms'), `${fmtDms(m.lat, 'N', 'S')} ${fmtDms(m.lon, 'E', 'W')}`),
-        row(t('loCoords', { lo: m.lo.lo }), `Y ${fmtNum(m.lo.y, 2)} · X ${fmtNum(m.lo.x, 2)}`), row(t('utm', { zone: utm.zone, hemi: utm.hemi }), `E ${fmtNum(utm.e, 1)} · N ${fmtNum(utm.n, 1)}`),
+        row(t('loCoordsLabel'), `Lo${m.lo.lo} Y ${fmtNum(m.lo.y, 2)} · X ${fmtNum(m.lo.x, 2)}`), row(t('utm', { zone: utm.zone, hemi: utm.hemi }), `E ${fmtNum(utm.e, 1)} · N ${fmtNum(utm.n, 1)}`),
         row(t('sessElevation'), P?.status === 'ready' ? `${fmtNum(P.elev[0], 0)} m` : P?.status === 'loading' ? t('sessElevLoading') : P?.status === 'error' ? t('sessElevFailed')
           : h('button', { type: 'button', class: 'link', id: 'sess-elev', onclick: () => loadElevation(f) }, t('sessGetElevation'))));
     } else if (f.kind === 'line') {

@@ -126,7 +126,10 @@ export async function nationalMetadata(opts) {
   const json = await arcgisRequest(`${CSG.portalItem}/${CSG.nationalMetadataItem}`, {}, { ...opts, retries: 0 });
   const snippet = String(json.snippet || '');
   const date = (snippet.match(/(\d{1,2} [A-Z][a-z]+ \d{4})/) || [])[1] || null;
+  const dm = date && date.match(/^(\d{1,2}) ([A-Z][a-z]{2})[a-z]* (\d{4})$/);
+  const mi = dm ? 'JanFebMarAprMayJunJulAugSepOctNovDec'.indexOf(dm[2]) / 3 : -1;
+  const dateMs = mi >= 0 && Number.isInteger(mi) ? Date.UTC(Number(dm[3]), mi, Number(dm[1])) : null;
   const counts = {};
   for (const m of snippet.matchAll(/([A-Za-z ]+?)\s*=\s*([\d  ]+)/g)) counts[m[1].trim()] = parseInt(m[2].replace(/\s/g, ''), 10);
-  return { date, counts, modified: json.modified };
+  return { date, dateMs, counts, modified: json.modified };
 }

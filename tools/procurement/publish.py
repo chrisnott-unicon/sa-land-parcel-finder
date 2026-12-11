@@ -65,9 +65,12 @@ for f in awards['features']:
 write('awards.json', awards)
 
 write('restricted.json', load(BUILD, 'restricted_suppliers.geojson'))
-shutil.copy(os.path.join(BUILD, 'unplaced_awards.csv'), os.path.join(OUT, 'unplaced_awards.csv'))
+for name in ('unplaced_awards.csv', 'excluded_awards.csv'):
+    shutil.copy(os.path.join(BUILD, name), os.path.join(OUT, name))
 meta = load(BUILD, 'build_meta.json')
 meta['published'] = dt.date.today().isoformat()
+# The site and the SEO pages date the data by 'updated'. update.py sets it again only when a layer changed.
+meta['updated'] = meta['published']
 meta['corrections'] = fixed
 write('meta.json', meta)
 print('\n'.join(fixed) or 'no corrections needed')

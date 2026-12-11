@@ -10,13 +10,15 @@ import { createTenderSites } from './tender-sites.js';
 import {
   PROC_DATA, ETYPES, RESTRICTED_COLOR, METRICS, fmtRand, fmtRandShort, fmtIsoDate, fmtPct,
   indexMunicipalities, prepareAwards, emptyFilter, filterAwards, isFiltered, summarise, shade, legendRows,
-  awardRadius, pointInGeometry, groupRestricted, awardsToCSV,
+  awardRadius, pointInGeometry, groupRestricted, awardsToCSV, EXCLUDED_RULE_KEY,
 } from './procurement-data.js';
 
 const LF = window.L;
 // Below this zoom a click on the shading selects the municipality; from here on
 // clicks go to the parcels underneath.
 const PARCEL_ZOOM = 13;
+// At street level the legend would cover the parcels, so it folds away until the user zooms out again.
+const LEGEND_FOLD_ZOOM = 16;
 const VALUE_STEPS = [0, 1e5, 5e5, 1e6, 5e6, 1e7, 5e7, 1e8, 5e8, 1e9];
 const ETYPE_COLOR = Object.fromEntries(ETYPES.map((e) => [e.id, e.color]));
 const PROC_LAYERS = ['awards', 'munis', 'restricted'];
@@ -93,8 +95,9 @@ export function createProcurement({ map, pane, showTab, focusMap, isMobile }) {
   function awardMarker(r) {
     const m = LF.circleMarker([r.lat, r.lon], {
       pane: 'procPoints',
-      radius: awardRadius(r.award_value),
-      value: r.award_value,
+      // A value flagged as a probable capture error gets the smallest circle, not the biggest.
+      radius: awardRadius(r.value_check ? 0 : r.award_value),
+      value: r.value_check ? 0 : r.award_value,
       color: r.csd_restricted ? RESTRICTED_COLOR : r.value_check ? '#2b2b2b' : '#ffffff',
       weight: r.csd_restricted ? 3 : r.value_check ? 2 : 1.5,
       dashArray: r.value_check ? '3 3' : null,
@@ -102,7 +105,7 @@ export function createProcurement({ map, pane, showTab, focusMap, isMobile }) {
       fillOpacity: 0.88,
       bubblingMouseEvents: false,
     });
-    m.bindTooltip(() => h('span', null, `${r.supplier} · ${fmtRandShort(r.award_value)}`), { direction: 'top', offset: [0, -4] });
+    m.bindTooltip(() => h('span', null, `${r.supplier} · ${fmtRandShort(r.award_value)}${r.value_check ? ` (${t('valueToCheck')})` : ''}`), { direction: 'top', offset: [0, -4] });
     m.bindPopup(() => awardPopup(r), { maxWidth: 320, minWidth: 240, className: 'proc-popup', autoPanPaddingTopLeft: [16, 70], autoPanPaddingBottomRight: [16, isMobile() ? 160 : 40] });
     return m;
   }
@@ -142,7 +145,7 @@ export function createProcurement({ map, pane, showTab, focusMap, isMobile }) {
       const n = g.items.length;
       const m = LF.marker([g.lat, g.lon], {
         icon: LF.divIcon({ className: 'proc-rs', iconSize: [30, 30], html: `<span>${n}</span>` }),
-        title: `${t('rsMarkerTitle', { n, by: g.by })}`,
+        title: t('rsMarkerTitle', { n, by: g.by }),
         zIndexOffset: 600,
         riseOnHover: true,
       });
@@ -230,7 +233,7 @@ export function createProcurement({ map, pane, showTab, focusMap, isMobile }) {
         h('dt', null, t('popClient')), h('dd', null, r.client),
         h('dt', null, t('popSupplier')), h('dd', null, r.supplier, h('span', { class: 'pop-et' }, ` (${etypeLabel(r)})`)),
         h('dt', null, t('popValue')), h('dd', { class: 'num' }, fmtRand(r.award_value)),
-        h('dt', null, t('popDate')), h('dd', null, fmtIsoDate(r.award_date)),
+        h('dt', null, t('popDate')), h('dd', null, awardDate(r)),
         h('dt', null, t('popCategory')), h('dd', null, r.category),
         h('dt', null, t('popPlace')), h('dd', null, [r.town, r.municipality].filter(Boolean).join(', ')),
       ),
@@ -238,6 +241,12 @@ export function createProcurement({ map, pane, showTab, focusMap, isMobile }) {
       notes,
     );
   }
+
+  // A date in the future or flagged by the build is shown with a warning, never as a plain award date.
+  const awardDate = (r) => (r.futureDate || r.date_check ? t('dateToCheck', { d: fmtIsoDate(r.award_date) }) : fmtIsoDate(r.award_date));
+  const awardLine = (r) => h('button', { type: 'button', class: 'result', onclick: () => openAward(r) },
+    h('span', { class: 't' }, r.supplier),
+    h('span', { class: 's' }, `${fmtRandShort(r.award_value)} · ${r.client} · ${awardDate(r)}`));
 
   function restrictedPopup(g) {
     return h('div', { class: 'proc-pop' },
@@ -328,10 +337,17 @@ export function createProcurement({ map, pane, showTab, focusMap, isMobile }) {
   const applyFiltersSoon = debounce(applyFilters, 250);
 
   let zoomedIn = map.getZoom() >= PARCEL_ZOOM;
+  let detail = map.getZoom() >= LEGEND_FOLD_ZOOM;
+  let folded = false;
   map.on('zoomend', () => {
     const now = map.getZoom() >= PARCEL_ZOOM;
     if (now !== zoomedIn && muniLayer && map.hasLayer(muniLayer)) restyleMunis();
     zoomedIn = now;
+    const nowDetail = map.getZoom() >= LEGEND_FOLD_ZOOM;
+    const d = legendEl?.querySelector('details');
+    if (d && nowDetail && !detail && d.open) { d.open = false; folded = true; }
+    else if (d && !nowDetail && detail && folded) { d.open = true; folded = false; }
+    detail = nowDetail;
   });
 
   // ------------------------------------------------------------ municipality
@@ -415,8 +431,8 @@ export function createProcurement({ map, pane, showTab, focusMap, isMobile }) {
           h('thead', null, h('tr', null, h('th', null, t('popSupplier')), h('th', null, t('popDate')), h('th', null, t('popValue')))),
           h('tbody', null, own.slice(0, 50).map((r) => h('tr', null,
             h('td', null, h('button', { type: 'button', class: 'link', onclick: () => openAward(r) }, r.supplier)),
-            h('td', null, fmtIsoDate(r.award_date)),
-            h('td', null, fmtRandShort(r.award_value))))))),
+            h('td', null, awardDate(r)),
+            h('td', null, r.value_check ? `${fmtRandShort(r.award_value)} (${t('valueToCheck')})` : fmtRandShort(r.award_value))))))),
         own.length > 50 ? h('p', { class: 'note' }, t('muniOwnMore', { n: own.length - 50 })) : null,
       ] : null,
       restricted.length ? [
@@ -466,7 +482,7 @@ export function createProcurement({ map, pane, showTab, focusMap, isMobile }) {
 
   function select(id, label, options, value, onchange) {
     return h('label', { class: 'field' }, h('span', null, label),
-      h('select', { id, onchange }, options.map(([v, text]) => h('option', { value: String(v), selected: String(v) === String(value) || null }, text))));
+      h('select', { id, 'aria-label': label, onchange }, options.map(([v, text]) => h('option', { value: String(v), selected: String(v) === String(value) || null }, text))));
   }
 
   function filterForm() {
@@ -505,21 +521,26 @@ export function createProcurement({ map, pane, showTab, focusMap, isMobile }) {
         h('label', { class: 'check wide' },
           h('input', { id: 'proc-restricted', type: 'checkbox', checked: f.restrictedOnly || null, onchange: (e) => { set('restrictedOnly', e.target.checked); applyFilters(); } }),
           t('filterRestrictedOnly')),
-        h('div', { class: 'wide' }, h('button', { type: 'button', class: 'btn small', onclick: () => { st.filter = emptyFilter(); renderFilters(); applyFilters(); } }, t('filterReset'))),
+        h('div', { class: 'wide' }, h('button', { type: 'button', id: 'proc-reset', class: 'btn small', onclick: () => { st.filter = emptyFilter(); renderFilters(); applyFilters(); } }, t('filterReset'))),
       ),
     );
   }
 
   function renderFilters() {
     const host = document.getElementById('proc-filter-host');
-    if (host) fill(host, filterForm());
+    if (!host) return;
+    const focused = host.contains(document.activeElement) ? document.activeElement.id : null;
+    fill(host, filterForm());
+    if (focused) document.getElementById(focused)?.focus();
   }
 
   function renderResults() {
     const host = document.getElementById('proc-results');
     if (!host) return;
     const s = summarise(st.filtered);
-    const top = [...st.filtered].sort((a, b) => b.award_value - a.award_value).slice(0, 15);
+    const byValue = [...st.filtered].sort((a, b) => b.award_value - a.award_value);
+    const top = byValue.filter((r) => !r.value_check).slice(0, 15);
+    const flagged = byValue.filter((r) => r.value_check);
     fill(host,
       h('div', { class: 'proc-summary', id: 'proc-summary', role: 'status', 'aria-live': 'polite' },
         h('p', { class: 'big' }, t('sumAwards', { n: fmtNum(s.count, 0), v: fmtRand(s.value) })),
@@ -528,7 +549,7 @@ export function createProcurement({ map, pane, showTab, focusMap, isMobile }) {
           h('li', null, t('sumEme', { p: fmtPct(s.emeShare) })),
           s.topSupplier ? h('li', null, t('sumTopSupplier', { name: s.topSupplier.name, v: fmtRandShort(s.topSupplier.value), p: fmtPct(s.topSupplier.share) })) : null,
           s.restricted ? h('li', null, t('sumRestricted', { n: s.restricted })) : null,
-          s.flagged ? h('li', null, t('sumFlagged', { n: s.flagged, v: fmtRandShort(s.flaggedValue) })) : null,
+          s.flagged ? h('li', null, t('sumFlagged', { n: s.flagged, v: fmtRand(s.flaggedValue, 0) })) : null,
           s.duplicates ? h('li', null, t('sumDuplicates', { n: s.duplicates, v: fmtRandShort(s.duplicateValue) })) : null,
         ) : h('p', { class: 'note' }, t('noAwardsMatch')),
         !st.on?.awards ? h('p', { class: 'note' }, t('awardsLayerOff')) : null,
@@ -539,10 +560,12 @@ export function createProcurement({ map, pane, showTab, focusMap, isMobile }) {
       ) : null,
       top.length ? [
         h('h3', { class: 'section-title' }, t('largestAwards')),
-        h('div', { id: 'proc-top' }, top.map((r) => h('button', { type: 'button', class: 'result', onclick: () => openAward(r) },
-          h('span', { class: 't' }, r.supplier),
-          h('span', { class: 's' }, `${fmtRandShort(r.award_value)} · ${r.client} · ${fmtIsoDate(r.award_date)}`)))),
+        h('div', { id: 'proc-top' }, top.map(awardLine)),
       ] : null,
+      flagged.length ? h('details', { class: 'proc-flagged' },
+        h('summary', null, t('flaggedAwards', { n: flagged.length })),
+        h('p', { class: 'note' }, t('flaggedAwardsNote')),
+        h('div', { id: 'proc-flagged' }, flagged.map(awardLine))) : null,
     );
   }
 
@@ -604,6 +627,13 @@ export function createProcurement({ map, pane, showTab, focusMap, isMobile }) {
           h('div', { class: 'inner' },
             h('p', null, t('unplacedBody', { n: fmtNum(meta.awards_unplaced, 0), v: fmtRand(meta.awards_value_unplaced), placed: fmtRand(meta.awards_value_placed), total: fmtRand(Math.round((meta.awards_value_placed + meta.awards_value_unplaced) * 100) / 100) })),
             h('a', { class: 'btn small', href: PROC_DATA.unplaced, download: 'unplaced_awards.csv' }, icon('i-download'), t('downloadCsv')))),
+        meta.awards_excluded_not_construction ? h('details', null,
+          h('summary', null, t('excludedTitle', { n: fmtNum(meta.awards_excluded_not_construction, 0) })),
+          h('div', { class: 'inner' },
+            h('p', null, t('excludedBody', { n: fmtNum(meta.awards_excluded_not_construction, 0), v: fmtRand(meta.awards_value_excluded_not_construction) })),
+            h('ul', { class: 'list-plain compact' }, Object.entries(meta.awards_excluded_by_rule || {}).map(([rule, x]) =>
+              h('li', null, `${EXCLUDED_RULE_KEY[rule] ? t(EXCLUDED_RULE_KEY[rule]) : rule}: ${fmtNum(x.count, 0)} · ${fmtRandShort(x.value)}`))),
+            h('a', { class: 'btn small', href: PROC_DATA.excluded, download: 'excluded_awards.csv' }, icon('i-download'), t('downloadCsv')))) : null,
         h('div', { class: 'disclaimer' },
           h('p', null, t('procCaveats')),
           h('p', null, t('procCredits')),

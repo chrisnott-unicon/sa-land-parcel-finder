@@ -2,7 +2,7 @@ import { CSG, LYR, PARCEL_LAYERS, LAYER_GROUPS, BASEMAPS, CSG_CREDIT, OSM_CREDIT
 import { queryAtPoint, queryWhere, queryByPolygon, extentOf, suggest, findCandidate, serviceHealth, nationalMetadata } from './arcgis.js';
 import { parseQuery, buildQueries, describeIntent } from './search.js';
 import { describeParcel, legalStatusKey, fmtDate, areaMismatch, titleCase } from './parcel.js';
-import { toLo, toUtm, polygonArea, boundarySchedule, fmtNum, fmtArea, fmtLength, fmtDms, fmtAngle, centroidOfRing } from './geo.js';
+import { toLo, toUtm, loZone, polygonArea, boundarySchedule, fmtNum, fmtArea, fmtLength, fmtDms, fmtAngle, centroidOfRing } from './geo.js';
 import { toGeoJSON, toKML, toDXF, toCSV, savedToCSV, safeFileName, ringsToGeoJSON } from './export.js';
 import { createCsgLayer } from './csg-layer.js';
 import { createMeasure } from './measure.js';
@@ -252,7 +252,8 @@ let dataInfo = null;
 nationalMetadata()
   .then((info) => {
     dataInfo = info;
-    if (info.date) $('#data-date').textContent = t('dataDate', { date: info.date });
+    // The date of the CSG's national summary, not a cut-off: parcels loaded after it are already on the map.
+    if (info.date) $('#data-date').textContent = t('dataDate', { date: info.dateMs !== null ? fmtDate(info.dateMs) : info.date });
   })
   .catch(() => {});
 
@@ -518,7 +519,7 @@ function renderProperty(p) {
   const location = h('dl', { class: 'facts' },
     factRow(t('decimalDeg'), `${fmtNum(p.lat, 6)}; ${fmtNum(p.lon, 6)}`, { copy: `${p.lat.toFixed(6)}, ${p.lon.toFixed(6)}`, mono: true }),
     factRow(t('dms'), `${fmtDms(p.lat, 'N', 'S')} ${fmtDms(p.lon, 'E', 'W')}`, { mono: true }),
-    factRow(t('loCoords', { lo: lo.lo }), `Y ${fmtNum(lo.y, 2)} · X ${fmtNum(lo.x, 2)}`, { copy: `Lo${lo.lo} Y ${lo.y.toFixed(2)} X ${lo.x.toFixed(2)}`, mono: true }),
+    factRow(t('loCoordsLabel'), `Lo${lo.lo} Y ${fmtNum(lo.y, 2)} · X ${fmtNum(lo.x, 2)}`, { copy: `Lo${lo.lo} Y ${lo.y.toFixed(2)} X ${lo.x.toFixed(2)}`, mono: true }),
     factRow(t('utm', { zone: utm.zone, hemi: utm.hemi }), `E ${fmtNum(utm.e, 1)} · N ${fmtNum(utm.n, 1)}`, { mono: true }),
   );
 
@@ -771,7 +772,7 @@ async function renderPointInfo(lat, lon, signal) {
   const loc = h('dl', { class: 'facts' },
     factRow(t('decimalDeg'), `${fmtNum(lat, 6)}; ${fmtNum(lon, 6)}`, { copy: `${lat.toFixed(6)}, ${lon.toFixed(6)}`, mono: true }),
     factRow(t('dms'), `${fmtDms(lat, 'N', 'S')} ${fmtDms(lon, 'E', 'W')}`, { mono: true }),
-    factRow(t('loCoords', { lo: lo.lo }), `Y ${fmtNum(lo.y, 2)} · X ${fmtNum(lo.x, 2)}`, { copy: `Lo${lo.lo} Y ${lo.y.toFixed(2)} X ${lo.x.toFixed(2)}`, mono: true }),
+    factRow(t('loCoordsLabel'), `Lo${lo.lo} Y ${fmtNum(lo.y, 2)} · X ${fmtNum(lo.x, 2)}`, { copy: `Lo${lo.lo} Y ${lo.y.toFixed(2)} X ${lo.x.toFixed(2)}`, mono: true }),
     factRow(t('localMunic'), h('span', { id: 'f-local', class: 'skeleton' }, t('loading'))),
     factRow(t('province'), h('span', { id: 'f-province' }, '–')),
   );
@@ -871,7 +872,7 @@ const updateSuggestions = debounce(async () => {
     renderSuggestions(rec.length ? [{ title: t('recentSearches'), items: rec.map((r) => ({ label: r, action: () => { input.value = r; syncClear(); runSearch(r); } })) }] : []);
     return;
   }
-  const intents = parseQuery(q);
+  const intents = parseQuery(q, { loZone: loZone(map.getCenter().lng) });
   const local = intents.filter((i) => i.kind !== 'hint').slice(0, 3).map((i) => ({ label: t('suggestSearch', { q: describeIntent(i) }), action: () => runSearch(q) }));
   const hints = intents.filter((i) => i.kind === 'hint').map((i) => ({ hint: true, label: t(i.key) }));
   const placeItem = { label: t('suggestPlaces', { q }), action: () => runPlaceSearch(q) };
@@ -917,8 +918,11 @@ function renderResults(res) {
   fill(pane, 
     h('h2', { class: 'section-title', style: 'margin-top:0' }, t('resultsFor', { q: `“${res.query}”` })),
     res.intentText ? h('p', { class: 'note' }, t('interpretedAs', { v: res.intentText })) : null,
-    res.loading ? h('p', { class: 'skeleton', role: 'status' }, t('searching')) : null,
-    !res.loading && !total ? [h('p', { role: 'status' }, t('noResults')), h('p', { class: 'note' }, t('noResultsTips')), exampleButtons()] : null,
+    res.loading ? h('p', { class: 'skeleton', role: 'status', id: 'search-status' }, searchingText(res)) : null,
+    !res.loading && !total && res.stopped ? [
+      h('p', { role: 'status' }, t(res.stopped === 'timeout' ? 'searchTimedOut' : 'searchFailed')),
+      h('button', { type: 'button', class: 'btn small', onclick: () => runSearch(res.query) }, t('retry'))] : null,
+    !res.loading && !total && !res.stopped ? [h('p', { role: 'status' }, t('noResults')), h('p', { class: 'note' }, t('noResultsTips')), exampleButtons()] : null,
     !res.loading && total ? h('p', { class: 'note', role: 'status' }, t('resultsCount', { n: total })) : null,
     res.groups.filter((g) => g.items.length).map((g) => h('div', { class: 'result-group' },
       h('h3', null, t(g.titleKey)),
@@ -926,6 +930,36 @@ function renderResults(res) {
       g.more ? h('p', { class: 'note' }, t('resultsMore', { n: g.items.length })) : null,
     )),
   );
+}
+
+// The CSG can take 20 s or more on farm queries. The wait is shown as it grows,
+// and a search that has not finished by the limit stops with a Retry button.
+const SEARCH_SLOW_S = 10;
+const SEARCH_LIMIT_S = 45;
+let searchTick = null;
+
+function searchingText(res) {
+  const s = res.started ? Math.floor((Date.now() - res.started) / 1000) : 0;
+  if (s >= SEARCH_SLOW_S) return t('searchingSlow', { s });
+  if (s >= 3) return t('searchingFor', { s });
+  return t('searching');
+}
+
+function watchSearch(res, ctl) {
+  clearInterval(searchTick);
+  res.started = Date.now();
+  searchTick = setInterval(() => {
+    if (ctl.signal.aborted || !res.loading) { clearInterval(searchTick); return; }
+    const el = document.getElementById('search-status');
+    if (el) el.textContent = searchingText(res);
+    if (Date.now() - res.started >= SEARCH_LIMIT_S * 1000) {
+      clearInterval(searchTick);
+      res.loading = false;
+      res.stopped = 'timeout';
+      renderResults(res);
+      ctl.abort();
+    }
+  }, 1000);
 }
 
 async function runSgSearch(code, signal) {
@@ -973,7 +1007,7 @@ async function runSearch(q) {
   searchCtl?.abort();
   searchCtl = new AbortController();
   const signal = searchCtl.signal;
-  const intents = parseQuery(q);
+  const intents = parseQuery(q, { loZone: loZone(map.getCenter().lng) });
   if (!intents.length) return;
   const first = intents[0];
 
@@ -985,15 +1019,19 @@ async function runSearch(q) {
   }
   if (first.kind === 'point') {
     const latlng = LF.latLng(first.lat, first.lon);
-    map.setView(latlng, Math.max(17, map.getZoom()));
-    toast(t('interpretedAs', { v: `${fmtDms(first.lat, 'N', 'S')} ${fmtDms(first.lon, 'E', 'W')}` }));
-    identifyAt(latlng);
+    const go = () => { map.setView(latlng, Math.max(17, map.getZoom())); identifyAt(latlng); };
+    const where = `${fmtDms(first.lat, 'N', 'S')} ${fmtDms(first.lon, 'E', 'W')}`;
+    // The Results tab shows the point too, so its count never speaks for an earlier search.
+    renderResults({ query: q, intentText: describeIntent(first), loading: false, groups: [{ titleKey: 'groupPoint', items: [{ title: where, sub: first.lo ? `Lo${first.lo.cm} Y ${fmtNum(first.lo.y, 2)} · X ${fmtNum(first.lo.x, 2)}` : null, select: go }] }] });
+    go();
+    toast(first.zoneAssumed ? t('loZoneAssumed', { lo: first.lo.cm, v: where }) : t('interpretedAs', { v: where }));
     return;
   }
 
   const res = { query: q, intentText: describeIntent(first), groups: [], loading: true };
   showPanel('results');
   renderResults(res);
+  watchSearch(res, searchCtl);
 
   if (first.kind === 'sg') {
     const hits = await runSgSearch(first.code, signal).catch(() => []);
@@ -1007,13 +1045,14 @@ async function runSearch(q) {
 
   const parcels = [], townships = [], farms = [];
   let more = false;
+  let failed = 0;
   const seenTown = new Set();
   for (const intent of intents) {
     const qs = buildQueries(intent);
     const rs = await Promise.allSettled(qs.map((x) => queryWhere(x.layer, x.where, { orderBy: x.orderBy, count: 50, opts: { signal } }).then((r) => ({ q: x, r }))));
     if (signal.aborted) return;
     for (const r of rs) {
-      if (r.status !== 'fulfilled') continue;
+      if (r.status !== 'fulfilled') { failed++; continue; }
       const { q: x, r: json } = r.value;
       if (json.exceededTransferLimit) more = true;
       for (const f of json.features || []) {
@@ -1062,6 +1101,8 @@ async function runSearch(q) {
   }
 
   res.loading = false;
+  // No match only means something when the CSG answered every query.
+  if (failed) res.stopped = 'failed';
   res.groups = [
     { titleKey: 'groupParcels', items: parcels, more: more && parcels.length >= 50 },
     { titleKey: 'groupTownships', items: townships },

@@ -1,0 +1,80 @@
+"""Rules shared by build_layers.py: which award lines are construction, which values look like capture
+errors, enterprise types and supplier names. Kept apart so test_build.py can check them without a build."""
+import re
+
+# ---------- construction scope ----------
+EXCL = re.compile(r'consult|professional|psp|panel of|feasibility|design guidelines|catering|cleaning|'
+                  r'security service|guarding|repair of portable|analyser|calibration|'
+                  r'appointment of (an? )?((civil|structural|mechanical|electrical)( and structural)? )?engineers?\b|'
+                  r'architectural services|environmental assessment practitioner|construction (monitoring|supervision)|'
+                  r'quality verification|hydrogeological investigation', re.I)
+# Work that makes a line construction even when it also supplies goods ("contruction" and "instanll" are in the data).
+WORK = re.compile(r'\binsta|\berect|\bcons?truct(ion)? of\b|\bcons?truct\b|\bbuild(ing)? (of|works)\b|\bcivil|\bworks\b|'
+                  r'repair|refurb|upgrad|rehabilit|renovat|replac|modif|demoli|paving|fenc|assembl|rigging|road marking', re.I)
+SUPPLY = re.compile(r'\bsupply,? (and|&) deliver|\bsupply, deliver|^\W*(the )?(supply|purchase) of\b', re.I)
+# Firms called "consulting" often build (a JV partner on TCTA's MCWAP-2A, school sanitation, housing), so a
+# consulting firm's line goes only when its description names no construction at all.
+BUILT = re.compile(WORK.pattern + r'|cons?truction|maint|road|hous|units?\b|toilet|sanit|borehole|drill|pipe|reservoir|'
+                   r'water|electrif|\bbuild|gravel|earthworks|infrastructure|reticulation|tiles|storage', re.I)
+# Award lines that are not construction work. The first rule that matches is the reason recorded.
+SCOPE = [
+    ('professional or other services', lambda d, s: EXCL.search(d)),
+    ('supply and delivery only', lambda d, s: SUPPLY.search(d) and not WORK.search(d)),
+    ('radar equipment', lambda d, s: re.search(r'\bradars?\b', d, re.I) and not re.search(r'tower|cons?truct', d, re.I)),
+    ('equipment maintenance', lambda d, s: re.search(r'\b(maint|servic|repair)\w*\b.{0,60}\b(transformers?|switch ?gears?|'
+                                                     r'locomotives?)\b', d, re.I) and not re.search(r'cons?truct|\bbuild|civil', d, re.I)),
+    ('consulting firm, no construction named', lambda d, s: re.search(r'consult', s, re.I) and not BUILT.search(d)),
+]
+def out_of_scope(desc, supplier):
+    return next((name for name, test in SCOPE if test(desc, supplier)), None)
+
+# ---------- checks for capture errors ----------
+# Upper tender value limit of each CIDB contractor grade, in rand (grade 9: none). Believed to be the limits of the
+# 2019 adjustment of the Construction Industry Development Regulations (Government Gazette 42561, 5 July 2019,
+# in force 7 October 2019), but not yet checked against the gazette: confirm them before relying on the flag.
+CIDB_GRADE_LIMIT = {1: 500e3, 2: 1e6, 3: 3e6, 4: 6e6, 5: 10e6, 6: 20e6, 7: 60e6, 8: 200e6, 9: None}
+# Values include VAT and escalation, and term or as-and-when contracts total several orders at the grade
+# (Midvaal's three-year terms reach 3 to 5,4 times the limit, and the 5,4 one is flagged), while the capture
+# errors found were 38 to 88 times it.
+GRADE_MARGIN = 5
+GRADE = re.compile(r'\b([1-9]) ?(?:GB|CE|EB|EP|ME|S[A-Q])(?: ?-? ?PE)?\b|\bgrad(?:e|ing) *:? *([1-9])\b(?! *(?:mpa|kv|mm|m\b|km|%))', re.I)
+SMALL_ASSET = re.compile(r'\bschools?\b|\bclassrooms?\b|\bclinics?\b|\bhalls?\b|\bcr[eè]ches?\b|\bhouses?\b|housing units?|'
+                         r'\btoilets?\b|\bablutions?\b|\blibrar(y|ies)\b|community cent(re|er)|multi-?purpose cent(re|er)|'
+                         r'road repairs?|repairs? (of|to) (the )?roads?|potholes?', re.I)
+REPAIR = re.compile(r'repair|refurb|maint|renovat|site \d', re.I)
+
+def cidb_grade(desc):
+    """Highest CIDB grade a description asks for ("8 GB or higher", "7CE", "grade 6"), or None."""
+    g = [int(a or b) for a, b in GRADE.findall(desc or '')]
+    return max(g) if g else None
+
+def value_check(v, desc):
+    """A value that is probably a capture error: far above the CIDB grade the tender asks for,
+    or R 1 bn or more for repair work or a small asset such as a school or clinic."""
+    g = cidb_grade(desc)
+    if g and CIDB_GRADE_LIMIT[g] and v > GRADE_MARGIN * CIDB_GRADE_LIMIT[g]: return True
+    return v >= 1e9 and bool(SMALL_ASSET.search(desc) or REPAIR.search(desc))
+
+def etype(raw):
+    """EME, QSE, GEN or OTHER from eTenders' free-text enterprise type. The front end's normaliseEtype in
+    js/procurement-data.js should give the same: change both together."""
+    s = (raw or '').strip().lower()
+    if re.search(r'\beme\b|\beme\d|exempt|emerging', s): return 'EME'
+    if re.search(r'\bqse|qualifying small', s): return 'QSE'
+    if re.search(r'^gen?\b|generic|\blme\b|^large', s): return 'GEN'
+    return 'OTHER'
+
+def supplier_name(s):
+    """Upper case, single spaces, brackets balanced. eTenders wraps many names in brackets and cuts some off inside one."""
+    s = re.sub(r'\s+', ' ', s or '').strip().upper()
+    depth, wrapped = 0, s[:1] == '(' and s[-1:] == ')'
+    for i, ch in enumerate(s):
+        depth += (ch == '(') - (ch == ')')
+        if depth == 0 and i < len(s) - 1: wrapped = False
+    if wrapped: s = s[1:-1].strip()
+    out, depth = [], 0
+    for ch in s:
+        if ch == ')' and not depth: continue
+        depth += (ch == '(') - (ch == ')')
+        out.append(ch)
+    return ''.join(out).strip() + ')' * depth
