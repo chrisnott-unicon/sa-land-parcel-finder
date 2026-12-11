@@ -37,6 +37,10 @@ export const LYR = {
   PROVINCE: 14,
 };
 
+// Drawing order of the Property_Viewer MapServer, top first. A dynamicLayers request draws its layers
+// in array order, so it must follow the service's own order.
+export const CSG_DRAW_ORDER = [0, 604, 202, 2, 603, 601, 4, 602, 505, 3, 5, 14, 600, 15, 40, 1, 22, 704, 25, 702, 7, 8, 10, 46, 12, 13, 47, 45, 43, 9, 44, 42, 19, 700];
+
 // Layers that represent a land parcel, in the order a click should prefer
 // them when two have the same area.
 export const PARCEL_LAYERS = [LYR.ERVEN, LYR.HOLDING, LYR.FARM_PORTION, LYR.PUBLIC_PLACE, LYR.STREET, LYR.STATE_LAND, LYR.PARENT_FARM];

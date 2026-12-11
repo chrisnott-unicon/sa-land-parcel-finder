@@ -1,5 +1,5 @@
 // Leaflet layer that draws the CSG map service as one server-rendered image
-// for the current view, so labels and symbols match the official viewer.
+// for the current view, so symbols match the official viewer (township labels: see exportImageUrl).
 
 import { exportImageUrl } from './arcgis.js';
 
@@ -47,30 +47,35 @@ export function createCsgLayer({ getLayers, opacity = 0.9, pane = 'csg', onLoad,
       const sw = crs.project(bounds.getSouthWest());
       const ne = crs.project(bounds.getNorthEast());
       const ratio = Math.min(2, window.devicePixelRatio || 1);
-      const url = exportImageUrl({
+      const params = {
         bbox: [sw.x, sw.y, ne.x, ne.y],
         width: Math.round(size.x * ratio),
         height: Math.round(size.y * ratio),
         dpi: Math.round(96 * ratio),
         layers,
-      });
-      const img = new Image();
-      img.alt = '';
-      img.decoding = 'async';
-      img.onload = () => {
-        if (seq !== this._seq || !this._map) return;
-        const overlay = LF.imageOverlay(img, bounds, { opacity: this._opacity, pane, interactive: false });
-        overlay.addTo(map);
-        const old = this._overlay;
-        this._overlay = overlay;
-        if (old) setTimeout(() => map.removeLayer(old), 150);
-        onLoad?.();
       };
-      img.onerror = () => {
-        if (seq !== this._seq) return;
-        onError?.();
+      const load = (plain) => {
+        const img = new Image();
+        img.alt = '';
+        img.decoding = 'async';
+        img.onload = () => {
+          if (seq !== this._seq || !this._map) return;
+          const overlay = LF.imageOverlay(img, bounds, { opacity: this._opacity, pane, interactive: false });
+          overlay.addTo(map);
+          const old = this._overlay;
+          this._overlay = overlay;
+          if (old) setTimeout(() => map.removeLayer(old), 150);
+          onLoad?.();
+        };
+        img.onerror = () => {
+          if (seq !== this._seq) return;
+          // A request with drawing options can be refused where the plain one is not.
+          if (!plain) load(true);
+          else onError?.();
+        };
+        img.src = exportImageUrl({ ...params, plain });
       };
-      img.src = url;
+      load(false);
     },
   });
   return new CsgLayer();

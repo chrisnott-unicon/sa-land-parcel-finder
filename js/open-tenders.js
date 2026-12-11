@@ -18,8 +18,13 @@ export const OT_CREDIT = '<a href="https://www.etenders.gov.za" rel="noopener">e
 export function createOpenTenders({ map, focusMap, isMobile, requestOn, onLoad }) {
   const st = { loaded: false, loading: null, error: null, showing: null, on: false, sectionOpen: false, recs: [], meta: {}, filter: emptyOpenFilter(), shown: [] };
 
+  // Open tenders often share a town point with award circles; their own pane keeps the pins on top.
+  if (!map.getPane('otPoints')) map.createPane('otPoints').style.zIndex = 610;
+  // A pin points at the place with its tip, so its body stands clear of the award circle on the same point.
+  const tip = (size) => [size / 2, Math.round(size / 2 + size * 0.54)];
   const cluster = LF.markerClusterGroup({
     credit: OT_CREDIT,
+    clusterPane: 'otPoints',
     chunkedLoading: true,
     showCoverageOnHover: false,
     spiderfyOnMaxZoom: true,
@@ -30,7 +35,7 @@ export function createOpenTenders({ map, focusMap, isMobile, requestOn, onLoad }
       const u = URGENCY.find((x) => kids.some((m) => m.options.urgency === x.id))?.id || 'later';
       const n = kids.length;
       const size = n < 10 ? 34 : n < 100 ? 40 : 46;
-      return LF.divIcon({ className: `ot-cluster ${u}`, iconSize: [size, size], html: `<span>${fmtNum(n, 0)}</span>` });
+      return LF.divIcon({ className: `ot-cluster ${u}`, iconSize: [size, size], iconAnchor: tip(size), html: `<span>${fmtNum(n, 0)}</span>` });
     },
   });
   const markers = [];
@@ -45,12 +50,13 @@ export function createOpenTenders({ map, focusMap, isMobile, requestOn, onLoad }
 
   function marker(r) {
     const m = LF.marker([r.lat, r.lon], {
-      icon: LF.divIcon({ className: `ot-pin ${r.urgency}`, iconSize: [16, 16], html: '<i></i>' }),
+      icon: LF.divIcon({ className: `ot-pin ${r.urgency}`, iconSize: [16, 16], iconAnchor: tip(16), tooltipAnchor: [0, -22], popupAnchor: [0, -20], html: '<i></i>' }),
+      pane: 'otPoints',
       urgency: r.urgency,
       riseOnHover: true,
       alt: bareTenderNo(r.tender_no) || r.client,
     });
-    m.bindTooltip(() => `${bareTenderNo(r.tender_no) || r.client} · ${closesIn(r)}`, { direction: 'top', offset: [0, -8] });
+    m.bindTooltip(() => `${bareTenderNo(r.tender_no) || r.client} · ${closesIn(r)}`, { direction: 'top', offset: [0, -2] });
     m.bindPopup(() => popup(r), popupOptions());
     return m;
   }

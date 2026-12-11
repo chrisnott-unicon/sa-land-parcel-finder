@@ -370,7 +370,10 @@ export function createProcurement({ map, pane, showTab, focusMap, isMobile }) {
   let zoomedIn = map.getZoom() >= PARCEL_ZOOM;
   let detail = map.getZoom() >= LEGEND_FOLD_ZOOM;
   let folded = false;
+  const markZoom = () => map.getContainer().classList.toggle('parcel-zoom', map.getZoom() >= PARCEL_ZOOM);
+  markZoom();
   map.on('zoomend', () => {
+    markZoom();
     const now = map.getZoom() >= PARCEL_ZOOM;
     if (now !== zoomedIn && muniLayer && map.hasLayer(muniLayer)) restyleMunis();
     zoomedIn = now;

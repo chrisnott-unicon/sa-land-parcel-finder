@@ -425,6 +425,8 @@ table.data.fin .sub { display: block; color: var(--muted); font-size: .78rem; wh
 .proc-pop .pop-list { list-style: none; margin: 0; padding: 0; max-height: 260px; overflow: auto; }
 .proc-pop .pop-list li { padding: 6px 0; border-bottom: 1px solid var(--border); }
 .leaflet-tooltip.proc-tip { font-size: 12px; }
+/* Zoomed in to parcels, a click identifies the parcel, so the municipality's figures stay out of the way. */
+.parcel-zoom .leaflet-tooltip.proc-tip { display: none; }
 
 /* ---------- KwaZulu-Natal reference layers */
 .kzn-theme > summary .kzn-on { font-weight: 400; color: var(--muted); }

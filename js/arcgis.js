@@ -1,6 +1,6 @@
 // Minimal ArcGIS REST client for the public CSG services.
 
-import { CSG, REQUEST_TIMEOUT_MS } from './config.js';
+import { CSG, REQUEST_TIMEOUT_MS, LYR, LAYER_GROUPS, CSG_DRAW_ORDER } from './config.js';
 
 export class ServiceError extends Error {
   constructor(message, { status, offline } = {}) {
@@ -100,7 +100,30 @@ export async function findCandidate(geocoder, text, magicKey, opts) {
 }
 
 /** URL of a map image of the given layers for a Web Mercator box. */
-export function exportImageUrl({ bbox, width, height, dpi, layers }) {
+// The service labels every part of a township, so one town can read "HOWICK" four times in a view, with
+// labels free to overlap. Asked for as a dynamic layer, the township layer labels each name once, with a
+// halo. Every other layer keeps the service's own symbols and labels.
+const TOWNSHIP_LABELS = [{
+  labelExpression: '[TAG_VALUE]', labelPlacement: 'esriServerPolygonPlacementAlwaysHorizontal', useCodedValues: true,
+  deconflictionStrategy: 'dynamic', removeDuplicates: 'all', removeDuplicatesDistance: 0, multiPart: 'labelLargest', minScale: 0, maxScale: 0,
+  symbol: { type: 'esriTS', color: [0, 0, 0, 255], haloColor: [255, 255, 255, 230], haloSize: 1,
+    font: { family: 'Arial', size: 8, style: 'normal', weight: 'normal', decoration: 'none' } },
+}];
+const MIN_SCALE = new Map(LAYER_GROUPS.flatMap((g) => g.layers.map((l) => [l.id, l.minScale])));
+
+/** The dynamicLayers value for these layer ids: service drawing order, the service's scale limits. */
+export function csgDynamicLayers(layers) {
+  const rank = (id) => { const i = CSG_DRAW_ORDER.indexOf(id); return i < 0 ? CSG_DRAW_ORDER.length : i; };
+  return [...new Set(layers)].sort((a, b) => rank(a) - rank(b)).map((id) => ({
+    id,
+    source: { type: 'mapLayer', mapLayerId: id },
+    ...(MIN_SCALE.get(id) ? { minScale: MIN_SCALE.get(id) } : {}),
+    ...(id === LYR.TOWNSHIP ? { drawingInfo: { showLabels: true, labelingInfo: TOWNSHIP_LABELS } } : {}),
+  }));
+}
+
+/** plain: the service's default drawing, the fallback if a dynamic layer request fails. */
+export function exportImageUrl({ bbox, width, height, dpi, layers, plain = false }) {
   const p = new URLSearchParams({
     bbox: bbox.join(','),
     bboxSR: 3857,
@@ -109,9 +132,10 @@ export function exportImageUrl({ bbox, width, height, dpi, layers }) {
     dpi: String(dpi),
     format: 'png32',
     transparent: 'true',
-    layers: `show:${layers.join(',')}`,
     f: 'image',
   });
+  if (!plain && layers.includes(LYR.TOWNSHIP)) p.set('dynamicLayers', JSON.stringify(csgDynamicLayers(layers)));
+  else p.set('layers', `show:${layers.join(',')}`);
   return `${CSG.mapServer}/export?${p}`;
 }
 
