@@ -21,7 +21,7 @@ It is a static site with no server, no database, no sign-in and no tracking. It 
   - a pair outside South Africa ("51.5, -0.12") is reported as outside the country, not searched as text
 - **Place names**, via OpenStreetMap Nominatim, only when the user asks for a place search.
 - Typeahead suggestions from the CSG geocoders and recent searches. A CSG suggestion that does not carry the typed township or farm name is left out ("648 Hilton" no longer offers farm 648 in Albany).
-- Results are marked on the map and the map moves to show them. A single match opens directly.
+- Results are marked on the map and the map moves to show them, also when a parcel was open before the search. A single match opens directly. A card opened from a list has a "Back to results" link that shows the list and frames the results again.
 - The CSG returns 50 rows a layer at a time. A longer list says so ("Showing 52 of 512"), gives the full count where the CSG can count it, and offers the next 50.
 - The CSG keeps some farms as several polygons with one SG code. They are one result row ("878 FT": 43 portions and the farm in 7 polygons make 44 rows, not 50), which opens the largest polygon; the card gives the number of polygons and their total area.
 
@@ -33,15 +33,19 @@ It is a static site with no server, no database, no sign-in and no tracking. It 
   - provinces, districts and municipalities
 - Basemaps: street map, aerial imagery, topographic map or none.
 - Layer opacity control.
+- The Layers tab has a filter box (a matching group or theme shows all its layers), a count of the layers on and a Reset that puts the CSG layers back to how they start and switches the surface water and reference layers off.
+- A Legend in the map corner, closed at first, keys the property lines that are on and drawn at the current scale, and explains labels such as 1/648 and RE/648. Tender layers add their keys below.
+- Tender layers start off. Opening the Tenders tab shows them for that visit; only a box the user ticks or clears is remembered.
 - Surface water overlay: how often open water was seen on Landsat images from 1984 to 2021 (JRC Global Surface Water), red for seldom to blue for always. Not a flood line.
 - Locate me; identify at the map centre; distance and area measuring on the ellipsoid; full screen.
 - Live coordinate read-out.
 
 **Property card**
 - A plain-language title ("Remainder of Erf 648 Hilton", "Portion 2 of the Farm Stocklands and Oatlands No. 878").
+- The key facts come first, above the buttons: SG code, area and local municipality. Zoom to, Save and Share are buttons; the copy items sit under Copy ▾ and the downloads, print, Add to my map, Start a project here and directions under Export ▾.
 - Facts:
   - SG code
-  - recorded area and the area of the drawn boundary, with a warning when they differ by more than 1 %
+  - one area, worked out from the drawn boundary, with an (i) note; the CSG's stored figure is in All CSG attributes beside GEOM_AREA. A warning shows only when the two differ by more than 1 % for a reason other than the CSG having worked the area out in degrees
   - perimeter
   - surface water seen on the parcel from 1984 to 2021: area, share and how often
   - township or farm, registration division, local and district municipality and province
@@ -51,7 +55,7 @@ It is a static site with no server, no database, no sign-in and no tracking. It 
 - Servitudes over the parcel, and other parcels at the same point.
 - A boundary schedule: every side with its direction (SA convention, measured from grid south), grid length and ground length, and numbered corners that can be shown on the map.
 - All raw CSG attributes.
-- Quick copy: the description, SG code, a labelled summary with its source, a spreadsheet row, the boundary corners in Lo Y, X, the sides and the link. The spreadsheet row is tab-separated, with plain numbers (decimal comma, no thousands separator, no units) and the unit in the column heading; latitude and longitude, Lo Y and X, and UTM E and N each get their own column. A spreadsheet set to a decimal point reads the decimal-comma numbers as text. Every fact row has its own copy button; the measure tool, award and project-site popups copy theirs too.
+- Copy ▾: the description, SG code, a labelled summary with its source, a spreadsheet row, the boundary corners in Lo Y, X, the sides and the link. The spreadsheet row is tab-separated, with plain numbers (decimal comma, no thousands separator, no units) and the unit in the column heading; latitude and longitude, Lo Y and X, and UTM E and N each get their own column. A spreadsheet set to a decimal point reads the decimal-comma numbers as text. Every fact row has its own copy button; the measure tool, award and project-site popups copy theirs too.
 - Downloads:
   - KML (Google Earth)
   - GeoJSON
@@ -136,6 +140,7 @@ It is a static site with no server, no database, no sign-in and no tracking. It 
 - **No storage:** drawings live in memory only. The browser warns before the tab closes with unexported changes.
 
 **Quick project (My map)**
+- **Place in My map:** the drawing tools come first; the project offer sits folded below them until opened. An open project moves to the top.
 - **Area:** draw it, use a drawn polygon or circle, or press *Start a project here* on a property card. Limits: 0,1 ha (1 000 m²) to 2 500 ha, and at most 20 km across the bounding box. Outside them the area is refused with the reason, and a drawing stays open to correct.
 - **Contours:** 40, 20, 10, 5, 2 or 1 m, every fifth an index contour. Heights come from Terrain Tiles (SRTM over South Africa), fetched by the browser at zoom 15 (about 4,2 m a pixel at Hilton) for areas up to 1,5 km across, otherwise zoom 14 or coarser, never more than 40 tiles. Traced with marching squares (saddles split by the cell average), simplified to 0,2 pixel and cut at the boundary. Tiles are kept for the visit, so another interval needs no new downloads.
 - **Heights CSV:** a grid of points inside the area (at most 50 000) with Lo Y, Lo X, Z, latitude and longitude.
@@ -212,7 +217,7 @@ The browser calls the CSG ArcGIS REST service directly. The service allows cross
    - The CSG publishes this service with a disclaimer but no open-data licence.
    - Get written permission from DLRRD / the Chief Surveyor-General before promoting the site.
    - The site credits the CSG in the footer below the map (at the end of the Help tab on a phone) and in the Data page.
-   - **Credits:** the map corner carries only the basemap credit (OpenStreetMap, OpenTopoMap or Esri) and OpenStreetMap's when a layer derived from it is on, since those licences expect it on the map. The sources of every other layer on the map are listed in the footer, each named once, and in full on the Data page. CC BY 4.0 allows attribution "in any reasonable manner based on the medium", including a link to a page that lists it (s 3(a)(2)).
+   - **Credits:** the map corner carries only the basemap credit (OpenStreetMap, OpenTopoMap or Esri) and OpenStreetMap's when a layer derived from it is on, since those licences expect it on the map. The sources of every other layer on the map are one click away in the footer (Other sources (n), which lists each once), and in full on the Data page; on a phone they are listed at the end of the Help tab. CC BY 4.0 allows attribution "in any reasonable manner based on the medium", including a link to a page that lists it (s 3(a)(2)).
 2. **Third-party usage policies.**
    - The OpenStreetMap tile and Nominatim servers, OpenTopoMap and Esri World Imagery each have fair-use terms.
    - At high traffic, move to a paid or self-hosted tile and geocoding provider. Change `BASEMAPS` and `NOMINATIM` in `js/config.js`.

@@ -52,7 +52,9 @@ const hashView = (p) => p.evaluate(() => (new URLSearchParams(location.hash.slic
     await p.waitForSelector('#prop-title', { timeout: 30000 });
     await p.waitForFunction(() => /Portion 1/.test(document.querySelector('#prop-title').textContent), null, { timeout: 30000 });
     assert.equal(await p.locator('#pane-property .warn').count(), 0, 'area warning shown');
-    const dd = await p.locator('#pane-property dt', { hasText: 'Area in the CSG data' }).locator('xpath=following-sibling::dd[1]').innerText();
+    // One area on the card; the CSG's stored figure is explained in All CSG attributes.
+    assert.equal(await p.locator('#pane-property dl.facts dt', { hasText: /^Area$/ }).count(), 1);
+    const dd = await p.locator('#pane-property tr', { hasText: 'GEOM_AREA' }).locator('.attr-note').textContent();
     assert.match(dd.replace(/\u00a0/g, ' '), /5 968,8\d m².*worked out in degrees, so 15,\d % too large/);
     await p.screenshot({ path: `${OUT}/area-hilton.png` });
     await ctx.close();
@@ -127,8 +129,9 @@ const hashView = (p) => p.evaluate(() => (new URLSearchParams(location.hash.slic
     const p = await ctx.newPage();
     await p.goto(`${BASE}index.html?fbclid=XYZ&utm_source=test${HILTON}&tab=help&junk=1`, { waitUntil: 'domcontentloaded' });
     await search(p, 'N0FT01400000064800000');
-    await p.waitForSelector('#pane-property .quick-copy');
-    await p.locator('#pane-property .quick-copy .chip-btn', { hasText: 'Link' }).click();
+    await p.waitForSelector('#copy-menu');
+    await p.click('#copy-menu');
+    await p.click('#copy-qcLink');
     await p.waitForTimeout(100);
     const url = await p.evaluate(() => navigator.clipboard.readText());
     assert.match(url, new RegExp(`^${BASE.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}#map=\\d+/-29\\.\\d+/30\\.\\d+&p=N0FT01400000064800000$`), url);
@@ -181,7 +184,7 @@ const hashView = (p) => p.evaluate(() => (new URLSearchParams(location.hash.slic
     const ctx = await context(browser, { viewport: { width: 1280, height: 900 } });
     const p = await page(ctx);
     await search(p, 'N0FT01400000064800000');
-    await p.waitForSelector('#pane-property .quick-copy');
+    await p.waitForSelector('#copy-menu');
     await p.waitForFunction(() => !document.querySelector('#pane-property .skeleton'), null, { timeout: 30000 });
     await p.emulateMedia({ media: 'print' });
     const hidden = await p.evaluate(() => ['.tabbar', '.map-tools', '#search-form', '.copy-btn', '.leaflet-control-zoom'].map((s) => [s, [...document.querySelectorAll(s)].every((e) => getComputedStyle(e).display === 'none')]));

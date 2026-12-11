@@ -35,7 +35,7 @@ export const PROC_CREDIT = [
   'GeoNames (CC BY 4.0)',
 ];
 
-export function createProcurement({ map, pane, showTab, focusMap, isMobile }) {
+export function createProcurement({ map, pane, showTab, focusMap, isMobile, baseLegend = () => null }) {
   const st = {
     loaded: false,
     loading: null,
@@ -47,7 +47,10 @@ export function createProcurement({ map, pane, showTab, focusMap, isMobile }) {
     meta: {},
     filter: emptyFilter(),
     filtered: [],
-    on: settings.get('proc.on', null),
+    // Only layers the user ticked are kept between visits (a new key: the old one also held the
+    // layers the Tenders tab switched on by itself, which made every later visit open as a tender map).
+    on: settings.get('proc.layers', null),
+    chosen: settings.get('proc.layers', null) || {},
     metric: settings.get('proc.metric', 'ownValue'),
     selected: null,
     registerQuery: '',
@@ -189,9 +192,9 @@ export function createProcurement({ map, pane, showTab, focusMap, isMobile }) {
     fillLegend();
     return legendEl;
   };
-  // The data date stays visible when the legend is folded away, as it is by default on phones.
+  // The data date stays visible when the legend is folded away, as it is when the map opens.
   const fillLegend = () => {
-    const open = legendEl.querySelector('details')?.open ?? !isMobile();
+    const open = legendEl.querySelector('details')?.open ?? false;
     fill(legendEl,
       h('details', { open: open || null }, h('summary', null, t('legend')), legendBlocks()),
       st.loaded && procOn() ? h('p', { class: 'lg-updated' }, t('dataUpdated', { date: fmtIsoDate(updatedOn()) })) : null);
@@ -199,8 +202,8 @@ export function createProcurement({ map, pane, showTab, focusMap, isMobile }) {
   const updatedOn = () => st.meta?.updated || st.meta?.published || st.meta?.built;
 
   function legendBlocks() {
-    const blocks = [];
-    if (!st.loaded) return [ot.legendBlock(), ts.legendBlock()].filter(Boolean);
+    const blocks = [baseLegend()].filter(Boolean);
+    if (!st.loaded) return [...blocks, ot.legendBlock(), ts.legendBlock()].filter(Boolean);
     if (st.on?.munis) {
       blocks.push(h('div', { class: 'lg-block' },
         h('div', { class: 'lg-title' }, t(metric().key)),
@@ -222,7 +225,7 @@ export function createProcurement({ map, pane, showTab, focusMap, isMobile }) {
   }
 
   function renderLegend() {
-    const show = (st.loaded && procOn()) || !!ts.legendBlock() || !!ot.legendBlock();
+    const show = !!baseLegend() || (st.loaded && procOn()) || !!ts.legendBlock() || !!ot.legendBlock();
     const onMap = !!legendEl?.parentNode;
     if (!show) { if (onMap) legend.remove(); return; }
     if (onMap) fillLegend(); else legend.addTo(map);
@@ -365,7 +368,9 @@ export function createProcurement({ map, pane, showTab, focusMap, isMobile }) {
 
   function setLayer(name, on) {
     st.on = { ...(st.on || {}), [name]: on };
-    settings.set('proc.on', st.on);
+    // Only this box is remembered, not the ones the tab switched on for the visit.
+    st.chosen = { ...st.chosen, [name]: on };
+    settings.set('proc.layers', st.chosen);
     applyLayers();
   }
 
@@ -391,6 +396,8 @@ export function createProcurement({ map, pane, showTab, focusMap, isMobile }) {
     if (d && nowDetail && !detail && d.open) { d.open = false; folded = true; }
     else if (d && !nowDetail && detail && folded) { d.open = true; folded = false; }
     detail = nowDetail;
+    // The property key lists only the lines drawn at this zoom.
+    renderLegend();
   });
 
   // ------------------------------------------------------------ municipality
@@ -789,11 +796,13 @@ export function createProcurement({ map, pane, showTab, focusMap, isMobile }) {
     ];
   }
 
-  /** Called when the Tenders tab opens. Layers default to on the first time. */
+  /**
+   * Called when the Tenders tab opens. Until the user ticks a layer, the tab shows them all for
+   * this visit only, so the next visit opens on the property map.
+   */
   async function open() {
     if (st.on === null || st.on.sites === undefined || st.on.open === undefined) {
       st.on = { awards: true, munis: true, restricted: true, sites: true, open: true, ...(st.on || {}) };
-      settings.set('proc.on', st.on);
     }
     render();
     ts.ensureLoaded().catch(() => {});
@@ -821,6 +830,7 @@ export function createProcurement({ map, pane, showTab, focusMap, isMobile }) {
     open,
     restore,
     render: () => { if (st.loaded || st.loading || st.error) render(); renderLegend(); },
+    renderLegend,
     selectMunicipality,
     state: st,
   };

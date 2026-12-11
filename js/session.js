@@ -627,7 +627,8 @@ export function createSession({ map, pane, isMobile, showTab, focusMap, toast, s
     fill(pane,
       h('h2', { class: 'pane-title' }, t('sessTitle')),
       h('p', { class: 'note' }, t('sessIntro')),
-      projectSection(),
+      // An open project leads; otherwise the drawing tools come first and the project offer waits below.
+      project.active ? projectSection() : null,
       h('h3', { class: 'section-title' }, t('sessShapes')),
       toolbar(),
       h('div', { class: 'actions' },
@@ -641,6 +642,7 @@ export function createSession({ map, pane, isMobile, showTab, focusMap, toast, s
           h('p', { class: 'note', id: 'sess-totals' }, [t('sessTotals', { n: fmtNum(tot.count, 0) }), tot.length ? t('sessTotalLength', { v: fmtLength(tot.length) }) : null, tot.area ? t('sessTotalArea', { v: fmtArea(tot.area) }) : null].filter(Boolean).join(' · '))]
         : h('p', { class: 'note sess-empty' }, t('sessEmpty')),
       sel ? detail(sel) : null,
+      project.active ? null : projectSection(),
       st.features.length || project.active ? h('div', { class: 'sess-export', id: 'sess-export' },
         h('h3', { class: 'section-title' }, t(project.active ? 'projExport' : 'sessExport')),
         h('div', { class: 'actions' }, FORMATS.map((fmt) => h('button', { type: 'button', class: 'btn small', 'data-format': fmt[1], onclick: () => exportAs(fmt) }, fmt[0]))),

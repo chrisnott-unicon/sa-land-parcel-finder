@@ -159,7 +159,8 @@ async function waitCsgImage(page) {
 
   await step('quick copy puts the property details on the clipboard', async () => {
     const copied = async (label) => {
-      await d.page.locator('#pane-property .quick-copy .chip-btn', { hasText: label }).click();
+      await d.page.click('#copy-menu');
+      await d.page.locator('#pane-property .menu-list [role="menuitem"]', { hasText: label }).first().click();
       await d.page.waitForTimeout(100);
       return d.page.evaluate(() => navigator.clipboard.readText());
     };
@@ -177,7 +178,7 @@ async function waitCsgImage(page) {
     assert.ok(row[1].startsWith('Remainder of Erf 648 Hilton\tN0FT01400000064800000\t'), row[1].slice(0, 80));
     // Numbers go in columns of their own, with the unit in the header, so a spreadsheet can add and sort them.
     const cols = Object.fromEntries(row[0].split('\t').map((k, i) => [k, row[1].split('\t')[i]]));
-    assert.match(cols['Area of drawn boundary (m²)'], /^\d+,\d{2}$/);
+    assert.match(cols['Area (m²)'], /^\d+,\d{2}$/);
     assert.match(cols['Perimeter (m)'], /^\d+,\d{2}$/);
     assert.match(cols.Latitude, /^-29,\d{6}$/);
     assert.match(cols.Longitude, /^30,\d{6}$/);
@@ -237,8 +238,8 @@ async function waitCsgImage(page) {
 
   await step('downloads produce KML, DXF, GeoJSON and CSV', async () => {
     for (const [label, ext] of [['KML', 'kml'], ['DXF', 'dxf'], ['GeoJSON', 'geojson'], ['CSV', 'csv']]) {
-      await d.page.click('#pane-property button[aria-haspopup="menu"]');
-      const [dl] = await Promise.all([d.page.waitForEvent('download'), d.page.click(`.menu-list button:has-text("${label}")`)]);
+      await d.page.click('#export-menu');
+      const [dl] = await Promise.all([d.page.waitForEvent('download'), d.page.click(`#pane-property .menu-list button:has-text("${label}")`)]);
       assert.ok(dl.suggestedFilename().endsWith(`.${ext}`), dl.suggestedFilename());
     }
   });
@@ -536,6 +537,7 @@ async function waitCsgImage(page) {
     const count = () => d.page.evaluate(() => window.__slpf.session.state.features.length);
     await d.page.click('#tab-property');
     // Adding keeps the property card open, so several parcels can be collected.
+    await d.page.click('#export-menu');
     await d.page.click('#add-to-map');
     assert.equal(await count(), 1);
     await d.page.click('#tab-session');
@@ -598,6 +600,7 @@ async function waitCsgImage(page) {
     const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'bheka-e2e-'));
     const toastText = () => d.page.textContent('#toast');
     await d.page.click('#tab-property');
+    await d.page.click('#export-menu');
     await d.page.click('#project-from-parcel');
     await d.page.waitForSelector('#pane-session:not([hidden]) #proj-facts');
     assert.match((await d.page.textContent('#proj-facts')).replace(/\u00a0/g, ' '), /Area[\d ,]+m²Across[\d ,]+mLo zoneLo31/);
@@ -654,6 +657,7 @@ async function waitCsgImage(page) {
     assert.equal(await d.page.evaluate(() => window.__slpf.session.state.tool), null);
     // Clearing My map closes the project too, and then there is nothing to warn about on leaving.
     await d.page.click('#tab-property');
+    await d.page.click('#export-menu');
     await d.page.click('#project-from-parcel');
     await d.page.waitForSelector('#pane-session:not([hidden]) #proj-facts');
     let asked = '';
@@ -714,7 +718,13 @@ async function waitCsgImage(page) {
     }));
     assert.doesNotMatch(credit.map, /Surveyor|Demarcation|Leaflet/, credit.map);
     assert.match(credit.map, /OpenStreetMap/, credit.map);
-    assert.match(credit.foot, /^Cadastre: Chief Surveyor-General, DLRRD · Layers: /, credit.foot);
+    // The footer line keeps the cadastre credit; the others are listed behind Other sources (n).
+    assert.match(credit.foot, /^Cadastre: Chief Surveyor-General, DLRRD · Other sources \(\d+\)Layers: /, credit.foot);
+    await d.page.click('.statusbar .credits-more');
+    assert.ok(await d.page.isVisible('#credits-list'), 'sources list hidden');
+    assert.match(await d.page.textContent('#credits-list'), /Municipal Demarcation Board/);
+    await d.page.mouse.click(5, 5);
+    assert.ok(!(await d.page.isVisible('#credits-list')), 'sources list stays open');
     assert.equal(credit.foot.match(/Municipal Demarcation Board(?! via)/g)?.length, 1, credit.foot);
     await d.page.evaluate(() => { window.__slpf.identifyAt(window.L.latLng(-26.2041, 28.0473)); });
     await d.page.waitForSelector('#sa-here li', { timeout: 60000 });
@@ -840,7 +850,7 @@ async function waitCsgImage(page) {
     await m.page.keyboard.press('Escape');
     await m.page.goto(`${BASE}#tab=session`);
     await m.page.reload();
-    await m.page.waitForSelector('#pane-session:not([hidden]) #project-draw', { timeout: 30000 });
+    await m.page.waitForSelector('#pane-session:not([hidden]) #project summary', { timeout: 30000 });
   });
   await step('phone: no script errors', async () => {
     const bad = m.errors.filter((e) => !/Failed to load resource/.test(e));

@@ -99,6 +99,58 @@ function quickCopy(items) {
     items.filter(Boolean).map(([key, text, message]) => copyChip(t(key), text, message || t('copiedWhat', { what: t(key) }))));
 }
 
+/**
+ * A button that opens a short menu of { label, run } or { label, href } items ('-' draws a rule).
+ * A choice, Escape or a click elsewhere closes it; Escape gives focus back to the button.
+ */
+function menuButton(label, iconName, items, { id } = {}) {
+  const list = h('ul', { class: 'menu-list', role: 'menu', hidden: true });
+  const btn = h('button', { type: 'button', class: 'btn', id, 'aria-haspopup': 'menu', 'aria-expanded': 'false' },
+    icon(iconName), label, h('span', { class: 'caret', 'aria-hidden': 'true' }, '▾'));
+  const wrap = h('div', { class: 'menu' }, btn, list);
+  const close = (focus) => { list.hidden = true; btn.setAttribute('aria-expanded', 'false'); if (focus) btn.focus(); };
+  const entries = () => [...list.querySelectorAll('[role="menuitem"]')];
+  fill(list, items.filter(Boolean).map((it) => (it === '-'
+    ? h('li', { role: 'separator', class: 'menu-sep' })
+    : h('li', { role: 'none' }, it.href
+      ? h('a', { role: 'menuitem', href: it.href, target: '_blank', rel: 'noopener', onclick: () => close() }, it.label)
+      : h('button', { type: 'button', role: 'menuitem', id: it.id, onclick: () => { close(); it.run(); } }, it.label)))));
+  btn.addEventListener('click', () => {
+    const opening = list.hidden;
+    closeMenus();
+    if (!opening) return close();
+    list.hidden = false;
+    btn.setAttribute('aria-expanded', 'true');
+    // Opens leftwards when there is no room on the right, as for the last button in a row.
+    const room = (btn.closest('.pane, .panel') || document.body).getBoundingClientRect().right - btn.getBoundingClientRect().left;
+    list.classList.toggle('right', room < list.offsetWidth);
+    entries()[0]?.focus();
+  });
+  list.addEventListener('keydown', (e) => {
+    const all = entries();
+    const i = all.indexOf(document.activeElement);
+    if (e.key === 'Escape') { e.stopPropagation(); close(true); }
+    else if (e.key === 'ArrowDown') { e.preventDefault(); all[(i + 1) % all.length].focus(); }
+    else if (e.key === 'ArrowUp') { e.preventDefault(); all[(i - 1 + all.length) % all.length].focus(); }
+  });
+  return wrap;
+}
+
+function closeMenus() {
+  for (const m of document.querySelectorAll('.menu-list')) {
+    m.hidden = true;
+    m.parentElement.querySelector('[aria-haspopup="menu"]')?.setAttribute('aria-expanded', 'false');
+  }
+}
+
+/** The quick-copy items as a Copy menu: [i18n key, text or function, message]. */
+function copyMenu(items) {
+  return menuButton(t('copyMenu'), 'i-copy', items.filter(Boolean).map(([key, text, message]) => ({
+    label: t(key), id: `copy-${key}`,
+    run: () => copyText(typeof text === 'function' ? text() : text, message || t('copiedWhat', { what: t(key) })),
+  })), { id: 'copy-menu' });
+}
+
 // ---------------------------------------------------------------- state
 
 const state = {
@@ -178,9 +230,31 @@ let creditsQueued = false;
 function renderCredits() {
   creditsQueued = false;
   const layers = [...credits].filter(([, n]) => n > 0).map(([c]) => c);
-  const html = `${t('creditCadastre')}: ${CSG_CREDIT}${layers.length ? ` · ${t('tabLayers')}: ${layers.join(', ')}` : ''}`;
-  document.querySelectorAll('.credits').forEach((el) => { el.innerHTML = html; });
+  const cadastre = `${t('creditCadastre')}: ${CSG_CREDIT}`;
+  const full = `${cadastre}${layers.length ? ` · ${t('tabLayers')}: ${layers.join(', ')}` : ''}`;
+  document.querySelectorAll('.credits').forEach((el) => {
+    // The footer keeps one line: the cadastre credit, and the sources of the other layers on the map one click away.
+    if (!el.closest('.statusbar')) { el.innerHTML = full; return; }
+    const open = el.querySelector('.credits-more')?.getAttribute('aria-expanded') === 'true';
+    el.innerHTML = cadastre + (layers.length
+      ? ` · <button type="button" class="link credits-more" aria-expanded="${open}" aria-controls="credits-list">${t('creditsMore', { n: layers.length })}</button>`
+        + `<span class="credits-list" id="credits-list"${open ? '' : ' hidden'}>${t('tabLayers')}: ${layers.join(' · ')}</span>`
+      : '');
+  });
 }
+document.addEventListener('click', (e) => {
+  const btn = e.target.closest('.credits-more');
+  const list = $('#credits-list');
+  if (!list) return;
+  if (btn) {
+    const open = btn.getAttribute('aria-expanded') !== 'true';
+    btn.setAttribute('aria-expanded', String(open));
+    list.hidden = !open;
+  } else if (!e.target.closest('.credits-list') && !list.hidden) {
+    list.hidden = true;
+    $('.credits-more')?.setAttribute('aria-expanded', 'false');
+  }
+});
 function queueCredits() {
   if (!creditsQueued) { creditsQueued = true; requestAnimationFrame(renderCredits); }
 }
@@ -437,7 +511,10 @@ function showSelectedTab() {
   else if (left + tab.offsetWidth + edge > tabList.scrollLeft + tabList.clientWidth) tabList.scrollLeft = left + tab.offsetWidth + edge - tabList.clientWidth;
 }
 tabList.addEventListener('scroll', markTabOverflow, { passive: true });
-new ResizeObserver(() => { markTabOverflow(); showSelectedTab(); }).observe(tabList);
+// The tabs themselves are watched too: a results count or a language change alters their width, not the bar's.
+const tabsRO = new ResizeObserver(() => { markTabOverflow(); showSelectedTab(); });
+tabsRO.observe(tabList);
+for (const tab of tabList.children) tabsRO.observe(tab);
 $$('.tab-more').forEach((b) => b.addEventListener('click', () => {
   tabList.scrollBy({ left: (b.classList.contains('next') ? 1 : -1) * Math.round(tabList.clientWidth * 0.6) });
 }));
@@ -489,7 +566,22 @@ const proc = createProcurement({
   showTab: () => showPanel('tenders'),
   focusMap: () => { if (isMobile()) setSheet('peek'); },
   isMobile,
+  baseLegend: () => propertyLegend(),
 });
+
+/** Key to the property lines: the CSG layers that are on and drawn at this zoom, in the CSG's own colours. */
+function propertyLegend() {
+  const scale = scaleAt(map.getZoom());
+  const shown = LAYER_GROUPS.flatMap((g) => g.layers).filter((l) => state.layersOn.has(l.id) && (!l.minScale || scale <= l.minScale));
+  if (!shown.length) return null;
+  const numbered = shown.some((l) => l.id === LYR.ERVEN || l.id === LYR.FARM_PORTION);
+  return h('div', { class: 'lg-block' },
+    h('div', { class: 'lg-title' }, t('legendProperty')),
+    shown.map((l) => h('div', { class: 'lg-row' },
+      h('span', { class: `swatch${l.hatch ? ' hatch' : ''}${l.dash ? ' dash' : ''}${l.point ? ' point' : ''}`, style: `color:${l.color}`, 'aria-hidden': 'true' }),
+      t(l.key))),
+    numbered ? h('div', { class: 'lg-note' }, t('legendLabels')) : null);
+}
 
 // KwaZulu-Natal, the other eight provinces and the SADC region.
 const refs = REF_SETS.map((set) => createRefSet({ map, isMobile, set }));
@@ -610,6 +702,8 @@ function renderWelcome() {
     h('div', { class: 'welcome' },
       h('h2', null, t('welcomeTitle')),
       h('p', null, t('welcomeBody')),
+      h('ol', { class: 'steps', 'aria-label': t('stepsLabel') },
+        ['step1', 'step2', 'step3'].map((k) => h('li', null, t(k)))),
       h('h3', { class: 'section-title' }, t('tryExamples')),
       exampleButtons(),
       rec.length ? [
@@ -631,11 +725,18 @@ const statusChip = (code) => {
 };
 
 // Every row can be copied: by default the text as shown, or a machine form given as copy.
-function factRow(label, value, { copy, mono, id, sheet } = {}) {
+// An info text sits behind an (i) beside the value, out of the copied text.
+function factRow(label, value, { copy, mono, id, sheet, info } = {}) {
   const val = h('span', { class: `val${mono ? ' mono' : ''}` }, value);
+  const note = info ? h('span', { class: 'info-note', hidden: true }, info) : null;
+  const infoBtn = info ? h('button', {
+    type: 'button', class: 'info-btn', 'aria-expanded': 'false', 'aria-label': t('aboutThis', { what: label }), title: t('aboutThis', { what: label }),
+    onclick: (e) => { note.hidden = !note.hidden; e.currentTarget.setAttribute('aria-expanded', String(!note.hidden)); },
+  }, 'i') : null;
   return [
     h('dt', null, label),
-    h('dd', { id, 'data-sheet': sheet ? JSON.stringify(sheet) : null }, val, copyBtn(copy ?? (() => val.textContent), label)),
+    h('dd', { id, 'data-sheet': sheet ? JSON.stringify(sheet) : null },
+      info ? h('span', { class: 'val-wrap' }, val, infoBtn) : val, copyBtn(copy ?? (() => val.textContent), label), note),
   ];
 }
 
@@ -656,31 +757,36 @@ function renderProperty(p) {
     d.province || null,
   ].filter(Boolean);
 
-  const dlMenu = h('ul', { class: 'menu-list', role: 'menu', hidden: true },
-    [['dlKML', () => download(`${safeFileName(p.title, a.ID)}.kml`, toKML(p), 'application/vnd.google-earth.kml+xml')],
-      ['dlGeoJSON', () => download(`${safeFileName(p.title, a.ID)}.geojson`, toGeoJSON(p), 'application/geo+json')],
-      ['dlDXF', () => download(`${safeFileName(p.title, a.ID)}.dxf`, toDXF(p), 'application/dxf')],
-      ['dlCSV', () => download(`${safeFileName(p.title, a.ID)}.csv`, toCSV(p), 'text/csv')],
-    ].map(([key, fn]) => h('li', { role: 'none' }, h('button', { type: 'button', role: 'menuitem', onclick: () => { dlMenu.hidden = true; fn(); } }, t(key)))));
-  const dlBtn = h('button', { type: 'button', class: 'btn', 'aria-haspopup': 'menu', 'aria-expanded': 'false', onclick: () => {
-    dlMenu.hidden = !dlMenu.hidden;
-    dlBtn.setAttribute('aria-expanded', String(!dlMenu.hidden));
-    if (!dlMenu.hidden) dlMenu.querySelector('button').focus();
-  } }, icon('i-download'), t('download'));
-  dlMenu.addEventListener('keydown', (e) => { if (e.key === 'Escape') { dlMenu.hidden = true; dlBtn.focus(); } });
+  const file = (ext) => `${safeFileName(p.title, a.ID)}.${ext}`;
+  const exportMenu = menuButton(t('exportMenu'), 'i-download', [
+    { label: t('dlKML'), run: () => download(file('kml'), toKML(p), 'application/vnd.google-earth.kml+xml') },
+    { label: t('dlGeoJSON'), run: () => download(file('geojson'), toGeoJSON(p), 'application/geo+json') },
+    { label: t('dlDXF'), run: () => download(file('dxf'), toDXF(p), 'application/dxf') },
+    { label: t('dlCSV'), run: () => download(file('csv'), toCSV(p), 'text/csv') },
+    { label: t('print'), id: 'print-report', run: printReport },
+    '-',
+    p.rings.length ? { label: t('sessAddParcel'), id: 'add-to-map', run: () => session.addParcel(p) } : null,
+    p.rings.length ? { label: t('projStart'), id: 'project-from-parcel', run: () => session.projectFromParcel(p) } : null,
+    { label: t('directions'), href: `https://www.google.com/maps/dir/?api=1&destination=${p.lat.toFixed(6)},${p.lon.toFixed(6)}` },
+  ], { id: 'export-menu' });
 
-  const facts = h('dl', { class: 'facts' },
+  // One area: the boundary's own, on the Lo grid. The CSG's stored figure is under All CSG attributes;
+  // the warning below compares the two when they differ for a reason other than the degree artefact.
+  const areaRow = gridArea
+    ? factRow(t('area'), fmtArea(gridArea), { sheet: [[`${t('area')} (m²)`, sheetNum(gridArea)]], info: t('areaNote', { lo: lo.lo }) })
+    : recorded !== null ? factRow(t('area'), fmtArea(recorded), { sheet: [[`${t('area')} (m²)`, sheetNum(recorded)]], info: t('areaCsgOnly') }) : null;
+  // What most people came for, above the buttons.
+  const keyFacts = h('dl', { class: 'facts' },
     a.ID ? factRow(t('sgCode'), a.ID, { copy: a.ID, mono: true }) : null,
-    recorded !== null ? factRow(t('areaRecorded'), check.inDegrees
-      ? [fmtArea(recorded), h('span', { class: 'muted note-inline' }, ` ${t('areaInDegrees', { pct: `${fmtNum((check.stretch - 1) * 100, 1)} %` })}`)]
-      : fmtArea(recorded), { copy: fmtArea(recorded), sheet: [[`${t('areaRecorded')} (m²)`, sheetNum(recorded)]] }) : null,
-    gridArea ? factRow(t('areaComputed'), fmtArea(gridArea), { sheet: [[`${t('areaComputed')} (m²)`, sheetNum(gridArea)]] }) : null,
+    areaRow,
+    factRow(t('localMunic'), h('span', { class: 'skeleton', id: 'f-local' }, t('loading'))),
+  );
+  const facts = h('dl', { class: 'facts' },
     perimeter ? factRow(t('perimeter'), fmtLength(perimeter), { sheet: [[`${t('perimeter')} (m)`, sheetNum(perimeter)]] }) : null,
     p.rings.length ? factRow(t('waterSeen'), h('span', { class: 'skeleton', id: 'f-water' }, t('loading'))) : null,
     d.place && (p.layer === LYR.FARM_PORTION) ? factRow(t('farm'), d.place) : null,
     d.place && [LYR.ERVEN, LYR.HOLDING, LYR.PUBLIC_PLACE, LYR.STREET].includes(p.layer) ? factRow(t('township'), d.place) : null,
     d.division ? factRow(d.divisionIsCode ? t('division') : t('adminDistrict'), d.divisionIsCode ? d.division : titleCase(d.division)) : null,
-    factRow(t('localMunic'), h('span', { class: 'skeleton', id: 'f-local' }, t('loading'))),
     factRow(t('districtMunic'), h('span', { class: 'skeleton', id: 'f-district' }, t('loading'))),
     factRow(t('province'), h('span', { id: 'f-province' }, d.province || '–')),
     d.scheme ? factRow(t('scheme'), [d.scheme.name, d.scheme.number ? ` (SS ${d.scheme.number})` : ''].join('')) : null,
@@ -699,33 +805,38 @@ function renderProperty(p) {
   const sched = p.rings.length ? boundarySchedule(p.rings[0]) : null;
   const labelsToggle = h('input', { type: 'checkbox', id: 'vertex-toggle', checked: state.vertexLabels || null, onchange: (e) => { state.vertexLabels = e.target.checked; drawVertexLabels(); } });
 
+  const lr = state.lastResults;
+  const nResults = lr && !lr.loading ? lr.groups.reduce((n, g) => n + g.items.length, 0) : 0;
   fill(pane, 
+    nResults > 1 ? h('button', { type: 'button', class: 'back-link', id: 'back-to-results', onclick: () => {
+      showPanel('results');
+      if (lr.bounds) map.fitBounds(lr.bounds, fitOptions(16));
+      $('#pane-results .result')?.focus();
+    } }, h('span', { 'aria-hidden': 'true' }, '← '), t('backToResults', { n: nResults })) : null,
     h('div', { class: 'prop-head' },
       h('div', { class: 'chips' }, h('span', { class: 'chip' }, t(d.kindKey)), statusChip(a.LSTATUS), d.scheme ? h('span', { class: 'chip' }, t('scheme')) : null),
       h('h2', { id: 'prop-title', tabindex: '-1' }, p.title),
       placeBits.length ? h('p', { class: 'note' }, placeBits.join(' · ')) : null,
     ),
     p.parts ? h('p', { class: 'note', role: 'note' }, t('partsNote', { n: p.parts.n, area: Number.isFinite(p.parts.area) ? fmtArea(p.parts.area) : '–' })) : null,
-    Math.abs(mismatch) > 0.01 ? h('div', { class: 'warn', role: 'note' }, icon('i-warn'), h('span', null, t('areaMismatch', { pct: `${fmtNum(Math.abs(mismatch) * 100, 1)} %`, dir: mismatch > 0 ? t('larger') : t('smaller') }))) : null,
+    Math.abs(mismatch) > 0.01 ? h('div', { class: 'warn', role: 'note' }, icon('i-warn'), h('span', null, t('areaMismatch', { pct: `${fmtNum(Math.abs(mismatch) * 100, 1)} %`, dir: mismatch > 0 ? t('larger') : t('smaller'), rec: fmtArea(recorded) }))) : null,
+    keyFacts,
     h('div', { class: 'actions' },
       h('button', { type: 'button', class: 'btn', onclick: () => zoomToSelected() }, icon('i-zoom'), t('zoomTo')),
       h('button', { type: 'button', class: 'btn', 'aria-pressed': String(isSaved), onclick: (e) => toggleSaved(p, e.currentTarget) }, icon(isSaved ? 'i-star-fill' : 'i-star'), h('span', null, isSaved ? t('saved') : t('save'))),
       h('button', { type: 'button', class: 'btn', onclick: () => share(p) }, icon('i-share'), t('share')),
-      h('div', { class: 'menu' }, dlBtn, dlMenu),
-      p.rings.length ? h('button', { type: 'button', class: 'btn', id: 'add-to-map', onclick: () => session.addParcel(p) }, icon('i-draw'), t('sessAddParcel')) : null,
-      p.rings.length ? h('button', { type: 'button', class: 'btn', id: 'project-from-parcel', onclick: () => session.projectFromParcel(p) }, icon('i-contour'), t('projStart')) : null,
-      h('button', { type: 'button', class: 'btn', onclick: printReport }, icon('i-print'), t('print')),
-      h('a', { class: 'btn', href: `https://www.google.com/maps/dir/?api=1&destination=${p.lat.toFixed(6)},${p.lon.toFixed(6)}`, target: '_blank', rel: 'noopener' }, icon('i-route'), t('directions')),
+      copyMenu([
+        ['qcDescription', p.title],
+        a.ID ? ['qcSgCode', a.ID] : null,
+        ['qcSummary', () => summaryText(p.title, [...shownFacts(pane), ...extraFacts(pane)], copySource())],
+        ['qcSheetRow', () => sheetRow([[t('qcDescription'), p.title], ...sheetFacts(pane)])],
+        sched ? ['qcVertices', verticesSheet(sched, { vertex: t('vertex') })] : null,
+        sched ? ['qcSides', sidesSheet(sched, { side: t('side'), length: t('length'), direction: t('direction') }, fmtAngle)] : null,
+        ['qcLink', () => shareUrl(), t('linkCopied')],
+      ]),
+      exportMenu,
     ),
-    quickCopy([
-      ['qcDescription', p.title],
-      a.ID ? ['qcSgCode', a.ID] : null,
-      ['qcSummary', () => summaryText(p.title, [...shownFacts(pane), ...extraFacts(pane)], copySource())],
-      ['qcSheetRow', () => sheetRow([[t('qcDescription'), p.title], ...sheetFacts(pane)])],
-      sched ? ['qcVertices', verticesSheet(sched, { vertex: t('vertex') })] : null,
-      sched ? ['qcSides', sidesSheet(sched, { side: t('side'), length: t('length'), direction: t('direction') }, fmtAngle)] : null,
-      ['qcLink', () => shareUrl(), t('linkCopied')],
-    ]),
+    h('h3', { class: 'section-title' }, t('moreFacts')),
     facts,
     h('h3', { class: 'section-title' }, t('location')),
     location,
@@ -750,7 +861,9 @@ function renderProperty(p) {
       h('summary', null, t('allAttributes')),
       h('div', { class: 'inner' }, h('table', { class: 'data' }, h('tbody', null,
         Object.entries(a).filter(([k]) => !/^SHAPE|^TAG_(SIZE|ANGLE|JUST)$/.test(k)).map(([k, v]) =>
-          h('tr', null, h('td', null, k), h('td', { class: 'mono' }, v === null || v === undefined ? '' : /^DATE_/.test(k) ? fmtDate(v) : String(v)))))))),
+          h('tr', null, h('td', null, k), h('td', { class: 'mono' }, v === null || v === undefined ? '' : /^DATE_/.test(k) ? fmtDate(v) : String(v),
+            // The CSG's stored area, explained where it is shown.
+            k === 'GEOM_AREA' && recorded !== null ? h('span', { class: 'attr-note' }, ` = ${fmtArea(recorded)}${check.inDegrees ? ` ${t('areaInDegrees', { pct: `${fmtNum((check.stretch - 1) * 100, 1)} %` })}` : ''}`) : null))))))),
     h('h3', { class: 'section-title' }, t('officialDocs')),
     h('p', { class: 'note' }, t('officialDocsBody')),
     h('p', null, h('a', { href: CSG.officialViewer, target: '_blank', rel: 'noopener' }, t('openOfficial'))),
@@ -997,12 +1110,13 @@ async function renderPointInfo(lat, lon, signal) {
     factRow(t('province'), h('span', { id: 'f-province' }, '–')),
   );
   fill(pane, h('h2', { tabindex: '-1', id: 'prop-title' }, t('pointInfo')), h('p', { class: 'note' }, t('noParcelHere')), loc,
-    h('div', { class: 'actions' }, h('button', { type: 'button', class: 'btn', id: 'add-placemark', onclick: () => session.addPoint(lat, lon) }, icon('i-draw'), t('sessAddPoint'))),
-    quickCopy([
-      ['qcSummary', () => summaryText(t('pointInfo'), [...shownFacts(pane), ...extraFacts(pane)], copySource())],
-      ['qcSheetRow', () => sheetRow(sheetFacts(pane))],
-      ['qcLink', () => shareUrl(), t('linkCopied')],
-    ]),
+    h('div', { class: 'actions' },
+      h('button', { type: 'button', class: 'btn', id: 'add-placemark', onclick: () => session.addPoint(lat, lon) }, icon('i-draw'), t('sessAddPoint')),
+      copyMenu([
+        ['qcSummary', () => summaryText(t('pointInfo'), [...shownFacts(pane), ...extraFacts(pane)], copySource())],
+        ['qcSheetRow', () => sheetRow(sheetFacts(pane))],
+        ['qcLink', () => shareUrl(), t('linkCopied')],
+      ])),
     refHere());
   fillRefCards(lat, lon);
   try {
@@ -1211,6 +1325,8 @@ async function showMore(res, g) {
   showResultsOnMap(res, [...added], signal, { fit: false });
 }
 
+const viewKey = () => { const c = map.getCenter(); return `${map.getZoom()}/${c.lat.toFixed(6)}/${c.lng.toFixed(6)}`; };
+
 /** Marks the listed parcels and farms on the map and, if asked, frames them. */
 async function showResultsOnMap(res, items, signal, { fit = true } = {}) {
   const byLayer = new Map();
@@ -1247,7 +1363,9 @@ async function showResultsOnMap(res, items, signal, { fit = true } = {}) {
     LF.circleMarker(it.latlng, { pane: 'highlight', radius: 6, color: '#ffffff', weight: 2, fillColor: '#e0115f', fillOpacity: 0.9 })
       .bindTooltip(() => h('span', null, it.title), { direction: 'top', offset: [0, -6] }).on('click', () => it.select()).addTo(resultMarks);
   }
-  if (fit && bounds.isValid() && state.lastResults === res && !state.selected) map.fitBounds(bounds, fitOptions(16));
+  if (!bounds.isValid()) return;
+  res.bounds = res.bounds ? res.bounds.extend(bounds) : bounds;
+  if (fit && state.lastResults === res && state.selected === res.sel && viewKey() === res.view) map.fitBounds(bounds, fitOptions(16));
 }
 
 function renderResults(res) {
@@ -1320,12 +1438,14 @@ async function runPlaceSearch(q) {
   closeSuggestions();
   searchCtl?.abort();
   searchCtl = new AbortController();
-  const res = { query: q, groups: [{ titleKey: 'groupPlaces', items: [] }], loading: true };
+  const res = { query: q, groups: [{ titleKey: 'groupPlaces', items: [] }], loading: true, sel: state.selected, view: viewKey() };
   showPanel('results');
   renderResults(res);
   res.groups[0].items = await placeItems(q, searchCtl.signal);
   res.loading = false;
+  resultMarks.clearLayers();
   renderResults(res);
+  showResultsOnMap(res, res.groups[0].items, searchCtl.signal);
 }
 
 async function placeItems(q, signal) {
@@ -1378,7 +1498,9 @@ async function runSearch(q) {
     return;
   }
 
-  const res = { query: q, intent: first, groups: [], loading: true };
+  // The parcel and view when the search started: results are framed unless the user has picked
+  // another parcel or moved the map while the outlines were loading.
+  const res = { query: q, intent: first, groups: [], loading: true, sel: state.selected, view: viewKey() };
   showPanel('results');
   renderResults(res);
   watchSearch(res, searchCtl);
@@ -1476,10 +1598,84 @@ function scaleAt(zoom) {
   return 591657527.591555 / 2 ** zoom;
 }
 
+const DEFAULT_LAYERS = LAYER_GROUPS.flatMap((g) => g.layers.filter((l) => l.on).map((l) => l.id));
+const fold = (s) => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+
+function layersOnCount() {
+  return LAYER_GROUPS.reduce((n, g) => n + g.layers.filter((l) => state.layersOn.has(l.id)).length, 0)
+    + (state.water ? 1 : 0) + refs.reduce((n, r) => n + r.state.on.size, 0);
+}
+
+function layersAtDefault() {
+  return !state.water && refs.every((r) => !r.state.on.size)
+    && DEFAULT_LAYERS.every((id) => state.layersOn.has(id))
+    && LAYER_GROUPS.every((g) => g.layers.every((l) => l.on || !state.layersOn.has(l.id)));
+}
+
+function layersStatus() {
+  return h('p', { class: 'layer-count', id: 'layers-status' }, t('layersOnCount', { n: fmtNum(layersOnCount(), 0) }),
+    layersAtDefault() ? null : [' · ', h('button', { type: 'button', class: 'link-btn', id: 'layers-reset', onclick: resetLayers }, t('layersReset'))]);
+}
+
+/** Puts the count and the Reset link in step without redrawing the pane, so focus stays on the tick box. */
+function updateLayersStatus() {
+  const el = $('#layers-status');
+  if (!el) return;
+  const fresh = layersStatus();
+  if (fresh.textContent !== el.textContent) el.replaceWith(fresh);
+}
+
+function resetLayers() {
+  state.layersOn = new Set(DEFAULT_LAYERS);
+  settings.set('layers', [...state.layersOn]);
+  csgLayer.redraw();
+  if (state.water) setWater(false);
+  for (const r of refs) for (const id of [...r.state.on]) r.setOn(id, false);
+  state.layerFilter = '';
+  renderLayersPane();
+  proc.renderLegend();
+  announce(t('layersResetDone'));
+}
+
+/** Shows only the layer rows, themes and groups whose names hold the filter text; a matching group or theme shows all its rows. */
+function applyLayerFilter() {
+  const pane = $('#pane-layers');
+  const q = fold(state.layerFilter).trim();
+  let shown = 0;
+  for (const fs of pane.querySelectorAll('fieldset.layer-group')) {
+    const groupHit = !q || fold(fs.querySelector('legend')?.textContent).includes(q);
+    let n = 0;
+    const show = (row, hit) => { row.hidden = !hit; if (hit) n += 1; };
+    const themes = [...fs.querySelectorAll('details.kzn-theme')];
+    for (const d of themes) {
+      const themeHit = groupHit || fold(d.querySelector('summary')?.textContent).includes(q);
+      const before = n;
+      for (const r of d.querySelectorAll('.layer-row')) show(r, themeHit || fold(r.textContent).includes(q));
+      d.hidden = n === before && !!q;
+      // Opened for the filter only, and closed again when it is cleared.
+      if (q && n > before && !d.open) { d.dataset.filterOpened = '1'; d.open = true; }
+      if (!q && d.dataset.filterOpened) { delete d.dataset.filterOpened; d.open = false; }
+    }
+    for (const r of fs.querySelectorAll('.layer-row')) if (!r.closest('details.kzn-theme')) show(r, groupHit || fold(r.textContent).includes(q));
+    for (const p of fs.querySelectorAll(':scope > .note, :scope > .range-row, :scope > .basemaps, :scope > .actions')) p.hidden = !!q && !groupHit;
+    fs.hidden = !!q && !n && !groupHit;
+    shown += n;
+  }
+  const none = $('#layer-filter-none');
+  if (none) none.hidden = !q || shown > 0;
+}
+
 function renderLayersPane() {
   const pane = $('#pane-layers');
   const scale = scaleAt(map.getZoom());
-  fill(pane, 
+  fill(pane,
+    h('div', { class: 'layer-tools' },
+      h('label', { class: 'field' }, h('span', { class: 'sr-only' }, t('layerFilter')),
+        h('input', { type: 'search', id: 'layer-filter', value: state.layerFilter || '', placeholder: t('layerFilterHint'), 'aria-label': t('layerFilter'), autocomplete: 'off',
+          oninput: (e) => { state.layerFilter = e.target.value; applyLayerFilter(); } })),
+      layersStatus(),
+      h('p', { class: 'note', id: 'layer-filter-none', hidden: true }, t('layerFilterNone')),
+    ),
     h('fieldset', { class: 'layer-group' },
       h('legend', null, t('layersBasemap')),
       h('div', { class: 'basemaps' }, BASEMAPS.map((b) => h('label', null,
@@ -1492,7 +1688,7 @@ function renderLayersPane() {
     h('fieldset', { class: 'layer-group' },
       h('legend', null, t('grpWater')),
       h('label', { class: 'layer-row' },
-        h('input', { type: 'checkbox', id: 'water-layer', checked: state.water || null, onchange: (e) => setWater(e.target.checked) }),
+        h('input', { type: 'checkbox', id: 'water-layer', checked: state.water || null, onchange: (e) => { setWater(e.target.checked); updateLayersStatus(); } }),
         h('span', { class: 'swatch water', 'aria-hidden': 'true' }),
         h('span', null, t('lyrSurfaceWater'))),
       h('p', { class: 'note' }, t('waterLayerNote')),
@@ -1504,6 +1700,8 @@ function renderLayersPane() {
           if (e.target.checked) state.layersOn.add(l.id); else state.layersOn.delete(l.id);
           settings.set('layers', [...state.layersOn]);
           csgLayer.redraw();
+          proc.renderLegend();
+          updateLayersStatus();
         } }),
         h('span', { class: `swatch${l.hatch ? ' hatch' : ''}${l.dash ? ' dash' : ''}${l.point ? ' point' : ''}`, style: `color:${l.color}`, 'aria-hidden': 'true' }),
         h('span', null, t(l.key)),
@@ -1512,8 +1710,15 @@ function renderLayersPane() {
     )),
     refs.map((r) => r.section()),
   );
+  applyLayerFilter();
 }
 map.on('zoomend', () => { if (!$('#pane-layers').hidden) renderLayersPane(); });
+// The reference sets redraw their own sections (a layer loads, a theme opens): keep the filter and the count in step.
+new MutationObserver((recs) => {
+  if ($('#pane-layers').hidden || recs.every((r) => r.target.closest?.('.layer-tools'))) return;
+  updateLayersStatus();
+  if (state.layerFilter) applyLayerFilter();
+}).observe($('#pane-layers'), { childList: true, subtree: true });
 $('#tab-layers').addEventListener('click', renderLayersPane);
 
 // ---------------------------------------------------------------- saved pane
@@ -1720,11 +1925,11 @@ document.addEventListener('keydown', (e) => {
   if (e.key === '/' && !typing) { e.preventDefault(); input.focus(); input.select(); }
   if (e.key === 'Escape') {
     if (measure.active) setMeasure(false);
-    $$('.menu-list').forEach((m) => { m.hidden = true; });
+    closeMenus();
   }
 });
 document.addEventListener('click', (e) => {
-  if (!e.target.closest('.menu')) $$('.menu-list').forEach((m) => { m.hidden = true; });
+  if (!e.target.closest('.menu')) closeMenus();
 });
 
 // ---------------------------------------------------------------- start
@@ -1745,6 +1950,7 @@ function start() {
   setSheet('peek');
   checkService();
   proc.restore();
+  proc.renderLegend();
   refs.forEach((r) => r.restore());
   applyHash(hash, { initial: true });
 

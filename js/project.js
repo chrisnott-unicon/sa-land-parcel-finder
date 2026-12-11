@@ -21,6 +21,8 @@ export function createProject({ map, toast, changed, closed, rerender, queryParc
     interval: 5, grid: null, contours: null, cStatus: null, cError: null, progress: null, showContours: true,
     parcels: null, pStatus: null, truncated: false, partial: false, showParcels: true,
     heights: null,
+    // The no-project intro is folded away until wanted; after a project is closed it stays open for the next.
+    introOpen: false,
   };
   const tiles = new Map(); // "z/x/y" -> Float32Array, kept for the visit so other intervals reuse them
 
@@ -75,7 +77,7 @@ export function createProject({ map, toast, changed, closed, rerender, queryParc
   }
 
   function clear() {
-    Object.assign(st, { ring: null, info: null, clip: null, grid: null, contours: null, cStatus: null, cError: null, parcels: null, pStatus: null, heights: null });
+    Object.assign(st, { ring: null, info: null, clip: null, grid: null, contours: null, cStatus: null, cError: null, parcels: null, pStatus: null, heights: null, introOpen: true });
     drawArea(); drawContours(); drawParcels();
     closed?.();
     rerender();
@@ -196,8 +198,8 @@ export function createProject({ map, toast, changed, closed, rerender, queryParc
   function section({ selectedShape, drawArea: startDraw, useSelected }) {
     const row = (k, v) => [h('dt', null, k), h('dd', null, v)];
     if (!st.ring) {
-      return h('section', { class: 'proj', id: 'project', 'aria-labelledby': 'proj-title' },
-        h('h3', { class: 'section-title', id: 'proj-title' }, t('projTitle')),
+      return h('details', { class: 'proj proj-intro', id: 'project', open: st.introOpen || null, ontoggle: (e) => { st.introOpen = e.target.open; } },
+        h('summary', { id: 'proj-title' }, h('strong', null, t('projTitle')), h('span', { class: 'note' }, ` · ${t('projTeaser')}`)),
         h('p', { class: 'note' }, t('projIntro')),
         h('div', { class: 'actions' },
           h('button', { type: 'button', class: 'btn small primary', id: 'project-draw', onclick: startDraw }, t('projDraw')),
