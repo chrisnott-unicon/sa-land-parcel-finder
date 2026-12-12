@@ -48,4 +48,6 @@ test('an issue opens for a newly failed source and closes when it is back', () =
   const [close] = planIssues([{ ...down, ok: true, status: 200, error: null }], [issue], now);
   assert.deepEqual(close, { type: 'close', number: 7, comment: 'Back up at 12 Dec 2026 14:05 SAST (HTTP 200, 0.9 s).' });
   assert.deepEqual(planIssues([{ ...down, ok: true }], [{ number: 3, body: 'someone else' }], now), []);
+  const [gone] = planIssues([], [{ number: 1, body: '<!-- source:etenders -->' }], now);
+  assert.deepEqual([gone.type, gone.number], ['close', 1]);
 });

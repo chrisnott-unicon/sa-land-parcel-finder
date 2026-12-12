@@ -7,6 +7,9 @@ const UA = 'Bheka-health-check/1.0 (+https://github.com/chrisnott-unicon/sa-land
 export const LABEL = 'source-down';
 
 // A tile over Hilton, KZN, at zoom 10 (x 598, y 600) or 12 (x 2392, y 2400).
+// eTenders and the Restricted Suppliers report are left out: from GitHub's runners most new connections
+// to eTenders time out at first (tools/procurement/update.py retries them for minutes), so an hourly
+// check would raise false alarms. The procurement refresh fails, and GitHub e-mails, when they are down.
 export const SOURCES = [
   { id: 'csg', name: 'Chief Surveyor-General map service', url: 'https://csggis.dlrrd.gov.za/server/rest/services/Property_Viewer/MapServer?f=json', kind: 'json', test: (j) => Array.isArray(j.layers) && !j.error, affects: 'Parcel boundaries, the property card and parcel search.' },
   { id: 'osm-tiles', name: 'OpenStreetMap tiles', url: 'https://tile.openstreetmap.org/10/598/600.png', kind: 'image', affects: 'Streets base map, the default. Bheka switches to another base map while it is down.' },
@@ -16,13 +19,11 @@ export const SOURCES = [
   { id: 'aws-terrain', name: 'AWS Terrain Tiles', url: 'https://s3.amazonaws.com/elevation-tiles-prod/terrarium/12/2392/2400.png', kind: 'image', affects: 'Contours, and heights while Open-Meteo is down.' },
   { id: 'open-meteo', name: 'Open-Meteo elevation', url: 'https://api.open-meteo.com/v1/elevation?latitude=-29.55&longitude=30.3', kind: 'json', test: (j) => Array.isArray(j.elevation) && Number.isFinite(j.elevation[0]), affects: 'Point heights and profiles. Bheka reads the terrain tiles instead while it is down.' },
   { id: 'jrc-water', name: 'JRC Global Surface Water tiles', url: 'https://storage.googleapis.com/global-surface-water/tiles2021/occurrence/10/598/600.png', kind: 'image', affects: 'The surface water layer and the parcel water reading.' },
-  { id: 'etenders', name: 'eTenders', url: 'https://www.etenders.gov.za/', kind: 'html', affects: 'The daily tender refresh. Published tenders stay on the site.' },
-  { id: 'ocpo', name: 'National Treasury Restricted Suppliers report', url: 'https://ocpo.treasury.gov.za/RestrictedSupplier/RestrictedSuppliersReport.pdf', kind: 'pdf', affects: 'The weekly restricted supplier refresh. The published list stays on the site.' },
   { id: 'municipal-money', name: 'Municipal Money API', url: 'https://municipaldata.treasury.gov.za/api/cubes', kind: 'json', test: (j) => Array.isArray(j.data) && j.data.length > 0, affects: 'The quarterly municipal finance refresh. Published figures stay on the site.' },
   { id: 'site', name: 'Bheka on GitHub Pages', url: 'https://chrisnott-unicon.github.io/sa-land-parcel-finder/', kind: 'html', test: (s) => s.includes('Bheka'), affects: 'The whole site.' },
 ];
 
-const TYPES = { json: /json|javascript/, image: /^image\//, html: /html/, pdf: /pdf|octet-stream/ };
+const TYPES = { json: /json|javascript/, image: /^image\//, html: /html/ };
 
 /** One request to a source: { id, ok, status, ms, error }. Never throws. */
 export async function checkSource(src, { fetchImpl = fetch, timeoutMs = 30000 } = {}) {
@@ -43,8 +44,8 @@ export async function checkSource(src, { fetchImpl = fetch, timeoutMs = 30000 } 
   if (!res.ok) { await res.body?.cancel?.(); return done(false, res.status, `HTTP ${res.status}`); }
   const type = res.headers.get('content-type') || '';
   if (!TYPES[src.kind].test(type)) { await res.body?.cancel?.(); return done(false, res.status, `unexpected content type "${type}"`); }
-  // Images and the PDF only need their headers; the body of a large file is not fetched.
-  if (src.kind === 'image' || src.kind === 'pdf') { await res.body?.cancel?.(); return done(true, res.status); }
+  // An image only needs its headers.
+  if (src.kind === 'image') { await res.body?.cancel?.(); return done(true, res.status); }
   try {
     const body = src.kind === 'json' ? await res.json() : await res.text();
     if (src.test && !src.test(body)) return done(false, res.status, 'answer did not hold the expected data');
@@ -75,7 +76,7 @@ export function sast(ms) {
 const marker = (id) => `<!-- source:${id} -->`;
 export const sourceOf = (body) => /<!-- source:([\w-]+) -->/.exec(body || '')?.[1] ?? null;
 
-/** What to do on GitHub: open an issue for a newly failed source, close the issue of one that is back. */
+/** What to do on GitHub: open an issue for a newly failed source, close the issue of one that is back or no longer checked. */
 export function planIssues(results, openIssues, now = Date.now()) {
   const open = new Map(openIssues.map((i) => [sourceOf(i.body), i]).filter(([id]) => id));
   const src = new Map(SOURCES.map((s) => [s.id, s]));
@@ -100,6 +101,9 @@ export function planIssues(results, openIssues, now = Date.now()) {
     } else if (r.ok && issue) {
       actions.push({ type: 'close', number: issue.number, comment: `Back up at ${sast(now)} (HTTP ${r.status}, ${(r.ms / 1000).toFixed(1)} s).` });
     }
+  }
+  for (const [id, issue] of open) {
+    if (!src.has(id)) actions.push({ type: 'close', number: issue.number, comment: 'This source is no longer checked hourly, so this issue is closed.' });
   }
   return actions;
 }

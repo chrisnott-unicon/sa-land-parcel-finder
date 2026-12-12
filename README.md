@@ -404,7 +404,7 @@ python3 -m unittest discover -s tools/tiles
 
 The fallback logic is in `js/fallback.js` (unit-tested in `tests/fallback.test.mjs`); `tests/checks.cjs` runs each outage in a browser.
 
-**Health check.** `.github/workflows/health.yml` runs `tools/health/check.mjs` every hour at minute 23. It asks each of the 12 sources (CSG, the three base maps, Nominatim, Terrain Tiles, Open-Meteo, JRC water, eTenders, the Restricted Suppliers report, Municipal Money and the site itself) for one small thing, and checks again 30 s later if one fails. A source that fails both times gets an issue labelled `source-down`, which GitHub notifies the repository owner of; one issue per source, closed with a comment when the source answers again. The run stays green either way. Locally: `node tools/health/check.mjs` prints the table without touching GitHub.
+**Health check.** `.github/workflows/health.yml` runs `tools/health/check.mjs` every hour at minute 23. It asks each of 10 sources (CSG, the three base maps, Nominatim, Terrain Tiles, Open-Meteo, JRC water, Municipal Money and the site itself) for one small thing, and checks again 30 s later if one fails. A source that fails both times gets an issue labelled `source-down`, which GitHub notifies the repository owner of; one issue per source, closed with a comment when the source answers again. eTenders and the Restricted Suppliers report are not checked hourly: from GitHub's runners most new connections to eTenders time out at first (the first run, 12 Dec 2026, flagged both falsely), and the procurement refresh already fails and e-mails when they are down. The run stays green either way. Locally: `node tools/health/check.mjs` prints the table without touching GitHub.
 
 ## Procurement data refresh
 
