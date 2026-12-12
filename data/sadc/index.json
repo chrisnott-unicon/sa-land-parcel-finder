@@ -10,6 +10,7 @@
    "layers": [
     "states",
     "regions",
+    "districts",
     "towns"
    ]
   },
@@ -36,7 +37,8 @@
    "layers": [
     "power-stations",
     "dams",
-    "mts-lines"
+    "mts-lines",
+    "power-lines"
    ]
   },
   {
@@ -117,14 +119,14 @@
    "id": "regions",
    "theme": "boundaries",
    "name": "Provinces and regions",
-   "source_name": "Provinces and regions (admin level 1)",
+   "source_name": "Provinces and regions (OCHA COD-AB)",
    "kind": "area",
-   "count": 236,
-   "date": null,
-   "note": "Natural Earth 10m; check against national gazettes for current names",
-   "credit": "Natural Earth (public domain)",
+   "count": 209,
+   "date": "OCHA COD-AB, read 12 Dec 2026",
+   "note": "Boundaries take effect on different dates in each state (see Valid from)",
+   "credit": "OCHA COD-AB via HDX (CC BY-IGO)",
    "osm": false,
-   "source_url": "https://www.naturalearthdata.com/downloads/10m-cultural-vectors/",
+   "source_url": "https://data.humdata.org/organization/ocha-fiss",
    "color": "#6a4ce2",
    "weight": 1.2,
    "dash": null,
@@ -134,23 +136,23 @@
     {
      "id": "ago",
      "name": "Angola",
-     "count": 18,
+     "count": 21,
      "bbox": [
-      11.6694,
-      -18.0314,
-      24.0617,
-      -4.3912
+      11.7313,
+      -18.0383,
+      24.0859,
+      -4.3884
      ]
     },
     {
      "id": "bwa",
      "name": "Botswana",
-     "count": 15,
+     "count": 17,
      "bbox": [
-      19.9783,
-      -26.8918,
-      29.3501,
-      -17.7818
+      19.9994,
+      -26.9073,
+      29.3608,
+      -17.7786
      ]
     },
     {
@@ -158,21 +160,21 @@
      "name": "Comoros",
      "count": 3,
      "bbox": [
-      43.2132,
-      -12.3803,
-      44.5291,
-      -11.3613
+      43.2286,
+      -12.4228,
+      44.5407,
+      -11.3653
      ]
     },
     {
      "id": "cod",
      "name": "DR Congo",
-     "count": 11,
+     "count": 26,
      "bbox": [
-      12.2105,
-      -13.4583,
-      31.2804,
-      5.3753
+      12.1957,
+      -13.4557,
+      31.3118,
+      5.3923
      ]
     },
     {
@@ -180,10 +182,10 @@
      "name": "Eswatini",
      "count": 4,
      "bbox": [
-      30.7829,
-      -27.3163,
-      32.1174,
-      -25.736
+      30.7941,
+      -27.3171,
+      32.1373,
+      -25.7197
      ]
     },
     {
@@ -191,43 +193,43 @@
      "name": "Lesotho",
      "count": 10,
      "bbox": [
-      27.0022,
-      -30.6588,
-      29.4359,
+      27.0112,
+      -30.6782,
+      29.457,
       -28.5708
      ]
     },
     {
      "id": "mdg",
      "name": "Madagascar",
-     "count": 22,
+     "count": 24,
      "bbox": [
-      43.2229,
-      -25.5986,
-      50.5039,
-      -11.9436
+      43.1772,
+      -25.6061,
+      50.4852,
+      -11.9536
      ]
     },
     {
      "id": "mwi",
      "name": "Malawi",
-     "count": 28,
+     "count": 3,
      "bbox": [
-      32.6633,
-      -17.1353,
-      35.9043,
-      -9.3812
+      32.6739,
+      -17.1306,
+      35.932,
+      -9.3675
      ]
     },
     {
      "id": "mus",
      "name": "Mauritius",
-     "count": 16,
+     "count": 12,
      "bbox": [
-      56.5242,
-      -20.5174,
-      63.4939,
-      -10.3239
+      56.5857,
+      -20.5256,
+      63.5035,
+      -10.3371
      ]
     },
     {
@@ -235,32 +237,32 @@
      "name": "Mozambique",
      "count": 11,
      "bbox": [
-      30.2145,
-      -26.8603,
-      40.848,
-      -10.469
+      30.2173,
+      -26.8687,
+      40.8406,
+      -10.4722
      ]
     },
     {
      "id": "nam",
      "name": "Namibia",
-     "count": 13,
+     "count": 14,
      "bbox": [
-      11.7176,
-      -28.9594,
-      25.2598,
-      -16.9511
+      11.7368,
+      -28.9692,
+      25.2628,
+      -16.9632
      ]
     },
     {
      "id": "syc",
      "name": "Seychelles",
-     "count": 26,
+     "count": 4,
      "bbox": [
-      46.2074,
-      -9.7555,
-      56.2874,
-      -3.7911
+      46.2036,
+      -10.2062,
+      56.2943,
+      -3.7142
      ]
     },
     {
@@ -268,21 +270,21 @@
      "name": "South Africa",
      "count": 9,
      "bbox": [
-      16.47,
-      -46.9657,
-      37.9778,
-      -22.1264
+      16.4477,
+      -34.8342,
+      32.896,
+      -22.1266
      ]
     },
     {
      "id": "tza",
      "name": "Tanzania",
-     "count": 30,
+     "count": 31,
      "bbox": [
-      29.321,
-      -11.7313,
-      40.4494,
-      -0.9858
+      29.3408,
+      -11.7612,
+      40.4461,
+      -0.9844
      ]
     },
     {
@@ -290,10 +292,10 @@
      "name": "Zambia",
      "count": 10,
      "bbox": [
-      21.9799,
-      -18.0692,
-      33.6742,
-      -8.1941
+      21.995,
+      -18.0795,
+      33.7057,
+      -8.1922
      ]
     },
     {
@@ -301,19 +303,19 @@
      "name": "Zimbabwe",
      "count": 10,
      "bbox": [
-      25.2194,
-      -22.3973,
-      33.0428,
-      -15.6148
+      25.237,
+      -22.4181,
+      33.0563,
+      -15.6088
      ]
     }
    ],
-   "bytes": 1052345,
+   "bytes": 9478231,
    "bbox": [
-    11.6694,
-    -46.9657,
-    63.4939,
-    5.3753
+    11.7313,
+    -34.8342,
+    63.5035,
+    5.3923
    ],
    "levels": [
     {
@@ -321,27 +323,237 @@
      "zoom": 0,
      "grid": null,
      "files": 16,
-     "bytes": 265140,
-     "p95_bytes": 30314,
-     "max_bytes": 35617
+     "bytes": 774131,
+     "p95_bytes": 133777,
+     "max_bytes": 163429
     },
     {
      "id": "b",
      "zoom": 9,
-     "grid": 8,
-     "files": 30,
-     "bytes": 354086,
-     "p95_bytes": 30828,
-     "max_bytes": 36266
+     "grid": 2,
+     "files": 281,
+     "bytes": 3229685,
+     "p95_bytes": 31980,
+     "max_bytes": 56228
     },
     {
      "id": "c",
      "zoom": 12,
-     "grid": 4,
-     "files": 89,
-     "bytes": 433119,
-     "p95_bytes": 12025,
-     "max_bytes": 18113
+     "grid": 2,
+     "files": 281,
+     "bytes": 5474415,
+     "p95_bytes": 54610,
+     "max_bytes": 90354
+    }
+   ]
+  },
+  {
+   "id": "districts",
+   "theme": "boundaries",
+   "name": "Districts (outside South Africa)",
+   "source_name": "Districts (OCHA COD-AB)",
+   "kind": "area",
+   "count": 1492,
+   "date": "OCHA COD-AB, read 12 Dec 2026",
+   "note": "Boundaries take effect on different dates in each state (see Valid from). South Africa: see the district municipality layers",
+   "credit": "OCHA COD-AB via HDX (CC BY-IGO)",
+   "osm": false,
+   "source_url": "https://data.humdata.org/organization/ocha-fiss",
+   "color": "#9a86ee",
+   "weight": 0.8,
+   "dash": "4 3",
+   "fill": null,
+   "fill_opacity": 0,
+   "parts": [
+    {
+     "id": "ago",
+     "name": "Angola",
+     "count": 326,
+     "bbox": [
+      11.7313,
+      -18.0383,
+      24.0859,
+      -4.3884
+     ]
+    },
+    {
+     "id": "bwa",
+     "name": "Botswana",
+     "count": 28,
+     "bbox": [
+      19.9994,
+      -26.9073,
+      29.3608,
+      -17.7786
+     ]
+    },
+    {
+     "id": "com",
+     "name": "Comoros",
+     "count": 17,
+     "bbox": [
+      43.2286,
+      -12.4228,
+      44.5407,
+      -11.3653
+     ]
+    },
+    {
+     "id": "cod",
+     "name": "DR Congo",
+     "count": 165,
+     "bbox": [
+      12.1957,
+      -13.4557,
+      31.3118,
+      5.3923
+     ]
+    },
+    {
+     "id": "swz",
+     "name": "Eswatini",
+     "count": 59,
+     "bbox": [
+      30.7941,
+      -27.3171,
+      32.1373,
+      -25.7197
+     ]
+    },
+    {
+     "id": "lso",
+     "name": "Lesotho",
+     "count": 78,
+     "bbox": [
+      27.0112,
+      -30.6782,
+      29.457,
+      -28.5708
+     ]
+    },
+    {
+     "id": "mdg",
+     "name": "Madagascar",
+     "count": 120,
+     "bbox": [
+      43.1772,
+      -25.6061,
+      50.4852,
+      -11.9536
+     ]
+    },
+    {
+     "id": "mwi",
+     "name": "Malawi",
+     "count": 32,
+     "bbox": [
+      32.6739,
+      -17.1306,
+      35.932,
+      -9.3675
+     ]
+    },
+    {
+     "id": "moz",
+     "name": "Mozambique",
+     "count": 161,
+     "bbox": [
+      30.2173,
+      -26.8687,
+      40.8406,
+      -10.4722
+     ]
+    },
+    {
+     "id": "nam",
+     "name": "Namibia",
+     "count": 121,
+     "bbox": [
+      11.7368,
+      -28.9692,
+      25.2628,
+      -16.9632
+     ]
+    },
+    {
+     "id": "syc",
+     "name": "Seychelles",
+     "count": 8,
+     "bbox": [
+      46.2036,
+      -10.2062,
+      56.2943,
+      -3.7142
+     ]
+    },
+    {
+     "id": "tza",
+     "name": "Tanzania",
+     "count": 170,
+     "bbox": [
+      29.3408,
+      -11.7612,
+      40.4461,
+      -0.9844
+     ]
+    },
+    {
+     "id": "zmb",
+     "name": "Zambia",
+     "count": 116,
+     "bbox": [
+      21.995,
+      -18.0795,
+      33.7057,
+      -8.1922
+     ]
+    },
+    {
+     "id": "zwe",
+     "name": "Zimbabwe",
+     "count": 91,
+     "bbox": [
+      25.237,
+      -22.4181,
+      33.0563,
+      -15.6088
+     ]
+    }
+   ],
+   "bytes": 24817116,
+   "bbox": [
+    11.7313,
+    -30.6782,
+    56.2943,
+    5.3923
+   ],
+   "levels": [
+    {
+     "id": "a",
+     "zoom": 0,
+     "grid": null,
+     "files": 14,
+     "bytes": 1809817,
+     "p95_bytes": 371164,
+     "max_bytes": 440044
+    },
+    {
+     "id": "b",
+     "zoom": 9,
+     "grid": 2,
+     "files": 250,
+     "bytes": 8161869,
+     "p95_bytes": 83423,
+     "max_bytes": 149867
+    },
+    {
+     "id": "c",
+     "zoom": 12,
+     "grid": 1,
+     "files": 854,
+     "bytes": 14845430,
+     "p95_bytes": 51981,
+     "max_bytes": 119953
     }
    ]
   },
@@ -1386,6 +1598,251 @@
    ]
   },
   {
+   "id": "power-lines",
+   "theme": "energy",
+   "name": "Power lines (outside South Africa)",
+   "source_name": "Power lines (OpenStreetMap via Overture)",
+   "kind": "line",
+   "count": 3087,
+   "date": "OSM via Overture 2026-11-18.0",
+   "note": "South Africa: see the Eskom transmission lines layer",
+   "credit": "© OpenStreetMap contributors (ODbL)",
+   "osm": true,
+   "source_url": "https://docs.overturemaps.org/guides/base/",
+   "classed": "Voltage (kV)",
+   "classes": [
+    {
+     "code": "400",
+     "label": "400 kV and above",
+     "color": "#8b0a1f",
+     "weight": 3.2
+    },
+    {
+     "code": "330",
+     "label": "300–399 kV",
+     "color": "#c0172d",
+     "weight": 2.8
+    },
+    {
+     "code": "220",
+     "label": "200–299 kV",
+     "color": "#e0453f",
+     "weight": 2.4
+    },
+    {
+     "code": "132",
+     "label": "100–199 kV",
+     "color": "#2171b5",
+     "weight": 1.8
+    },
+    {
+     "code": "66",
+     "label": "Below 100 kV",
+     "color": "#6baed6",
+     "weight": 1.3
+    },
+    {
+     "code": "unknown",
+     "label": "Voltage not tagged",
+     "color": "#8a8a8a",
+     "weight": 1.2,
+     "dash": "4 3"
+    }
+   ],
+   "parts": [
+    {
+     "id": "ago",
+     "name": "Angola",
+     "count": 265,
+     "bbox": [
+      12.1245,
+      -17.5251,
+      21.3794,
+      -4.7716
+     ]
+    },
+    {
+     "id": "bwa",
+     "name": "Botswana",
+     "count": 234,
+     "bbox": [
+      19.9987,
+      -26.0817,
+      28.9557,
+      -17.7694
+     ]
+    },
+    {
+     "id": "cod",
+     "name": "DR Congo",
+     "count": 378,
+     "bbox": [
+      13.4276,
+      -12.3668,
+      29.7255,
+      0.1958
+     ]
+    },
+    {
+     "id": "swz",
+     "name": "Eswatini",
+     "count": 64,
+     "bbox": [
+      30.7924,
+      -27.135,
+      32.0723,
+      -25.7921
+     ]
+    },
+    {
+     "id": "lso",
+     "name": "Lesotho",
+     "count": 62,
+     "bbox": [
+      27.1509,
+      -30.3134,
+      28.856,
+      -28.5163
+     ]
+    },
+    {
+     "id": "mdg",
+     "name": "Madagascar",
+     "count": 41,
+     "bbox": [
+      45.3304,
+      -21.4294,
+      49.1819,
+      -15.9105
+     ]
+    },
+    {
+     "id": "mwi",
+     "name": "Malawi",
+     "count": 115,
+     "bbox": [
+      33.1707,
+      -16.7635,
+      35.6264,
+      -9.9581
+     ]
+    },
+    {
+     "id": "mus",
+     "name": "Mauritius",
+     "count": 17,
+     "bbox": [
+      57.4365,
+      -20.4429,
+      57.6906,
+      -20.0751
+     ]
+    },
+    {
+     "id": "moz",
+     "name": "Mozambique",
+     "count": 324,
+     "bbox": [
+      31.9741,
+      -26.4351,
+      40.6769,
+      -11.5178
+     ]
+    },
+    {
+     "id": "nam",
+     "name": "Namibia",
+     "count": 373,
+     "bbox": [
+      13.8476,
+      -28.7216,
+      24.2663,
+      -17.3988
+     ]
+    },
+    {
+     "id": "syc",
+     "name": "Seychelles",
+     "count": 1,
+     "bbox": [
+      55.4377,
+      -4.6742,
+      55.4515,
+      -4.6454
+     ]
+    },
+    {
+     "id": "tza",
+     "name": "Tanzania",
+     "count": 248,
+     "bbox": [
+      29.7953,
+      -11.0937,
+      40.2203,
+      -0.3294
+     ]
+    },
+    {
+     "id": "zmb",
+     "name": "Zambia",
+     "count": 656,
+     "bbox": [
+      22.1692,
+      -17.9365,
+      33.2308,
+      -8.4809
+     ]
+    },
+    {
+     "id": "zwe",
+     "name": "Zimbabwe",
+     "count": 309,
+     "bbox": [
+      25.4994,
+      -22.2223,
+      32.8445,
+      -15.6113
+     ]
+    }
+   ],
+   "bytes": 1108097,
+   "bbox": [
+    12.1245,
+    -30.3134,
+    57.6906,
+    0.1958
+   ],
+   "levels": [
+    {
+     "id": "a",
+     "zoom": 0,
+     "grid": null,
+     "files": 14,
+     "bytes": 104534,
+     "p95_bytes": 12836,
+     "max_bytes": 21057
+    },
+    {
+     "id": "b",
+     "zoom": 9,
+     "grid": 8,
+     "files": 22,
+     "bytes": 197117,
+     "p95_bytes": 19442,
+     "max_bytes": 44028
+    },
+    {
+     "id": "c",
+     "zoom": 12,
+     "grid": 4,
+     "files": 57,
+     "bytes": 806446,
+     "p95_bytes": 43432,
+     "max_bytes": 91751
+    }
+   ]
+  },
+  {
    "id": "mines",
    "theme": "mining",
    "name": "Mines and mineral processing (SADC)",
@@ -1814,13 +2271,31 @@
    "date": "OurAirports, 12 Dec 2026",
    "theme_file_features": 1811,
    "features": 2105
+  },
+  "regions": {
+   "source": "Provinces and regions (OCHA COD-AB)",
+   "date": "OCHA COD-AB, read 12 Dec 2026",
+   "theme_file_features": 236,
+   "features": 209
+  },
+  "districts": {
+   "source": "Districts (OCHA COD-AB)",
+   "date": "OCHA COD-AB, read 12 Dec 2026",
+   "theme_file_features": 0,
+   "features": 1492
+  },
+  "power-lines": {
+   "source": "Power lines (OpenStreetMap via Overture)",
+   "date": "OSM via Overture 2026-11-18.0",
+   "theme_file_features": 0,
+   "features": 3087
   }
  },
  "countries_corrected": {
   "health": 78
  },
- "source_features": 41029,
- "features": 41028,
+ "source_features": 45581,
+ "features": 45580,
  "dropped_outside": [
   {
    "layer": "health",
@@ -1834,5 +2309,5 @@
  "phones_removed": 0,
  "placeholders_removed": 0,
  "degenerate_dropped": [],
- "version": "04a66dafffe6"
+ "version": "3f77a83f1217"
 }

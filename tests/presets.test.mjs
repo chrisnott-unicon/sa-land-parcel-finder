@@ -53,7 +53,7 @@ test('the view picks the KZN set, the national set or both', () => {
   assert.equal(viewRegion([16, -35, 33, -22]), null);
   assert.equal(viewRegion(view(HILTON, 0.3)), 'kzn');
   assert.deepEqual(presetRefs(presetById('buy'), null), { kzn: [], sa: [], sadc: [] });
-  assert.deepEqual(presetRefs(presetById('build'), null).sadc, ['mts-lines']);
+  assert.deepEqual(presetRefs(presetById('build'), null).sadc, ['mts-lines', 'power-lines']);
   const buy = presetById('buy');
   assert.deepEqual(presetRefs(buy, 'kzn').sa, []);
   // National layers that cover KZN stay on inside it.

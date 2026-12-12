@@ -38,6 +38,7 @@ import hashlib
 import json
 import math
 import os
+import shutil
 import sys
 
 import shapely
@@ -255,6 +256,9 @@ def tile_layer(folder, meta, scale):
     for _, fn in files:
         os.remove(fn)
     base = os.path.join(folder, meta['id'])
+    # Cells of an earlier tiling that this one does not write would linger and change the version.
+    for lid, _ in LEVELS:
+        shutil.rmtree(os.path.join(base, lid), ignore_errors=True)
     styles = collections.OrderedDict()
     for _, pid, props, g in feats:
         styles.setdefault(dump(style(props)), []).append((pid, g))

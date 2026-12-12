@@ -84,6 +84,11 @@ HV_CLASSES = [
     ('66', '66 kV', '#5ba3d0', 1.4), ('50', '50 kV', '#6baed6', 1.3), ('44', '44 kV', '#8dbfdf', 1.2),
 ]
 
+# OpenStreetMap lines outside South Africa, banded by their highest voltage (tools/sa/sadc_powerlines.py).
+OSM_LINE_CLASSES = [
+    ('400', '400 kV and above', '#8b0a1f', 3.2), ('330', '300–399 kV', '#c0172d', 2.8), ('220', '200–299 kV', '#e0453f', 2.4),
+    ('132', '100–199 kV', '#2171b5', 1.8), ('66', 'Below 100 kV', '#6baed6', 1.3), ('unknown', 'Voltage not tagged', '#8a8a8a', 1.2, '4 3'),
+]
 OSM = '© OpenStreetMap contributors (ODbL)'
 OSM_DATE = 'OSM, 3 Dec 2026'
 
@@ -140,7 +145,7 @@ SETS = {
         'source_note': 'SADC regional GIS set compiled 6 Dec 2026 for the 16 member states',
         'files': 9,
         'simplify': 0.0001, 'dp': 4,           # about 10 m: a regional overview
-        'outside_km': 300,          # the Seychelles outer islands lie well off the Natural Earth outline
+        'outside_km': 400,          # the Seychelles outer islands and Saint Brandon (Mauritius, 365 km) lie well off the Natural Earth outline
         'themes': [
             ('boundaries', 'Boundaries and towns'), ('roads', 'Roads'), ('transport', 'Rail, airports and ports'),
             ('energy', 'Energy and dams'), ('mining', 'Mining'), ('health', 'Health'),
@@ -148,6 +153,9 @@ SETS = {
         'layers': {
             'SADC member states (16)': L(id='states', theme='boundaries', name='Member states', date=None, credit='Natural Earth (public domain)', line='#191919', weight=2.5),
             'Provinces and regions (admin level 1)': L(id='regions', theme='boundaries', name='Provinces and regions', date=None, credit='Natural Earth (public domain)', line='#6a4ce2', weight=1.2),
+            # Not in the theme files: build.py --replace districts=<sadc_codab.py output> adds it.
+            'Districts (admin level 2)': L(id='districts', theme='boundaries', name='Districts (outside South Africa)', date=None, credit='OCHA COD-AB via HDX (CC BY-IGO)', line='#9a86ee', weight=0.8, dash='4 3',
+                                           extra=True, note='South Africa: see the district municipality layers'),
             'Cities and towns': L(id='towns', theme='boundaries', name='Cities and towns', date=None, credit='Natural Earth (public domain)', glyph='•'),
             'Main roads - OSM (ZA: motorway and trunk only; others to secondary)': L(id='main-roads', theme='roads', name='Main roads', date=OSM_DATE, credit=OSM, classed='Class', classes=ROAD_CLASSES,
                                                                                     note='South Africa: motorways and trunk roads only; the province layers have the rest'),
@@ -158,6 +166,9 @@ SETS = {
             'Power stations (WRI Global Power Plant Database)': L(id='power-stations', theme='energy', name='Power stations (SADC)', date='WRI GPPD v1.3, 2021', credit='World Resources Institute (CC BY 4.0)', glyph='PS'),
             'Large dams (World Bank / ESMAP dams database)': L(id='dams', theme='energy', name='Large dams', date=None, updated='2020-07-28', credit='World Bank / ESMAP global dams database (energydata.info)', glyph='D'),
             'Eskom main transmission lines (South Africa, for cross-border context)': L(id='mts-lines', theme='energy', name='Eskom transmission lines (all of South Africa)', date=None, updated='2025-02-26', credit='Eskom via University of Pretoria', classed='Voltage (kV)', classes=MTS_CLASSES),
+            # Not in the theme files: build.py --replace power-lines=<sadc_powerlines.py output> adds it.
+            'Power lines (OpenStreetMap, outside South Africa)': L(id='power-lines', theme='energy', name='Power lines (outside South Africa)', date=None, credit=OSM, classed='Voltage (kV)', classes=OSM_LINE_CLASSES,
+                                                                   extra=True, note='South Africa: see the Eskom transmission lines layer'),
             'Mines and mineral processing (USGS 2018-2020)': L(id='mines', theme='mining', name='Mines and mineral processing (SADC)', date='USGS 2018–2020', credit='US Geological Survey (public domain)', glyph='M'),
             'Public health facilities (Maina et al. 2019)': L(id='health', theme='health', name='Public health facilities (SADC)', date='2019', updated='2021-10-25', credit='Maina et al. 2019 via Esri South Africa', glyph='H',
                                                               note='Mozambique is not in this dataset; see the Mozambique layer'),
@@ -233,7 +244,15 @@ def simplify(g, tol, dp):
     def walk(c):
         return rnd(c) if isinstance(c[0], (int, float)) else [walk(x) for x in c]
     out = mapping(s)
-    return {'type': out['type'], 'coordinates': walk(json.loads(json.dumps(out['coordinates'])))}
+    coords = walk(json.loads(json.dumps(out['coordinates'])))
+    if out['type'] in ('Polygon', 'MultiPolygon'):
+        # Rounding can shrink a tiny island or hole to a line or a point, which no tool can repair.
+        ring_ok = lambda r: len({tuple(c) for c in r}) >= 3
+        polys = [coords] if out['type'] == 'Polygon' else coords
+        kept = [[p[0]] + [r for r in p[1:] if ring_ok(r)] for p in polys if ring_ok(p[0])]
+        if kept and kept != polys:
+            return {'type': 'Polygon', 'coordinates': kept[0]} if len(kept) == 1 else {'type': 'MultiPolygon', 'coordinates': kept}
+    return {'type': out['type'], 'coordinates': coords}
 
 
 def bbox_of(geoms):
@@ -383,13 +402,13 @@ def build(set_id, src, out, kzn_fill=None, replace=None, corrections=CORRECTIONS
         if set_id != 'sadc':
             raise BuildError('--replace is for the SADC set only')
         cfg = next((c for c in S['layers'].values() if c['id'] == lid), None)
-        if cfg is None or lid not in layers:
+        if cfg is None or (lid not in layers and not cfg.get('extra')):
             raise BuildError(f'--replace: {lid} is not a layer of this set')
         with open(path, encoding='utf-8') as fh:
             doc = json.load(fh)
-        replaced[lid] = {'source': doc['source_name'], 'date': doc['date'], 'theme_file_features': len(layers[lid]['features'])}
-        del layers[lid]
-        cfg = {**cfg, 'date': doc['date']}
+        replaced[lid] = {'source': doc['source_name'], 'date': doc['date'], 'theme_file_features': len(layers.pop(lid, {'features': []})['features'])}
+        cfg = {**cfg, 'date': doc['date'], 'credit': doc.get('credit', cfg['credit']),
+               'note': '. '.join(n for n in (doc.get('note'), cfg.get('note')) if n) or None}
         for f in doc['features']:
             props = {}
             for k, v in f['properties'].items():
@@ -440,9 +459,12 @@ def build(set_id, src, out, kzn_fill=None, replace=None, corrections=CORRECTIONS
         with open(os.path.join(kzn_fill, 'province.geojson'), encoding='utf-8') as fh:
             provinces[KZN[1]] = json.load(fh)['features'][0]['geometry']
 
-    missing = [c['id'] for c in S['layers'].values() if c['id'] not in layers]
+    missing = [c['id'] for c in S['layers'].values() if c['id'] not in layers and not c.get('extra')]
     if missing:
         raise BuildError(f'layers with no features: {missing}')
+    for c in S['layers'].values():
+        if c['id'] not in layers:
+            print(f'{c["id"]}: not built; it comes only from --replace {c["id"]}=<file>')
     source_features = sum(len(e['features']) for e in layers.values()) + stats['islands_dropped'] + sum(kzn_held.values())
 
     # Misplaced features: further than outside_km from their province, or from every SADC state.

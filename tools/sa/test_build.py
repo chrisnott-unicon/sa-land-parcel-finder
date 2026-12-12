@@ -87,6 +87,14 @@ class Build(unittest.TestCase):
         self.assertEqual(sadc_airfields.COUNTRIES['NA'], 'Namibia')
         self.assertEqual(sadc_airfields.COUNTRIES['CD'], 'DR Congo')
 
+    def test_rounding_drops_islands_and_holes_that_collapse(self):
+        big = [[30, -10], [30.1, -10], [30.1, -9.9], [30, -9.9], [30, -10]]
+        speck = [[31.00001, -10.00001], [31.00002, -10.00001], [31.00002, -10.00002], [31.00001, -10.00001]]
+        hole = [[30.05001, -9.95001], [30.05002, -9.95001], [30.05002, -9.95002], [30.05001, -9.95001]]
+        g = build.simplify({'type': 'MultiPolygon', 'coordinates': [[big, hole], [speck]]}, 0, 4)
+        self.assertEqual(g, {'type': 'Polygon', 'coordinates': [big]})
+        self.assertEqual(build.simplify({'type': 'Polygon', 'coordinates': [big]}, 0, 4), {'type': 'Polygon', 'coordinates': [big]})
+
     def test_bounds_cover_every_coordinate(self):
         g = [{'type': 'LineString', 'coordinates': [[28.1, -26.2], [28.3, -25.9]]}, {'type': 'Point', 'coordinates': [27.9, -26.5]}]
         self.assertEqual(build.bbox_of(g), [27.9, -26.5, 28.3, -25.9])

@@ -137,10 +137,12 @@ export function createSiteReport({ refs, proc, getPreset, onPick, onClose, onReg
 
   async function powerRow(p, base) {
     const label = t('repPower');
-    const best = await nearestLine(p, 'power', [['sadc', 'mts-lines'], ['sa', 'hv-lines']]);
+    // Lines across a border count too: a site near Botswana may be closest to a Botswana line.
+    const best = await nearestLine(p, 'power', [['sadc', 'mts-lines'], ['sa', 'hv-lines'], ['sadc', 'power-lines']]);
     const note = t('repPowerGap');
     if (best === undefined) return { ...failed(label), note };
-    return { label, value: best ? t('repNearValue', { name: best.feature.properties.name, d: fmtDistance(best.distance, fmtNum) }) : t('repPowerNone'), note };
+    const pr = best?.feature.properties;
+    return { label, value: best ? t('repNearValue', { name: pr.name || pr.Voltage || '–', d: fmtDistance(best.distance, fmtNum) }) : t('repPowerNone'), note };
   }
 
   async function roadRow(p, base) {

@@ -206,11 +206,12 @@ test('sa: dams carry no islands and no feature numbers as names', () => {
 test('sadc: counts match the regional source files', () => {
   const c = cat.sadc;
   const n = Object.fromEntries(c.layers.map((l) => [l.id, l.count]));
-  // 40 735 in the theme files, less their 1 811 airfields, plus the 2 105 read from OurAirports.
-  assert.equal(c.source_features, 41029);
+  // 40 735 in the theme files, less their 1 811 airfields and 236 Natural Earth regions, plus 2 105
+  // airfields from OurAirports, 209 regions and 1 492 districts from COD-AB and 3 087 OSM power lines.
+  assert.equal(c.source_features, 45581);
   assert.deepEqual(
-    [n.states, n.regions, n.towns, n['main-roads'], n.railway, n.stations, n.airfields, n.ports, n['power-stations'], n.dams, n['mts-lines'], n.mines, n['health-moz']],
-    [16, 236, 470, 3296, 192, 1093, 2105, 67, 226, 859, 405, 1172, 1212],
+    [n.states, n.regions, n.districts, n.towns, n['main-roads'], n.railway, n.stations, n.airfields, n.ports, n['power-stations'], n.dams, n['mts-lines'], n['power-lines'], n.mines, n['health-moz']],
+    [16, 209, 1492, 470, 3296, 192, 1093, 2105, 67, 226, 859, 405, 3087, 1172, 1212],
   );
   // 8 623 + 5 952 + 9 106 + 5 999 from four files, less one point 1 565 km from any member state.
   assert.equal(n.health, 29679);
@@ -232,6 +233,36 @@ test('sadc: airfields include Namibia and health facilities sit under the countr
   assert.equal(health.zaf, undefined);
   const lomahasha = featuresOf(SADC, meta(SADC, 'health')).filter((f) => f.properties.name === 'Lomahasha Clinic');
   assert.ok(lomahasha.length && lomahasha.every((f) => f.properties.Country === 'Eswatini'));
+});
+
+test('sadc: regions and districts are the current COD-AB boundaries, with p-codes', () => {
+  const regions = meta(SADC, 'regions');
+  const districts = meta(SADC, 'districts');
+  assert.equal(regions.credit, 'OCHA COD-AB via HDX (CC BY-IGO)');
+  assert.equal(districts.credit, 'OCHA COD-AB via HDX (CC BY-IGO)');
+  const count = (m) => Object.fromEntries(m.parts.map((p) => [p.id, p.count]));
+  assert.equal(count(regions).cod, 26, 'DR Congo has had 26 provinces since 2015');
+  assert.equal(count(regions).mwi, 3, 'Malawi: three regions; its districts are level 2');
+  assert.equal(count(districts).zaf, undefined, "South Africa's districts are in the national and KZN sets");
+  assert.match(districts.note, /South Africa/);
+  for (const f of featuresOf(SADC, regions).slice(0, 200)) {
+    assert.match(f.properties['P-code'], /^[A-Z]{3}\.\d{3}$/);
+    assert.ok(f.properties['Boundary source']);
+  }
+  const kitwe = featuresOf(SADC, districts).find((f) => f.properties.name === 'Kitwe');
+  assert.deepEqual([kitwe.properties['Region / province'], kitwe.properties.Country], ['Copperbelt', 'Zambia']);
+});
+
+test('sadc: power lines outside South Africa come from OpenStreetMap, styled by voltage', () => {
+  const m = meta(SADC, 'power-lines');
+  assert.equal(m.osm, true);
+  assert.equal(m.parts.find((p) => p.id === 'zaf'), undefined, 'Eskom lines cover South Africa');
+  const codes = new Set(m.classes.map((c) => c.code));
+  const feats = featuresOf(SADC, m);
+  for (const f of feats) assert.ok(codes.has(f.properties['Voltage (kV)']), f.properties['Voltage (kV)']);
+  const caprivi = feats.find((f) => f.properties.name === 'HVDC Caprivi Link Interconnector');
+  assert.deepEqual([caprivi.properties.Voltage, caprivi.properties.Current, caprivi.properties.Country], ['350 kV', 'DC', 'Namibia']);
+  assert.ok(feats.every((f) => !/^0 /.test(f.properties.Voltage || '')), 'no line reads 0 kV');
 });
 
 test('sadc: features lie in the region, from the Atlantic coast to Rodrigues', () => {

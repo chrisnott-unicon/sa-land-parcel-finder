@@ -62,7 +62,7 @@ export const PRESETS = [
     id: 'build',
     csg: [...DEFAULT_CSG, BEACONS, GENERAL_PLANS],
     water: true,
-    refs: { kzn: [], sa: ['hv-lines', 'mts-substations'], sadc: ['mts-lines'] },
+    refs: { kzn: [], sa: ['hv-lines', 'mts-substations'], sadc: ['mts-lines', 'power-lines'] },
     proc: {},
     rows: ['servitudes', 'power', 'near:substation', 'water', 'contours'],
     missing: ['plans', 'zoning', 'electricity', 'flood', 'geotech', 'heritage'],
