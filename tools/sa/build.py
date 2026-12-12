@@ -244,15 +244,19 @@ def simplify(g, tol, dp):
     def walk(c):
         return rnd(c) if isinstance(c[0], (int, float)) else [walk(x) for x in c]
     out = mapping(s)
-    coords = walk(json.loads(json.dumps(out['coordinates'])))
-    if out['type'] in ('Polygon', 'MultiPolygon'):
-        # Rounding can shrink a tiny island or hole to a line or a point, which no tool can repair.
-        ring_ok = lambda r: len({tuple(c) for c in r}) >= 3
-        polys = [coords] if out['type'] == 'Polygon' else coords
-        kept = [[p[0]] + [r for r in p[1:] if ring_ok(r)] for p in polys if ring_ok(p[0])]
-        if kept and kept != polys:
-            return {'type': 'Polygon', 'coordinates': kept[0]} if len(kept) == 1 else {'type': 'MultiPolygon', 'coordinates': kept}
-    return {'type': out['type'], 'coordinates': coords}
+    return drop_collapsed({'type': out['type'], 'coordinates': walk(json.loads(json.dumps(out['coordinates'])))})
+
+
+def drop_collapsed(g):
+    """Rounding can shrink a tiny island or hole to a line or a point, which no tool can repair: drop such rings."""
+    if g['type'] not in ('Polygon', 'MultiPolygon'):
+        return g
+    ring_ok = lambda r: len({tuple(c) for c in r}) >= 3
+    polys = [g['coordinates']] if g['type'] == 'Polygon' else g['coordinates']
+    kept = [[p[0]] + [r for r in p[1:] if ring_ok(r)] for p in polys if ring_ok(p[0])]
+    if not kept or kept == polys:
+        return g
+    return {'type': 'Polygon', 'coordinates': kept[0]} if len(kept) == 1 else {'type': 'MultiPolygon', 'coordinates': kept}
 
 
 def bbox_of(geoms):
