@@ -75,6 +75,13 @@ HV_CLASSES = [
 OSM = '© OpenStreetMap contributors (ODbL)'
 OSM_DATE = 'OSM, 3 Dec 2026'
 
+# Dates, so that no layer shows a source name where its date belongs:
+#   date     the edition the source names (a quarter, a year, an export date), or None;
+#   updated  when the source service last changed its data (editingInfo.dataLastEditDate,
+#            read 12 Dec 2026), for a source that names no edition;
+#   latest   the attribute whose newest value says how recent the records are.
+# A layer with none of these shows "source date not published" with the date it was copied.
+
 SETS = {
     'sa': {
         'title': 'South Africa: the other eight provinces',
@@ -88,32 +95,32 @@ SETS = {
             ('health', 'Health, safety and services'), ('mining', 'Mining'),
         ],
         'layers': {
-            'Province': L(id='provinces', theme='boundaries', name='Provinces', date='MDB', credit='Municipal Demarcation Board via DFFE', line='#191919', weight=3),
-            'District and metro municipalities': L(id='districts', theme='boundaries', name='District and metro municipalities', date='MDB', credit='Municipal Demarcation Board via DFFE', line='#3d2a8c', weight=2.5),
-            'Local and metro municipalities': L(id='local-municipalities', theme='boundaries', name='Local and metro municipalities', date='MDB', credit='Municipal Demarcation Board via DFFE', line='#6a4ce2', weight=1.8),
-            'Wards 2026 (MDB final)': L(id='wards', theme='boundaries', name='Wards 2026', date='MDB final, 4 Nov 2026', credit='Municipal Demarcation Board', line='#56625c', weight=1, min_zoom=9),
-            'Education districts (DBE)': L(id='education-districts', theme='boundaries', name='Education districts', date='DBE', credit='Department of Basic Education via Esri South Africa', line='#b03a7a', weight=1.5, dash='6 4'),
+            'Province': L(id='provinces', theme='boundaries', name='Provinces', date=None, credit='Municipal Demarcation Board via DFFE', line='#191919', weight=3),
+            'District and metro municipalities': L(id='districts', theme='boundaries', name='District and metro municipalities', date=None, credit='Municipal Demarcation Board via DFFE', line='#3d2a8c', weight=2.5),
+            'Local and metro municipalities': L(id='local-municipalities', theme='boundaries', name='Local and metro municipalities', date=None, credit='Municipal Demarcation Board via DFFE', line='#6a4ce2', weight=1.8),
+            'Wards 2026 (MDB final)': L(id='wards', theme='boundaries', name='Wards 2026 (outside KwaZulu-Natal)', date='MDB final, 4 Nov 2026', updated='2026-09-16', credit='Municipal Demarcation Board', line='#56625c', weight=1, min_zoom=9),
+            'Education districts (DBE)': L(id='education-districts', theme='boundaries', name='Education districts', date=None, updated='2022-07-18', credit='Department of Basic Education via Esri South Africa', line='#b03a7a', weight=1.5, dash='6 4'),
             'Main roads - OSM (motorway to secondary)': L(id='main-roads', theme='roads', name='Main roads (motorway to secondary)', date=OSM_DATE, credit=OSM, classed='Class', classes=ROAD_CLASSES),
             'Tertiary roads - OSM': L(id='tertiary-roads', theme='roads', name='Tertiary roads', date=OSM_DATE, credit=OSM, line='#a08a6a', weight=1.2, min_zoom=9),
-            'Railway lines - OSM': L(id='railway', theme='transport', name='Railway lines', date=OSM_DATE, credit=OSM, line='#3a3a3a', weight=2, dash='7 4'),
+            'Railway lines - OSM': L(id='railway', theme='transport', name='Railway lines (outside KwaZulu-Natal)', date=OSM_DATE, credit=OSM, line='#3a3a3a', weight=2, dash='7 4'),
             'Railway stations - OSM': L(id='stations', theme='transport', name='Railway stations', date=OSM_DATE, credit=OSM, glyph='R'),
-            'Airports and airfields (OurAirports)': L(id='airfields', theme='transport', name='Airports and airfields', date='OurAirports', credit='OurAirports (public domain)', glyph='✈'),
+            'Airports and airfields (OurAirports)': L(id='airfields', theme='transport', name='Airports and airfields (outside KwaZulu-Natal)', date=None, credit='OurAirports (public domain)', glyph='✈'),
             'Ports and harbours - OSM': L(id='ports', theme='transport', name='Ports and harbours', date=OSM_DATE, credit=OSM, glyph='⚓'),
-            'Major dams (DWS 1:500 000)': L(id='dams', theme='water', name='Major dams (1:500 000)', date='DWS', credit='Department of Water and Sanitation', line='#1b64be', weight=1.2, fill='#6aabf1', fillOpacity=0.55),
-            'Named dams 2 ha and larger (DWS 1:50 000)': L(id='dams-50k', theme='water', name='Dams 2 ha and larger (1:50 000)', date='DWS', credit='Department of Water and Sanitation', line='#1b64be', weight=0.8, fill='#6aabf1', fillOpacity=0.45, min_zoom=9),
-            'Protected areas (SAPAD, DFFE)': L(id='protected', theme='water', name='Protected areas (SAPAD)', date='SAPAD', credit='DFFE South African Protected Areas Database', line='#008a17', weight=1.5, fill='#008a17'),
-            'Eskom main transmission lines (220-765 kV)': L(id='mts-lines', theme='energy', name='Eskom transmission lines (220–765 kV)', date='Eskom', credit='Eskom via University of Pretoria', classed='Voltage (kV)', classes=MTS_CLASSES),
-            'Eskom HV sub-transmission lines (44-132 kV)': L(id='hv-lines', theme='energy', name='Eskom sub-transmission lines (44–132 kV)', date='Eskom', credit='Eskom via University of Pretoria', classed='Voltage (kV)', classes=HV_CLASSES),
-            'Eskom main transmission substations': L(id='mts-substations', theme='energy', name='Eskom transmission substations', date='Eskom', credit='Eskom via University of Pretoria', glyph='SS'),
-            'Eskom GCCA 2022 substation capacity': L(id='gcca', theme='energy', name='Grid connection capacity (GCCA 2022)', date='GCCA 2022', credit='Eskom Generation Connection Capacity Assessment 2022', glyph='GC'),
-            'Power stations (WRI Global Power Plant Database)': L(id='power-stations', theme='energy', name='Power stations', date='WRI GPPD v1.3, 2021', credit='World Resources Institute (CC BY 4.0)', glyph='PS'),
-            'Renewable energy EIA applications (DFFE REEA)': L(id='reea', theme='energy', name='Renewable energy EIA applications', date='DFFE REEA', credit='DFFE Renewable Energy EIA Applications', line='#c2185b', weight=1.2, fill='#e24d8b', fillOpacity=0.12),
-            'Public and independent schools (DBE masterlist Q2 2025)': L(id='schools', theme='education', name='Public and independent schools', date='Q2 2025', credit='Department of Basic Education EMIS masterlist', glyph='S'),
-            'Public health facilities (Maina et al. 2019)': L(id='health', theme='health', name='Public health facilities', date='2019', credit='Maina et al. 2019 via Esri South Africa', glyph='H'),
-            'SAPS police stations': L(id='police', theme='health', name='Police stations', date='SAPS', credit='SAPS via Esri South Africa', glyph='P'),
-            'Post offices (SAPO)': L(id='post-offices', theme='health', name='Post offices', date='SAPO', credit='SAPO via Esri South Africa', glyph='PO'),
-            'SASSA pay points': L(id='sassa', theme='health', name='SASSA pay points', date='SASSA', credit='SASSA via Esri South Africa', glyph='SP'),
-            'Mines and mineral processing (USGS 2018-2020)': L(id='mines', theme='mining', name='Mines and mineral processing', date='USGS 2018–2020', credit='US Geological Survey (public domain)', glyph='M'),
+            'Major dams (DWS 1:500 000)': L(id='dams', theme='water', name='Major dams (1:500 000)', date=None, updated='2023-05-17', credit='Department of Water and Sanitation', line='#1b64be', weight=1.2, fill='#6aabf1', fillOpacity=0.55),
+            'Named dams 2 ha and larger (DWS 1:50 000)': L(id='dams-50k', theme='water', name='Dams 2 ha and larger (1:50 000)', date=None, updated='2024-10-16', credit='Department of Water and Sanitation', line='#1b64be', weight=0.8, fill='#6aabf1', fillOpacity=0.45, min_zoom=9),
+            'Protected areas (SAPAD, DFFE)': L(id='protected', theme='water', name='Protected areas (SAPAD)', date=None, latest='Declared', credit='DFFE South African Protected Areas Database', line='#008a17', weight=1.5, fill='#008a17'),
+            'Eskom main transmission lines (220-765 kV)': L(id='mts-lines', theme='energy', name='Eskom transmission lines (220–765 kV)', date=None, updated='2025-02-26', credit='Eskom via University of Pretoria', classed='Voltage (kV)', classes=MTS_CLASSES),
+            'Eskom HV sub-transmission lines (44-132 kV)': L(id='hv-lines', theme='energy', name='Eskom sub-transmission lines (44–132 kV)', date=None, updated='2022-03-17', credit='Eskom via University of Pretoria', classed='Voltage (kV)', classes=HV_CLASSES),
+            'Eskom main transmission substations': L(id='mts-substations', theme='energy', name='Eskom transmission substations', date=None, updated='2022-03-17', credit='Eskom via University of Pretoria', glyph='SS'),
+            'Eskom GCCA 2022 substation capacity': L(id='gcca', theme='energy', name='Grid connection capacity (GCCA 2022)', date='GCCA 2022', updated='2020-09-06', credit='Eskom Generation Connection Capacity Assessment 2022', glyph='GC'),
+            'Power stations (WRI Global Power Plant Database)': L(id='power-stations', theme='energy', name='Power stations (outside KwaZulu-Natal)', date='WRI GPPD v1.3, 2021', credit='World Resources Institute (CC BY 4.0)', glyph='PS'),
+            'Renewable energy EIA applications (DFFE REEA)': L(id='reea', theme='energy', name='Renewable energy EIA applications', date=None, latest='Application received', credit='DFFE Renewable Energy EIA Applications', line='#c2185b', weight=1.2, fill='#e24d8b', fillOpacity=0.12),
+            'Public and independent schools (DBE masterlist Q2 2025)': L(id='schools', theme='education', name='Public and independent schools (outside KwaZulu-Natal)', date='Q2 2025', credit='Department of Basic Education EMIS masterlist', glyph='S'),
+            'Public health facilities (Maina et al. 2019)': L(id='health', theme='health', name='Public health facilities (outside KwaZulu-Natal)', date='2019', updated='2021-10-25', credit='Maina et al. 2019 via Esri South Africa', glyph='H'),
+            'SAPS police stations': L(id='police', theme='health', name='Police stations (outside KwaZulu-Natal)', date=None, updated='2022-03-01', latest='Record date', credit='SAPS via Esri South Africa', glyph='P'),
+            'Post offices (SAPO)': L(id='post-offices', theme='health', name='Post offices', date=None, updated='2022-06-15', credit='SAPO via Esri South Africa', glyph='PO'),
+            'SASSA pay points': L(id='sassa', theme='health', name='SASSA pay points', date=None, updated='2020-11-04', credit='SASSA via Esri South Africa', glyph='SP'),
+            'Mines and mineral processing (USGS 2018-2020)': L(id='mines', theme='mining', name='Mines and mineral processing (outside KwaZulu-Natal)', date='USGS 2018–2020', credit='US Geological Survey (public domain)', glyph='M'),
         },
     },
     'sadc': {
@@ -127,20 +134,20 @@ SETS = {
             ('energy', 'Energy and dams'), ('mining', 'Mining'), ('health', 'Health'),
         ],
         'layers': {
-            'SADC member states (16)': L(id='states', theme='boundaries', name='Member states', date='Natural Earth', credit='Natural Earth (public domain)', line='#191919', weight=2.5),
-            'Provinces and regions (admin level 1)': L(id='regions', theme='boundaries', name='Provinces and regions', date='Natural Earth', credit='Natural Earth (public domain)', line='#6a4ce2', weight=1.2),
-            'Cities and towns': L(id='towns', theme='boundaries', name='Cities and towns', date='Natural Earth', credit='Natural Earth (public domain)', glyph='•'),
+            'SADC member states (16)': L(id='states', theme='boundaries', name='Member states', date=None, credit='Natural Earth (public domain)', line='#191919', weight=2.5),
+            'Provinces and regions (admin level 1)': L(id='regions', theme='boundaries', name='Provinces and regions', date=None, credit='Natural Earth (public domain)', line='#6a4ce2', weight=1.2),
+            'Cities and towns': L(id='towns', theme='boundaries', name='Cities and towns', date=None, credit='Natural Earth (public domain)', glyph='•'),
             'Main roads - OSM (ZA: motorway and trunk only; others to secondary)': L(id='main-roads', theme='roads', name='Main roads', date=OSM_DATE, credit=OSM, classed='Class', classes=ROAD_CLASSES,
                                                                                     note='South Africa: motorways and trunk roads only; the province layers have the rest'),
-            'Railway lines - OSM': L(id='railway', theme='transport', name='Railway lines', date=OSM_DATE, credit=OSM, line='#3a3a3a', weight=2, dash='7 4'),
+            'Railway lines - OSM': L(id='railway', theme='transport', name='Railway lines (SADC)', date=OSM_DATE, credit=OSM, line='#3a3a3a', weight=2, dash='7 4'),
             'Railway stations - OSM (excl. South Africa)': L(id='stations', theme='transport', name='Railway stations (outside South Africa)', date=OSM_DATE, credit=OSM, glyph='R'),
-            'Airports and airfields (OurAirports)': L(id='airfields', theme='transport', name='Airports and airfields', date='OurAirports', credit='OurAirports (public domain)', glyph='✈'),
-            'Sea and river ports (World Port Index)': L(id='ports', theme='transport', name='Sea and river ports', date='World Port Index', credit='NGA World Port Index (public domain)', glyph='⚓'),
-            'Power stations (WRI Global Power Plant Database)': L(id='power-stations', theme='energy', name='Power stations', date='WRI GPPD v1.3, 2021', credit='World Resources Institute (CC BY 4.0)', glyph='PS'),
-            'Large dams (World Bank / ESMAP dams database)': L(id='dams', theme='energy', name='Large dams', date='World Bank ESMAP', credit='World Bank / ESMAP global dams database (energydata.info)', glyph='D'),
-            'Eskom main transmission lines (South Africa, for cross-border context)': L(id='mts-lines', theme='energy', name='Eskom transmission lines (all of South Africa)', date='Eskom', credit='Eskom via University of Pretoria', classed='Voltage (kV)', classes=MTS_CLASSES),
-            'Mines and mineral processing (USGS 2018-2020)': L(id='mines', theme='mining', name='Mines and mineral processing', date='USGS 2018–2020', credit='US Geological Survey (public domain)', glyph='M'),
-            'Public health facilities (Maina et al. 2019)': L(id='health', theme='health', name='Public health facilities', date='2019', credit='Maina et al. 2019 via Esri South Africa', glyph='H',
+            'Airports and airfields (OurAirports)': L(id='airfields', theme='transport', name='Airports and airfields (SADC)', date=None, credit='OurAirports (public domain)', glyph='✈'),
+            'Sea and river ports (World Port Index)': L(id='ports', theme='transport', name='Sea and river ports', date=None, credit='NGA World Port Index (public domain)', glyph='⚓'),
+            'Power stations (WRI Global Power Plant Database)': L(id='power-stations', theme='energy', name='Power stations (SADC)', date='WRI GPPD v1.3, 2021', credit='World Resources Institute (CC BY 4.0)', glyph='PS'),
+            'Large dams (World Bank / ESMAP dams database)': L(id='dams', theme='energy', name='Large dams', date=None, updated='2020-07-28', credit='World Bank / ESMAP global dams database (energydata.info)', glyph='D'),
+            'Eskom main transmission lines (South Africa, for cross-border context)': L(id='mts-lines', theme='energy', name='Eskom transmission lines (all of South Africa)', date=None, updated='2025-02-26', credit='Eskom via University of Pretoria', classed='Voltage (kV)', classes=MTS_CLASSES),
+            'Mines and mineral processing (USGS 2018-2020)': L(id='mines', theme='mining', name='Mines and mineral processing (SADC)', date='USGS 2018–2020', credit='US Geological Survey (public domain)', glyph='M'),
+            'Public health facilities (Maina et al. 2019)': L(id='health', theme='health', name='Public health facilities (SADC)', date='2019', updated='2021-10-25', credit='Maina et al. 2019 via Esri South Africa', glyph='H',
                                                               note='Mozambique is not in this dataset; see the Mozambique layer'),
             'Health facilities - Mozambique (OSM; not in Maina dataset)': L(id='health-moz', theme='health', name='Health facilities, Mozambique', date=OSM_DATE, credit=OSM, glyph='H'),
         },
@@ -169,6 +176,29 @@ KM_PER_DEG = 100            # rough; only used against outside_km
 
 class BuildError(Exception):
     pass
+
+
+MONTHS = {m: i for i, m in enumerate(('Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'), 1)}
+
+
+def iso_date(v):
+    """'2025/03/07', '20211118' or '9 Sep 2018' as '2025-03-07'; None for anything else."""
+    v = (v or '').strip()
+    m = re.fullmatch(r'(\d{4})[/-]?(\d{2})[/-]?(\d{2})', v)
+    if m:
+        return '-'.join(m.groups())
+    m = re.fullmatch(r'(\d{1,2}) ([A-Z][a-z]{2}) (\d{4})', v)
+    if m and m.group(2) in MONTHS:
+        return f'{m.group(3)}-{MONTHS[m.group(2)]:02d}-{int(m.group(1)):02d}'
+    return None
+
+
+def newest(feats, key):
+    """The newest date in a layer's attribute, as yyyy-mm-dd."""
+    dates = [d for d in (iso_date(f['properties'].get(key)) for f in feats) if d]
+    if not dates:
+        raise BuildError(f'no dates in {key!r}')
+    return max(dates)
 
 
 def phone(v):
@@ -386,6 +416,7 @@ def build(set_id, src, out, kzn_fill=None):
     order = list(S['layers'].values())
     for lid, e in layers.items():
         cfg, feats = e['cfg'], e['features']
+        latest = newest(feats, cfg['latest']) if cfg.get('latest') else None
         # A value every feature shares belongs to the layer.
         common = {}
         if len(feats) >= COMMON_MIN:
@@ -412,6 +443,9 @@ def build(set_id, src, out, kzn_fill=None):
             'osm': cfg['credit'] == OSM,
             'source_url': e['links'].most_common(1)[0][0] if e['links'] else None,
         }
+        for k, v in (('updated', cfg.get('updated')), ('latest', latest)):
+            if v:
+                meta[k] = v
         if common:
             meta['common'] = common
         if cfg.get('min_zoom'):

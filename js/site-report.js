@@ -5,6 +5,8 @@
 import { h, fill, copyText } from './dom.js';
 import { t } from './i18n.js';
 import { fmtNum } from './geo.js';
+import { fmtDate } from './parcel.js';
+import { layerDate } from './refs-data.js';
 import { PROC_DATA, auditClass, fmtIsoDate } from './procurement-data.js';
 import { FIN_DATA, telHref } from './muni-finance-data.js';
 import { PRESETS, presetById, nearSources, muniCode, fmtDistance, reportText, NEAR_KM, TENDER_KM } from './presets.js';
@@ -73,8 +75,7 @@ export function createSiteReport({ refs, proc, getPreset, onPick, onClose, onReg
     return {
       label, value,
       node: h('button', { type: 'button', class: 'link', onclick: () => showFeature(best, p) }, value),
-      // Some layers carry their publisher where a date would be; only a date is worth citing.
-      source: /\d/.test(best.layer.date || '') ? `${best.layer.name}: ${best.layer.date}` : null,
+      source: `${best.layer.name}: ${layerDate(best.layer, t, fmtDate)}`,
     };
   }
 

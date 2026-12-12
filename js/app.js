@@ -1766,13 +1766,14 @@ function addPresetRefs(pr, region) {
   }
 }
 
-// A task chosen at a wide view loads its facility layers once the map is zoomed in.
+// A task chosen at a wide view loads its facility layers once the map is zoomed in, and a
+// task's layers follow the map into the other region (KwaZulu-Natal or the rest of the country).
 map.on('moveend', () => {
   const pr = presetById(state.preset);
-  if (!pr || state.presetRegion) return;
+  if (!pr || state.presetRegion === 'both') return;
   const region = currentViewRegion();
-  if (!region) return;
-  setPresetState(state.preset, region);
+  if (!region || region === state.presetRegion) return;
+  setPresetState(state.preset, state.presetRegion ? 'both' : region);
   addPresetRefs(pr, region);
 });
 

@@ -10,10 +10,14 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { fmtNum, polygonArea } from '../../js/geo.js';
-import { PROVINCES, provinceName } from '../../js/parcel.js';
+import { PROVINCES, provinceName, fmtDate } from '../../js/parcel.js';
 import { fmtRand, fmtRandShort, fmtIsoDate, pointInGeometry } from '../../js/procurement-data.js';
-import { bbox, readLayer, REF_SETS } from '../../js/refs-data.js';
+import { bbox, readLayer, REF_SETS, layerDate } from '../../js/refs-data.js';
 import { GUIDES, GUIDES_UPDATED } from './guides.mjs';
+
+// The layer-date wording of js/i18n.js (English), for the facility tables.
+const EN_DATES = { refUpdated: 'Source updated {date}', refLatest: 'Newest record {date}', refNoDate: 'Source date not published' };
+const enDate = (key, v = {}) => EN_DATES[key].replace('{date}', v.date);
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const BRAND = 'Bheka';
@@ -136,7 +140,8 @@ function loadData(root) {
 
   // Facilities are placed by point in ward, and counted for the ward's municipality,
   // so the municipality and ward pages agree.
-  const pointLayers = kzn.layers.filter((l) => l.kind === 'point');
+  // These pages are about KwaZulu-Natal, so a name's "(KwaZulu-Natal)", there to tell it from the national layer, goes.
+  const pointLayers = kzn.layers.filter((l) => l.kind === 'point').map((l) => ({ ...l, name: l.name.replace(/ \(KwaZulu-Natal\)$/, '') }));
   for (const l of pointLayers) {
     for (const f of layer(l.id)) {
       const [lon, lat] = f.geometry.coordinates;
@@ -213,7 +218,7 @@ function muniBody(m, rel, d) {
     parts.push('<p class="note">Most municipalities publish their awards on their own portals rather than on eTenders, so none shown here does not mean nothing was spent.</p>');
   }
   if (fc) {
-    const rows = d.pointLayers.filter((l) => fc.get(l.id)).map((l) => [esc(l.name), fmtNum(fc.get(l.id), 0), esc(l.date || '')]);
+    const rows = d.pointLayers.filter((l) => fc.get(l.id)).map((l) => [esc(l.name), fmtNum(fc.get(l.id), 0), esc(layerDate(l, enDate, fmtDate))]);
     parts.push('<h2>Public facilities</h2>');
     parts.push(`<p>From the KwaZulu-Natal provincial GIS. Switch these layers on in the Layers tab of <a href="${mapLink(m.bbox, rel)}">the map</a>.</p>`);
     parts.push(table(['Facility', 'Number', 'Data date'], rows, [1]));

@@ -260,6 +260,31 @@ export function featuresAt(lon, lat, layers) {
 
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
+// A catalogue date (yyyy-mm-dd) as a time, at noon so no time zone moves its day.
+const isoMs = (d) => Date.parse(`${d}T12:00:00Z`);
+
+/**
+ * A layer's date for its row in the Layers tab: the edition its source names, else when the
+ * source last changed its data, else its newest record, else that the source gives no date.
+ */
+export function layerDate(m, t, fmtDate) {
+  if (m.date) return m.date;
+  if (m.updated) return t('refUpdated', { date: fmtDate(isoMs(m.updated)) });
+  if (m.latest) return t('refLatest', { date: fmtDate(isoMs(m.latest)) });
+  return t('refNoDate');
+}
+
+/** Every date the catalogue holds for a layer, for its popups, ending with the day Bheka copied it. */
+export function layerDates(m, built, t, fmtDate) {
+  return [
+    m.date ? t('kznAsAt', { date: m.date }) : null,
+    m.updated ? t('refUpdated', { date: fmtDate(isoMs(m.updated)) }) : null,
+    m.latest ? t('refLatest', { date: fmtDate(isoMs(m.latest)) }) : null,
+    m.date || m.updated || m.latest ? null : t('refNoDate'),
+    built ? t('refCopied', { date: fmtDate(isoMs(built)) }) : null,
+  ].filter(Boolean);
+}
+
 const fromOsm = (layer, set) => (set.id === 'kzn' ? layer.id === 'railway' : !!layer.osm);
 
 /** The map-corner credit: OpenStreetMap's, for layers derived from it (ODbL), else none. */

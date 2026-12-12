@@ -1,5 +1,6 @@
 """Unit tests for build.py. Run: python3 -m unittest discover -s tools/sa"""
 import os
+import re
 import sys
 import unittest
 
@@ -27,12 +28,26 @@ class Build(unittest.TestCase):
             self.assertEqual(len(ids), len(set(ids)), set_id)
             for c in s['layers'].values():
                 self.assertIn(c['theme'], themes, c['id'])
-                self.assertTrue(c.get('credit') and c.get('date'), c['id'])
+                self.assertTrue(c.get('credit'), c['id'])
+                # A date names an edition; a source that names none gives its last update or its newest record.
+                self.assertTrue(c['date'] is None or re.search(r'\d', c['date']), c['id'])
+                if c.get('updated'):
+                    self.assertRegex(c['updated'], r'^20\d\d-\d\d-\d\d$', c['id'])
                 self.assertTrue(c.get('glyph') or c.get('line') or c.get('classed'), c['id'])
                 if c.get('glyph'):
                     self.assertIn(c['theme'], build.THEME_COLOUR)
                 if c.get('classed'):
                     self.assertTrue(c['classes'], c['id'])
+
+    def test_names_differ_across_sets_and_dates_parse(self):
+        names = [c['name'].lower() for s in build.SETS.values() for c in s['layers'].values()]
+        self.assertEqual(len(names), len(set(names)))
+        self.assertEqual(build.iso_date('2025/03/07'), '2025-03-07')
+        self.assertEqual(build.iso_date('20211118'), '2021-11-18')
+        self.assertEqual(build.iso_date('9 Sep 2018'), '2018-09-09')
+        self.assertIsNone(build.iso_date('Unknown'))
+        feats = [{'properties': {'d': v}} for v in ('1 Apr 1984', '24 Jul 2026', '9 Sep 2018', '')]
+        self.assertEqual(build.newest(feats, 'd'), '2026-07-24')
 
     def test_health_files_merge_into_one_layer(self):
         target = 'Public health facilities (Maina et al. 2019)'

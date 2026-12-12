@@ -245,6 +245,9 @@ async function waitCsgImage(page) {
     assert.match(rep, /uMngeni Ward 6/);
     assert.match(rep, /uMngeni \(KZN222\)/);
     assert.match(rep, /Not in Bheka, and where to get it/);
+    // Each nearest-facility row cites its layer and a date, never a bare publisher name.
+    assert.match(rep, /Public and independent schools \(KwaZulu-Natal\): Q3 2023/);
+    assert.match(rep, /Police stations \(KwaZulu-Natal\): Source date not published/);
     const on = await d.page.evaluate(() => ({ kzn: [...window.__slpf.refs[0].state.on], water: window.__slpf.state.water, preset: window.__slpf.state.preset }));
     assert.ok(on.kzn.includes('schools') && on.water && on.preset === 'buy', JSON.stringify(on));
     await d.page.click('#rep-copy');
@@ -264,6 +267,12 @@ async function waitCsgImage(page) {
     assert.doesNotMatch(com, /no source for these in KwaZulu-Natal/);
     const sa = await d.page.evaluate(() => [...window.__slpf.refs[1].state.on]);
     assert.ok(sa.includes('sassa') && sa.includes('post-offices'), JSON.stringify(sa));
+    // The task's layers follow the map out of KwaZulu-Natal without a property being tapped.
+    assert.ok(!sa.includes('schools'), JSON.stringify(sa));
+    await d.page.evaluate(() => { location.hash = '#map=13/-26.2041/28.0473'; });
+    await d.page.waitForFunction(() => window.__slpf.refs[1].state.on.has('schools') && window.__slpf.state.presetRegion === 'both', null, { timeout: 30000 });
+    await d.page.evaluate(() => { location.hash = '#p=N0FT01400000064800000'; });
+    await d.page.waitForFunction(() => document.querySelector('#prop-title')?.textContent.startsWith('Remainder of Erf 648 Hilton'), null, { timeout: 60000 });
     // Back to the usual layers for the steps that follow.
     await d.page.click('#tab-layers');
     await d.page.click('#layers-reset');
@@ -567,12 +576,12 @@ async function waitCsgImage(page) {
     await d.page.waitForFunction(() => document.querySelector('#prop-title')?.textContent.includes('Erf 648 Hilton'), null, { timeout: 60000 });
     await d.page.waitForSelector('#kzn-here li');
     const here = await d.page.textContent('#kzn-here');
-    assert.match(here, /Wards 2026: uMngeni Ward 6/);
+    assert.match(here, /Wards 2026 \(KwaZulu-Natal\): uMngeni Ward 6/);
     assert.match(here, /Local municipalities and metro: uMngeni \(KZN222\)/);
     // The nearest classified road, the N3, is about 500 m away: beyond reach.
     assert.doesNotMatch(here, /Provincial road network/);
     await d.page.locator('#kzn-here button', { hasText: 'uMngeni Ward 6' }).click();
-    await d.page.waitForFunction(() => document.querySelector('.proc-pop .pop-kicker')?.textContent === 'Wards 2026');
+    await d.page.waitForFunction(() => document.querySelector('.proc-pop .pop-kicker')?.textContent === 'Wards 2026 (KwaZulu-Natal)');
     assert.match(await d.page.textContent('.proc-pop'), /Ward ID/);
     await d.page.evaluate(() => { window.__slpf.map.closePopup(); });
 
@@ -580,7 +589,7 @@ async function waitCsgImage(page) {
     await d.page.waitForSelector('.kzn-pt');
     await d.page.waitForTimeout(400);
     await d.page.locator('.kzn-pt').first().click();
-    await d.page.waitForFunction(() => document.querySelector('.proc-pop .pop-kicker')?.textContent === 'Public and independent schools');
+    await d.page.waitForFunction(() => document.querySelector('.proc-pop .pop-kicker')?.textContent === 'Public and independent schools (KwaZulu-Natal)');
     await d.page.waitForTimeout(400);
     await shot(d.page, 'desktop-kzn');
     await d.page.evaluate(() => { window.__slpf.map.closePopup(); });
@@ -746,13 +755,14 @@ async function waitCsgImage(page) {
     assert.equal(await d.page.locator('#sa-layers details.kzn-theme').count(), SA.themes.length);
     assert.match((await d.page.textContent('#sa-layers')).replace(/\u00a0/g, ' '), new RegExp(`${group(SA.features)} features in ${SA.layers.length} layers`));
     assert.match(await d.page.textContent('#sa-layers'), /stop at the KwaZulu-Natal border.*cover KwaZulu-Natal too/s);
-    await d.page.click('#sa-layers details[data-theme-id="boundaries"] summary');
+    // A theme opened earlier (by a task's layers) stays open, so open rather than toggle.
+    await d.page.$eval('#sa-layers details[data-theme-id="boundaries"]', (e) => { e.open = true; });
     // Wards wait for zoom 9.
     await d.page.check('#sa-wards');
     await d.page.waitForFunction(() => window.__slpf.refs[1].state.layers.get('wards')?.status === 'zoom');
     assert.match(await d.page.textContent('#sa-layers'), /Zoom in to load/);
     await d.page.check('#sa-local-municipalities');
-    await d.page.click('#sa-layers details[data-theme-id="roads"] summary');
+    await d.page.$eval('#sa-layers details[data-theme-id="roads"]', (e) => { e.open = true; });
     await d.page.check('#sa-main-roads');
     await d.page.waitForSelector('#sa-layers .kzn-classes');
     await d.page.waitForFunction(() => ['local-municipalities', 'main-roads'].every((id) => window.__slpf.refs[1].state.layers.get(id)?.status === 'ready'), null, { timeout: 60000 });
@@ -791,19 +801,19 @@ async function waitCsgImage(page) {
     const here = await d.page.textContent('#sa-here');
     // The card speaks for the parcel found at the point, so the ward is the one at its centre.
     assert.match(here, /Local and metro municipalities: City of Johannesburg \(JHB\)/, here);
-    assert.match(here, /Wards 2026: City of Johannesburg Ward \d+/, here);
+    assert.match(here, /Wards 2026 \(outside KwaZulu-Natal\): City of Johannesburg Ward \d+/, here);
     assert.match(here, /Main roads \(motorway to secondary\): \w/, here);
     // The SADC set has nothing on, so it says nothing.
     assert.equal((await d.page.textContent('#sadc-here')).trim(), '');
     await d.page.locator('#sa-here button', { hasText: 'City of Johannesburg Ward' }).click();
-    await d.page.waitForFunction(() => document.querySelector('.proc-pop .pop-kicker')?.textContent === 'Wards 2026');
+    await d.page.waitForFunction(() => document.querySelector('.proc-pop .pop-kicker')?.textContent === 'Wards 2026 (outside KwaZulu-Natal)');
     assert.match(await d.page.textContent('.proc-pop'), /MDB date\s*4 Nov 2026/);
     await d.page.evaluate(() => { window.__slpf.map.closePopup(); });
 
     await d.page.click('#tab-layers');
-    await d.page.click('#sa-layers details[data-theme-id="energy"] summary');
+    await d.page.$eval('#sa-layers details[data-theme-id="energy"]', (e) => { e.open = true; });
     await d.page.check('#sa-hv-lines');
-    await d.page.click('#sa-layers details[data-theme-id="education"] summary');
+    await d.page.$eval('#sa-layers details[data-theme-id="education"]', (e) => { e.open = true; });
     await d.page.check('#sa-schools');
     await d.page.evaluate(() => { window.__slpf.map.setView([-26.19, 28.04], 13, { animate: false }); });
     await d.page.waitForFunction(() => ['hv-lines', 'schools'].every((id) => window.__slpf.refs[1].state.layers.get(id)?.status === 'ready'), null, { timeout: 60000 });
@@ -812,9 +822,9 @@ async function waitCsgImage(page) {
     await shot(d.page, 'desktop-sa');
 
     await d.page.click('#tab-layers');
-    await d.page.click('#sadc-layers details[data-theme-id="boundaries"] summary');
+    await d.page.$eval('#sadc-layers details[data-theme-id="boundaries"]', (e) => { e.open = true; });
     await d.page.check('#sadc-states');
-    await d.page.click('#sadc-layers details[data-theme-id="roads"] summary');
+    await d.page.$eval('#sadc-layers details[data-theme-id="roads"]', (e) => { e.open = true; });
     await d.page.check('#sadc-main-roads');
     await d.page.evaluate(() => { window.__slpf.map.setView([-24.6541, 25.9087], 9, { animate: false }); });
     await d.page.waitForFunction(() => ['states', 'main-roads'].every((id) => window.__slpf.refs[2].state.layers.get(id)?.status === 'ready'), null, { timeout: 60000 });

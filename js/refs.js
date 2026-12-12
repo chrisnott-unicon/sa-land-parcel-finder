@@ -10,10 +10,12 @@ import { h, fill } from './dom.js';
 import { t } from './i18n.js';
 import { settings } from './store.js';
 import { fmtNum } from './geo.js';
+import { fmtDate } from './parcel.js';
 import { partsNear, nearestOf, inService } from './presets.js';
 import {
   indexUrl, partUrl, levelsUrl, fileUrl, levelFor, levelFiles, decodeFile, outlineOf, partsFor, padView, pathStyle,
   featureRows, prepareLayer, featuresAt, attributionFor, creditFor, forTheme, classLabel, classDashed, LINE_REACH_M,
+  layerDate, layerDates,
 } from './refs-data.js';
 
 const LF = window.L;
@@ -107,7 +109,7 @@ export function createRefSet({ map, isMobile, set, heading }) {
       h('h3', null, props.name || m.name),
       distance !== undefined ? h('p', { class: 'note' }, t('kznDistance', { d: fmtNum(Math.round(distance), 0) })) : null,
       h('dl', null, featureRows(m, props).map(([k, v]) => [h('dt', null, k), h('dd', null, v)])),
-      h('p', { class: 'pop-basis' }, [m.date ? t('kznAsAt', { date: m.date }) : null, m.note, m.credit].filter(Boolean).join('. ')),
+      h('p', { class: 'pop-basis' }, [...layerDates(m, st.cat?.built, t, fmtDate), m.note, m.credit].filter(Boolean).join('. ')),
       m.source_url ? h('p', { class: 'pop-basis' }, h('a', { href: m.source_url, target: '_blank', rel: 'noopener' }, t('kznSource'))) : null);
   }
 
@@ -377,7 +379,7 @@ export function createRefSet({ map, isMobile, set, heading }) {
       h('label', { class: 'layer-row' },
         h('input', { type: 'checkbox', id: `${set.id}-${m.id}`, checked: on || null, onchange: (e) => setOn(m.id, e.target.checked) }),
         swatch(m),
-        h('span', null, m.name, h('span', { class: 'kzn-meta' }, ` · ${fmtNum(m.count, 0)}${m.date ? ` · ${m.date}` : ''}`)),
+        h('span', null, m.name, h('span', { class: 'kzn-meta' }, ` · ${fmtNum(m.count, 0)} · ${layerDate(m, t, fmtDate)}`)),
         on && L?.status === 'loading' ? h('span', { class: 'scale-note', role: 'status' }, t('loading')) : null,
         on && L?.status === 'zoom' ? h('span', { class: 'scale-note', role: 'status' }, t('refZoomIn')) : null,
         on && L?.status === 'error' ? h('span', { class: 'scale-note bad', role: 'status' }, t('kznLoadFailed')) : null),
@@ -389,7 +391,16 @@ export function createRefSet({ map, isMobile, set, heading }) {
   const sectionId = `${set.id}-layers`;
   const title = () => t(`${set.id}Title`);
 
+  // A theme's toggle event comes after the click that opens it, so a redraw in between (a layer
+  // finishing its load) would shut it again: take the open themes from the page first.
+  function keepOpen() {
+    for (const d of document.querySelectorAll(`#${sectionId} details.kzn-theme`)) {
+      if (d.open) st.open.add(d.dataset.themeId); else st.open.delete(d.dataset.themeId);
+    }
+  }
+
   function section() {
+    keepOpen();
     if (!st.cat) {
       if (!st.loading && !st.error) ensureCatalogue().then(rerender, rerender);
       return h('fieldset', { class: 'layer-group', id: sectionId },

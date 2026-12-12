@@ -106,7 +106,7 @@
    "source_name": "Province - KwaZulu-Natal",
    "kind": "area",
    "count": 1,
-   "date": "MDB",
+   "date": null,
    "note": "MDB provincial boundary",
    "source_url": "https://gis.kznpidh.gov.za/hosting/rest/services/Community_Safety_MIL1/MapServer/5",
    "color": "#191919",
@@ -198,7 +198,7 @@
    "source_name": "Local municipalities and eThekwini Metro",
    "kind": "area",
    "count": 44,
-   "date": "MDB",
+   "date": null,
    "note": "MDB local municipal boundaries",
    "source_url": "https://gis.kznpidh.gov.za/hosting/rest/services/Hosted/Local_Municipalities/FeatureServer/0",
    "color": "#6a4ce2",
@@ -240,13 +240,14 @@
   {
    "id": "wards",
    "theme": "boundaries",
-   "name": "Wards 2026",
+   "name": "Wards 2026 (KwaZulu-Natal)",
    "source_name": "Wards 2026 (MDB final)",
    "kind": "area",
    "count": 921,
    "date": "MDB final, 4 Nov 2026",
    "note": "MDB final wards for 2026 Local Government Elections",
    "source_url": "https://services7.arcgis.com/oeoyTUJC8HEeYsRB/arcgis/rest/services/MDB_Wards_2026/FeatureServer/0",
+   "updated": "2026-09-16",
    "color": "#56625c",
    "weight": 1,
    "dash": null,
@@ -290,7 +291,7 @@
    "source_name": "Magisterial districts",
    "kind": "area",
    "count": 132,
-   "date": "DoJ&CD",
+   "date": null,
    "note": "DoJ magisterial districts",
    "source_url": "https://gis.kznpidh.gov.za/hosting/rest/services/Hosted/KZN_Magisterial_District/FeatureServer/0",
    "color": "#b03a7a",
@@ -406,11 +407,11 @@
   {
    "id": "railway",
    "theme": "transport",
-   "name": "Railway lines",
+   "name": "Railway lines (KwaZulu-Natal)",
    "source_name": "Railway lines",
    "kind": "line",
    "count": 6657,
-   "date": "OpenStreetMap",
+   "date": null,
    "note": "OSM-derived (ODbL)",
    "source_url": "https://gis.kznpidh.gov.za/hosting/rest/services/Department_of_Transport__ff_MIL1/MapServer/4",
    "color": "#3a3a3a",
@@ -467,11 +468,11 @@
   {
    "id": "airfields",
    "theme": "transport",
-   "name": "Airports and airfields",
+   "name": "Airports and airfields (KwaZulu-Natal)",
    "source_name": "Airports and airfields",
    "kind": "point",
    "count": 74,
-   "date": "OurAirports",
+   "date": null,
    "note": "OurAirports-derived",
    "source_url": "https://gis.kznpidh.gov.za/hosting/rest/services/Hosted/Airfields/FeatureServer/0",
    "glyph": "✈",
@@ -573,7 +574,7 @@
   {
    "id": "dams",
    "theme": "water",
-   "name": "Major dams",
+   "name": "Major dams (KwaZulu-Natal)",
    "source_name": "Major dams",
    "kind": "area",
    "count": 95,
@@ -726,7 +727,7 @@
   {
    "id": "schools",
    "theme": "education",
-   "name": "Public and independent schools",
+   "name": "Public and independent schools (KwaZulu-Natal)",
    "source_name": "Public and independent schools (Q3 2023)",
    "kind": "point",
    "count": 6022,
@@ -831,7 +832,7 @@
   {
    "id": "police",
    "theme": "health",
-   "name": "Police stations",
+   "name": "Police stations (KwaZulu-Natal)",
    "source_name": "SAPS police stations",
    "kind": "point",
    "count": 186,
@@ -1054,5 +1055,5 @@
    "reason": "area without size"
   }
  ],
- "version": "9b6d0a5c3ad4"
+ "version": "290585c360c5"
 }

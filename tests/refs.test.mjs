@@ -4,8 +4,9 @@ import { readFileSync, existsSync } from 'node:fs';
 import {
   REF_SETS, refSet, indexUrl, partUrl, levelsUrl, fileUrl, levelFor, levelFiles, decodeFile, decodeGeometry, outlineOf,
   wholeFeatures, readLayer, partsFor, padView, boxesMeet, roadClass, classLabel, pathStyle, featureRows,
-  bbox, prepareLayer, featuresAt, attributionFor, creditFor,
+  bbox, prepareLayer, featuresAt, attributionFor, creditFor, layerDate, layerDates,
 } from '../js/refs-data.js';
+import { fmtDate } from '../js/parcel.js';
 import { KZN_BOX } from '../js/presets.js';
 
 const text = (f) => readFileSync(new URL(`../${f}`, import.meta.url), 'utf8');
@@ -98,7 +99,7 @@ for (const set of [SA, SADC]) {
 
   test(`${set.id}: every layer has a style the map can draw`, () => {
     for (const l of cat[set.id].layers) {
-      assert.ok(l.credit && l.date, `${l.id} credit and date`);
+      assert.ok(l.credit, `${l.id} credit`);
       if (l.kind === 'point') {
         assert.ok(l.glyph && /^#[0-9a-f]{6}$/.test(l.color) && /^#[0-9a-f]{6}$/.test(l.glyph_color), l.id);
       } else if (l.classed) {
@@ -110,6 +111,34 @@ for (const set of [SA, SADC]) {
     }
   });
 }
+
+test('no two reference layers share a name, so a popup or a filtered list says which set it is from', () => {
+  const seen = new Map();
+  for (const set of REF_SETS) {
+    for (const l of cat[set.id].layers) {
+      const k = l.name.toLowerCase();
+      assert.ok(!seen.has(k), `"${l.name}" is in ${seen.get(k)} and ${set.id}`);
+      seen.set(k, set.id);
+    }
+  }
+});
+
+test('a layer date is an edition, a source update or a newest record, never the name of the source', () => {
+  for (const set of REF_SETS) {
+    for (const l of cat[set.id].layers) {
+      assert.ok(l.date === null || /\d/.test(l.date), `${set.id}/${l.id}: date ${JSON.stringify(l.date)}`);
+      for (const k of ['updated', 'latest']) if (k in l) assert.match(l[k], /^20\d\d-\d\d-\d\d$/, `${set.id}/${l.id}: ${k}`);
+      if (set.id !== 'kzn') assert.ok(l.date || l.updated || l.latest || !l.source_url?.includes('/rest/services/') || /dffeportal|MDB_Boundaries|Mineral_facilities/.test(l.source_url), `${set.id}/${l.id}: a service layer without a date`);
+    }
+  }
+  const tt = (k, v = {}) => `${k}${v.date ? ` ${v.date}` : ''}`;
+  assert.equal(layerDate(meta(SA, 'schools'), tt, fmtDate), 'Q2 2025');
+  assert.equal(layerDate(meta(SA, 'post-offices'), tt, fmtDate), 'refUpdated 15 Jun 2022');
+  assert.equal(layerDate(meta(SA, 'reea'), tt, fmtDate), 'refLatest 7 Mar 2025');
+  assert.equal(layerDate(meta(SA, 'provinces'), tt, fmtDate), 'refNoDate');
+  assert.deepEqual(layerDates(meta(SA, 'police'), '2026-12-06', tt, fmtDate), ['refUpdated 1 Mar 2022', 'refLatest 18 Nov 2021', 'refCopied 6 Dec 2026']);
+  assert.deepEqual(layerDates(meta(KZN, 'hospitals'), cat.kzn.built, tt, fmtDate), ['refNoDate', 'refCopied 6 Dec 2026']);
+});
 
 test('sa: counts match the eight provinces’ source files, plus KwaZulu-Natal from the national services', () => {
   const c = cat.sa;

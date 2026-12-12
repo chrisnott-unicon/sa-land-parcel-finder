@@ -109,6 +109,8 @@ It is a static site with no server, no database, no sign-in and no tracking. It 
   - hospitals, clinics, police, fire stations, courts
   - provincial offices, the DPWI property register, MIG projects, packhouses, dairies, agri-hubs, FPSUs, land reform parcels
 - Each layer loads when switched on and stays on next visit. Its count and data date show beside it.
+  - The date is the edition the source names (Q3 2023, 2021/22). Where the source names none, it is the date the source service last changed its data, or the date of its newest record (renewable energy applications by date received, protected areas by date declared). Otherwise it reads "Source date not published". Popups add the date Bheka copied the layer.
+  - A layer name that two sets share says which area each covers: "(KwaZulu-Natal)", "(outside KwaZulu-Natal)" or "(SADC)".
 - Points are lettered symbols on the theme colour, with a popup of their attributes. All point layers of all sets share one cluster group, so overlapping layers merge into one cluster instead of each drawing its own; a cluster takes its layer's colour, or grey when it mixes layers.
 - A layer switched off drops its data at once; switching it on again loads it afresh (from the browser's cache when nothing has changed).
 - Lines and areas take no clicks, so a click still finds the parcel. The property card then lists the areas at that spot and, per line layer, the nearest line within 250 m; each row opens the feature's attributes.

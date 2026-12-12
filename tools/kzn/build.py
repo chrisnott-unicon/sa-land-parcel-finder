@@ -45,36 +45,39 @@ THEMES = [
 ]
 
 # Folder name in the KML -> id, theme, short name, data date, and how to draw it.
+# `date` is the edition the source names, never the source's own name; `updated` is when the
+# source service last changed its data. A layer without either shows "source date not published".
+# A name another reference set also uses says which area this one covers.
 # Points: a glyph on the theme colour. Lines and areas: stroke colour, weight,
 # dash and fill. `note` replaces the note the source gives the layer.
 L = lambda **kw: kw
 LAYERS = {
-    'Province - KwaZulu-Natal': L(id='province', theme='boundaries', name='Province', date='MDB', line='#191919', weight=3, fill=None),
+    'Province - KwaZulu-Natal': L(id='province', theme='boundaries', name='Province', date=None, line='#191919', weight=3, fill=None),
     'District municipalities and eThekwini Metro': L(id='districts', theme='boundaries', name='District municipalities and metro', date='MDB 2016', line='#3d2a8c', weight=2.5, fill=None),
-    'Local municipalities and eThekwini Metro': L(id='local-municipalities', theme='boundaries', name='Local municipalities and metro', date='MDB', line='#6a4ce2', weight=1.8, fill=None),
-    'Wards 2026 (MDB final)': L(id='wards', theme='boundaries', name='Wards 2026', date='MDB final, 4 Nov 2026', line='#56625c', weight=1, fill=None),
-    'Magisterial districts': L(id='magisterial', theme='boundaries', name='Magisterial districts', date='DoJ&CD', line='#b03a7a', weight=1.5, dash='6 4', fill=None),
+    'Local municipalities and eThekwini Metro': L(id='local-municipalities', theme='boundaries', name='Local municipalities and metro', date=None, line='#6a4ce2', weight=1.8, fill=None),
+    'Wards 2026 (MDB final)': L(id='wards', theme='boundaries', name='Wards 2026 (KwaZulu-Natal)', date='MDB final, 4 Nov 2026', updated='2026-09-16', line='#56625c', weight=1, fill=None),
+    'Magisterial districts': L(id='magisterial', theme='boundaries', name='Magisterial districts', date=None, line='#b03a7a', weight=1.5, dash='6 4', fill=None),
     'Provincial road network (N, P, D, L, G classes)': L(id='roads', theme='roads', name='Provincial road network', date='KZN DoT 2022', classed='Class',
                                                        note='KZN DoT RoadNetwork2022. Streets without a class are not included'),
-    'Railway lines': L(id='railway', theme='transport', name='Railway lines', date='OpenStreetMap', line='#3a3a3a', weight=2, dash='7 4'),
+    'Railway lines': L(id='railway', theme='transport', name='Railway lines (KwaZulu-Natal)', date=None, line='#3a3a3a', weight=2, dash='7 4'),
     'Ports': L(id='ports', theme='transport', name='Ports', glyph='⚓'),
-    'Airports and airfields': L(id='airfields', theme='transport', name='Airports and airfields', glyph='✈', date='OurAirports'),
+    'Airports and airfields': L(id='airfields', theme='transport', name='Airports and airfields (KwaZulu-Natal)', glyph='✈', date=None),
     'Aerodrome areas (polygons)': L(id='aerodromes', theme='transport', name='Aerodrome areas', line='#257de0', weight=1.5, fill='#257de0'),
     'Taxi ranks': L(id='taxi-ranks', theme='transport', name='Taxi ranks', glyph='T'),
     'DoT facilities (area offices, depots, weighbridges)': L(id='dot-facilities', theme='transport', name='DoT offices, depots and weighbridges', glyph='D'),
     'Bridges 2020 (KZN DoT)': L(id='bridges', theme='bridges', name='Bridges', date='KZN DoT 2020', glyph='B'),
-    'Major dams': L(id='dams', theme='water', name='Major dams', line='#1b64be', weight=1.2, fill='#6aabf1', fillOpacity=0.55),
+    'Major dams': L(id='dams', theme='water', name='Major dams (KwaZulu-Natal)', line='#1b64be', weight=1.2, fill='#6aabf1', fillOpacity=0.55),
     'Estuaries': L(id='estuaries', theme='water', name='Estuaries', glyph='E'),
     'Formal protected areas': L(id='protected-formal', theme='water', name='Formal protected areas', line='#008a17', weight=1.5, fill='#008a17'),
     'Informal protected areas': L(id='protected-informal', theme='water', name='Informal protected areas', line='#008a17', weight=1.5, dash='5 4', fill='#008a17', fillOpacity=0.08),
-    'Public and independent schools (Q3 2023)': L(id='schools', theme='education', name='Public and independent schools', date='Q3 2023', glyph='S'),
+    'Public and independent schools (Q3 2023)': L(id='schools', theme='education', name='Public and independent schools (KwaZulu-Natal)', date='Q3 2023', glyph='S'),
     'Special needs schools': L(id='special-schools', theme='education', name='Special needs schools', glyph='SN'),
     'Universities': L(id='universities', theme='education', name='Universities', glyph='U'),
     'TVET college campuses': L(id='tvet', theme='education', name='TVET college campuses', glyph='TV'),
     'ECD centres (2021/22)': L(id='ecd', theme='ecd', name='ECD centres', date='2021/22', glyph='EC'),
     'Hospitals - national, regional and specialised': L(id='hospitals', theme='health', name='Hospitals', glyph='H'),
     'Clinics, CHCs and district hospitals': L(id='clinics', theme='health', name='Clinics, CHCs and district hospitals', glyph='C'),
-    'SAPS police stations': L(id='police', theme='health', name='Police stations', glyph='P'),
+    'SAPS police stations': L(id='police', theme='health', name='Police stations (KwaZulu-Natal)', glyph='P'),
     'Fire stations': L(id='fire', theme='health', name='Fire stations', glyph='F'),
     'Courts (DoJ&CD)': L(id='courts', theme='health', name='Courts', glyph='J'),
     'Provincial government offices': L(id='offices', theme='property', name='Provincial government offices', glyph='O'),
@@ -276,6 +279,8 @@ def build(src, out):
             'count': len(feats), 'date': cfg.get('date'), 'note': note,
             'source_url': e['links'].most_common(1)[0][0] if e['links'] else None,
         }
+        if cfg.get('updated'):
+            meta['updated'] = cfg['updated']
         if kind == 'point':
             meta['glyph'] = cfg['glyph']
             meta['color'] = THEME_COLOUR[cfg['theme']]
