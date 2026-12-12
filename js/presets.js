@@ -18,13 +18,18 @@ export const NEAR_KM = 30;
 export const TENDER_KM = 50;
 
 // KwaZulu-Natal's extent, and a box wholly inside it. The KZN set covers only KwaZulu-Natal
-// and the national set only the other eight provinces, so the box picks which to switch on.
+// and most of the national set only the other eight provinces, so the box picks which to switch on.
 export const KZN_BOX = [28.85, -31.1, 32.95, -26.8];
 const KZN_INNER = [29.95, -30.3, 32.4, -27.5];
 
+// National layers that cover KwaZulu-Natal too: they come from national services, and
+// tools/sa/kzn_fill.py reads those over KZN. The rest of the national set stops at its border.
+export const SA_WITH_KZN = new Set(['mts-lines', 'hv-lines', 'mts-substations', 'gcca', 'reea', 'post-offices', 'sassa', 'dams-50k']);
+
 /**
  * Where a facility comes from: KZN layers, and the national layers for the other eight
- * provinces. An empty list means Bheka has no source for that part of the country.
+ * provinces (and for KZN too where SA_WITH_KZN says so). An empty list means Bheka has no
+ * source for that part of the country.
  */
 export const NEAR = {
   school: { kzn: ['schools'], sa: ['schools'] },
@@ -111,9 +116,10 @@ export function viewRegion(view) {
 
 /** The reference layers a task switches on in a region (null: none yet), by set. */
 export function presetRefs(preset, region) {
+  const sa = region === 'sa' || region === 'both' ? preset.refs.sa : region === 'kzn' ? preset.refs.sa.filter((id) => SA_WITH_KZN.has(id)) : [];
   return {
     kzn: region === 'kzn' || region === 'both' ? preset.refs.kzn : [],
-    sa: region === 'sa' || region === 'both' ? preset.refs.sa : [],
+    sa,
     sadc: preset.refs.sadc,
   };
 }
@@ -126,6 +132,9 @@ export function presetLayerIds() {
   return out;
 }
 
+// Whether a layer holds features for KwaZulu-Natal (inKzn) or for the other eight provinces.
+const covers = (set, id, inKzn) => (set === 'kzn' ? inKzn : !inKzn || SA_WITH_KZN.has(id));
+
 /**
  * The sources to search for a facility at a point: none ('none') when Bheka has no source for
  * the point's province, else [set, id] pairs. Near the KZN border both sides are searched, so
@@ -134,15 +143,13 @@ export function presetLayerIds() {
 export function nearSources(kind, inKzn, lat, lon) {
   const src = NEAR[kind];
   if (!src) return 'none';
-  if (inKzn ? !src.kzn.length : !src.sa.length) return 'none';
+  const all = [...src.kzn.map((id) => ['kzn', id]), ...src.sa.map((id) => ['sa', id])];
+  if (!all.some(([set, id]) => covers(set, id, inKzn))) return 'none';
   const box = padBox(lat, lon, NEAR_KM);
-  const nearKzn = boxesMeet(KZN_BOX, box);
   const [iw, is, ie, ine] = KZN_INNER;
-  const nearOther = !(box[0] >= iw && box[1] >= is && box[2] <= ie && box[3] <= ine);
-  const out = [];
-  if (src.kzn.length && (inKzn || (nearKzn && src.sa.length))) out.push(...src.kzn.map((id) => ['kzn', id]));
-  if (src.sa.length && (!inKzn || (nearOther && src.kzn.length))) out.push(...src.sa.map((id) => ['sa', id]));
-  return out;
+  // Within reach of the border, the other side's layers count too.
+  const across = inKzn ? !(box[0] >= iw && box[1] >= is && box[2] <= ie && box[3] <= ine) : boxesMeet(KZN_BOX, box);
+  return all.filter(([set, id]) => covers(set, id, inKzn) || (across && covers(set, id, !inKzn)));
 }
 
 const R = 6371008.8;

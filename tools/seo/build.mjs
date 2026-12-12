@@ -293,11 +293,12 @@ function provinceBody(prov, munis, rel, d) {
     munis.map((m) => [`<a href="${m.slug}/">${esc(m.name)}</a>`, esc(m.code), esc(m.audit_outcome ? `${m.audit_outcome} (${m.audit_year})` : '–'), fmtNum(m.own_awards_count || 0, 0), fmtNum(m.awards.length, 0)]), [3, 4]));
   if (outcomes.size) parts.push(`<h2>Audit outcomes</h2><ul>${[...outcomes.entries()].sort((a, b) => b[1] - a[1]).map(([o, c]) => `<li>${esc(o)}: ${fmtNum(c, 0)}</li>`).join('')}</ul>`);
   const counts = saCounts(d.sa, prov);
-  if (counts?.length) {
+  if (counts?.length && prov !== 'KwaZulu-Natal') {
     parts.push(`<h2>${esc(prov)} reference layers</h2><p>The map's Layers tab also carries ${esc(prov)} layers from a national GIS set (sources and dates per layer on the Data page), among them ${counts.slice(0, -1).join(', ')} and ${counts.at(-1)}, with municipal and education district boundaries, main and tertiary roads, railways, airfields, Eskom transmission lines and substations, grid connection capacity, power stations, police stations, post offices, SASSA pay points and mines.</p>`);
   }
   if (prov === 'KwaZulu-Natal') {
     parts.push(`<h2>KwaZulu-Natal reference layers</h2><p>For KwaZulu-Natal the map also carries ${fmtNum(d.kzn.features, 0)} features from the provincial GIS in ${fmtNum(d.kzn.layers.length, 0)} layers: 2026 wards, provincial roads, schools, clinics, police and fire stations, courts, bridges, dams, protected areas, government property, MIG projects and agricultural facilities. Each municipality's page lists its wards, and each ward's page the facilities inside it.</p>`);
+    if (counts?.length) parts.push(`<p>From national services it adds ${counts.slice(0, -1).join(', ')} and ${counts.at(-1)} for KwaZulu-Natal, with Eskom transmission lines and substations, grid connection capacity, post offices and SASSA pay points.</p>`);
   }
   parts.push(`<p class="note">Tenders from eTenders (National Treasury); audit outcomes from Municipal Money. Data checked ${esc(fmtIsoDate(d.meta.updated))}.</p>`);
   return parts.join('\n');

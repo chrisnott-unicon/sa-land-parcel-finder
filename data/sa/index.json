@@ -1463,13 +1463,14 @@
    "name": "Dams 2 ha and larger (1:50 000)",
    "source_name": "Named dams 2 ha and larger (DWS 1:50 000)",
    "kind": "area",
-   "count": 17471,
+   "count": 18912,
    "date": "DWS",
    "note": null,
    "credit": "Department of Water and Sanitation",
    "osm": false,
    "source_url": "https://services3.arcgis.com/QdLJLZBqzVAhCil8/arcgis/rest/services/DWS_Dams_50k/FeatureServer/0",
    "min_zoom": 9,
+   "covers_kzn": true,
    "color": "#1b64be",
    "weight": 0.8,
    "dash": null,
@@ -1507,6 +1508,17 @@
       -26.8615,
       29.0069,
       -25.1806
+     ]
+    },
+    {
+     "id": "kzn",
+     "name": "kzn",
+     "count": 1441,
+     "bbox": [
+      29.0425,
+      -31.041,
+      32.3553,
+      -26.9308
      ]
     },
     {
@@ -1565,11 +1577,11 @@
      ]
     }
    ],
-   "bytes": 8584982,
+   "bytes": 9454635,
    "bbox": [
     17.8561,
     -34.6604,
-    31.9925,
+    32.3553,
     -22.173
    ],
    "levels": [
@@ -1577,17 +1589,17 @@
      "id": "b",
      "zoom": 9,
      "grid": 1,
-     "files": 120,
-     "bytes": 1079096,
-     "p95_bytes": 32261,
+     "files": 129,
+     "bytes": 1179002,
+     "p95_bytes": 30614,
      "max_bytes": 62720
     },
     {
      "id": "c",
      "zoom": 12,
      "grid": 0.5,
-     "files": 393,
-     "bytes": 7505886,
+     "files": 430,
+     "bytes": 8275633,
      "p95_bytes": 67956,
      "max_bytes": 153511
     }
@@ -1746,12 +1758,13 @@
    "name": "Eskom transmission lines (220–765 kV)",
    "source_name": "Eskom main transmission lines (220-765 kV)",
    "kind": "line",
-   "count": 351,
+   "count": 404,
    "date": "Eskom",
    "note": null,
    "credit": "Eskom via University of Pretoria",
    "osm": false,
    "source_url": "https://services8.arcgis.com/ZhTpwEGNVUBxG9VW/arcgis/rest/services/Main_Transmission_System_Lines/FeatureServer/9",
+   "covers_kzn": true,
    "classed": "Voltage (kV)",
    "classes": [
     {
@@ -1786,11 +1799,112 @@
      "weight": 2.2
     }
    ],
-   "bytes": 276073,
+   "parts": [
+    {
+     "id": "ec",
+     "name": "ec",
+     "count": 21,
+     "bbox": [
+      25.1832,
+      -33.7441,
+      29.905,
+      -30.6071
+     ]
+    },
+    {
+     "id": "fs",
+     "name": "fs",
+     "count": 35,
+     "bbox": [
+      24.0603,
+      -32.0112,
+      29.8516,
+      -26.5324
+     ]
+    },
+    {
+     "id": "gt",
+     "name": "gt",
+     "count": 73,
+     "bbox": [
+      27.3033,
+      -26.8246,
+      29.3353,
+      -25.3836
+     ]
+    },
+    {
+     "id": "kzn",
+     "name": "kzn",
+     "count": 53,
+     "bbox": [
+      29.0833,
+      -30.6059,
+      32.1353,
+      -26.7686
+     ]
+    },
+    {
+     "id": "lp",
+     "name": "lp",
+     "count": 41,
+     "bbox": [
+      26.856,
+      -25.9574,
+      31.3441,
+      -21.9588
+     ]
+    },
+    {
+     "id": "mp",
+     "name": "mp",
+     "count": 69,
+     "bbox": [
+      28.2831,
+      -27.7189,
+      31.985,
+      -24.6016
+     ]
+    },
+    {
+     "id": "nc",
+     "name": "nc",
+     "count": 40,
+     "bbox": [
+      16.6001,
+      -32.4074,
+      25.7439,
+      -27.0034
+     ]
+    },
+    {
+     "id": "nw",
+     "name": "nw",
+     "count": 24,
+     "bbox": [
+      24.7447,
+      -27.2027,
+      27.8798,
+      -23.6693
+     ]
+    },
+    {
+     "id": "wc",
+     "name": "wc",
+     "count": 48,
+     "bbox": [
+      18.0889,
+      -34.2755,
+      24.0895,
+      -30.7163
+     ]
+    }
+   ],
+   "bytes": 334332,
    "bbox": [
     16.6001,
     -34.2755,
-    31.985,
+    32.1353,
     -21.9588
    ],
    "levels": [
@@ -1798,28 +1912,28 @@
      "id": "a",
      "zoom": 0,
      "grid": null,
-     "files": 1,
-     "bytes": 40104,
-     "p95_bytes": 40104,
-     "max_bytes": 40104
+     "files": 9,
+     "bytes": 48744,
+     "p95_bytes": 7118,
+     "max_bytes": 7264
     },
     {
      "id": "b",
      "zoom": 9,
      "grid": 8,
-     "files": 5,
-     "bytes": 72481,
+     "files": 6,
+     "bytes": 84168,
      "p95_bytes": 8476,
-     "max_bytes": 49627
+     "max_bytes": 60750
     },
     {
      "id": "c",
      "zoom": 12,
-     "grid": 8,
-     "files": 5,
-     "bytes": 163488,
-     "p95_bytes": 20333,
-     "max_bytes": 110221
+     "grid": 4,
+     "files": 14,
+     "bytes": 201420,
+     "p95_bytes": 34690,
+     "max_bytes": 69100
     }
    ]
   },
@@ -1829,12 +1943,13 @@
    "name": "Eskom sub-transmission lines (44–132 kV)",
    "source_name": "Eskom HV sub-transmission lines (44-132 kV)",
    "kind": "line",
-   "count": 2992,
+   "count": 3227,
    "date": "Eskom",
    "note": null,
    "credit": "Eskom via University of Pretoria",
    "osm": false,
    "source_url": "https://services8.arcgis.com/ZhTpwEGNVUBxG9VW/arcgis/rest/services/High_Voltage_Transmission_Lines/FeatureServer/10",
+   "covers_kzn": true,
    "classed": "Voltage (kV)",
    "classes": [
     {
@@ -1909,6 +2024,17 @@
      ]
     },
     {
+     "id": "kzn",
+     "name": "kzn",
+     "count": 235,
+     "bbox": [
+      29.0385,
+      -31.058,
+      32.6529,
+      -27.0076
+     ]
+    },
+    {
      "id": "lp",
      "name": "lp",
      "count": 247,
@@ -1964,11 +2090,11 @@
      ]
     }
    ],
-   "bytes": 1491865,
+   "bytes": 1673228,
    "bbox": [
     16.4831,
     -34.7865,
-    31.9846,
+    32.6529,
     -22.2181
    ],
    "levels": [
@@ -1976,8 +2102,8 @@
      "id": "a",
      "zoom": 0,
      "grid": null,
-     "files": 8,
-     "bytes": 145303,
+     "files": 9,
+     "bytes": 166237,
      "p95_bytes": 22643,
      "max_bytes": 27509
     },
@@ -1985,18 +2111,18 @@
      "id": "b",
      "zoom": 9,
      "grid": 8,
-     "files": 5,
-     "bytes": 273564,
+     "files": 6,
+     "bytes": 313285,
      "p95_bytes": 44288,
-     "max_bytes": 186874
+     "max_bytes": 224195
     },
     {
      "id": "c",
      "zoom": 12,
      "grid": 1,
-     "files": 120,
-     "bytes": 1072998,
-     "p95_bytes": 36931,
+     "files": 128,
+     "bytes": 1193706,
+     "p95_bytes": 30766,
      "max_bytes": 125320
     }
    ]
@@ -2007,20 +2133,21 @@
    "name": "Eskom transmission substations",
    "source_name": "Eskom main transmission substations",
    "kind": "point",
-   "count": 151,
+   "count": 175,
    "date": "Eskom",
    "note": null,
    "credit": "Eskom via University of Pretoria",
    "osm": false,
    "source_url": "https://services8.arcgis.com/ZhTpwEGNVUBxG9VW/arcgis/rest/services/Main_Transmission_System_Stations/FeatureServer/2",
+   "covers_kzn": true,
    "glyph": "SS",
    "color": "#f47230",
    "glyph_color": "#ffffff",
-   "bytes": 41256,
+   "bytes": 47742,
    "bbox": [
     16.6004,
     -34.2393,
-    31.9443,
+    32.1354,
     -23.3772
    ]
   },
@@ -2030,20 +2157,21 @@
    "name": "Grid connection capacity (GCCA 2022)",
    "source_name": "Eskom GCCA 2022 substation capacity",
    "kind": "point",
-   "count": 174,
+   "count": 198,
    "date": "GCCA 2022",
    "note": "GCCA field names kept as published; check the Eskom GCCA 2022 report before relying on capacities",
    "credit": "Eskom Generation Connection Capacity Assessment 2022",
    "osm": false,
    "source_url": "https://services.arcgis.com/YRCamkWhTj3BDxHv/arcgis/rest/services/MTS_Subs2022/FeatureServer/0",
+   "covers_kzn": true,
    "glyph": "GC",
    "color": "#f47230",
    "glyph_color": "#ffffff",
-   "bytes": 85944,
+   "bytes": 97719,
    "bbox": [
     16.6005,
     -34.2396,
-    31.9439,
+    32.0363,
     -23.3721
    ]
   },
@@ -2076,12 +2204,13 @@
    "name": "Renewable energy EIA applications",
    "source_name": "Renewable energy EIA applications (DFFE REEA)",
    "kind": "area",
-   "count": 2529,
+   "count": 2578,
    "date": "DFFE REEA",
    "note": "Application sites, not built plants. Applicant names removed (POPIA)",
    "credit": "DFFE Renewable Energy EIA Applications",
    "osm": false,
    "source_url": "https://dffeportal.environment.gov.za/hosting/rest/services/REEA/SA_REEA/MapServer",
+   "covers_kzn": true,
    "color": "#c2185b",
    "weight": 1.2,
    "dash": null,
@@ -2119,6 +2248,17 @@
       -26.7266,
       28.6546,
       -25.5199
+     ]
+    },
+    {
+     "id": "kzn",
+     "name": "kzn",
+     "count": 49,
+     "bbox": [
+      29.7665,
+      -30.3698,
+      32.2379,
+      -27.3767
      ]
     },
     {
@@ -2177,11 +2317,11 @@
      ]
     }
    ],
-   "bytes": 2952688,
+   "bytes": 3106146,
    "bbox": [
     16.4723,
     -34.6604,
-    31.9098,
+    32.2379,
     -22.1407
    ],
    "levels": [
@@ -2189,8 +2329,8 @@
      "id": "a",
      "zoom": 0,
      "grid": null,
-     "files": 8,
-     "bytes": 281847,
+     "files": 9,
+     "bytes": 290587,
      "p95_bytes": 49888,
      "max_bytes": 116457
     },
@@ -2198,8 +2338,8 @@
      "id": "b",
      "zoom": 9,
      "grid": 4,
-     "files": 14,
-     "bytes": 513732,
+     "files": 16,
+     "bytes": 539653,
      "p95_bytes": 96096,
      "max_bytes": 102195
     },
@@ -2207,10 +2347,10 @@
      "id": "c",
      "zoom": 12,
      "grid": 1,
-     "files": 110,
-     "bytes": 2157109,
+     "files": 121,
+     "bytes": 2275906,
      "p95_bytes": 48967,
-     "max_bytes": 117576
+     "max_bytes": 117584
     }
    ]
   },
@@ -2491,20 +2631,21 @@
    "name": "Post offices",
    "source_name": "Post offices (SAPO)",
    "kind": "point",
-   "count": 1264,
+   "count": 1502,
    "date": "SAPO",
    "note": null,
    "credit": "SAPO via Esri South Africa",
    "osm": false,
    "source_url": "https://services7.arcgis.com/jbdCPRrwkIrZb0KZ/arcgis/rest/services/Post_Offices/FeatureServer/0",
+   "covers_kzn": true,
    "glyph": "PO",
    "color": "#ec4647",
    "glyph_color": "#ffffff",
-   "bytes": 241790,
+   "bytes": 285825,
    "bbox": [
     16.4805,
     -34.5834,
-    31.9615,
+    32.7453,
     -22.3499
    ]
   },
@@ -2514,20 +2655,131 @@
    "name": "SASSA pay points",
    "source_name": "SASSA pay points",
    "kind": "point",
-   "count": 1385,
+   "count": 1740,
    "date": "SASSA",
    "note": null,
    "credit": "SASSA via Esri South Africa",
    "osm": false,
    "source_url": "https://services7.arcgis.com/jbdCPRrwkIrZb0KZ/arcgis/rest/services/SASSA_Pay_Points/FeatureServer/0",
+   "covers_kzn": true,
    "glyph": "SP",
    "color": "#ec4647",
    "glyph_color": "#ffffff",
-   "bytes": 285350,
+   "parts": [
+    {
+     "id": "ec",
+     "name": "ec",
+     "count": 567,
+     "bytes": 115122,
+     "bbox": [
+      24.8093,
+      -33.9103,
+      30.1013,
+      -30.0551
+     ]
+    },
+    {
+     "id": "fs",
+     "name": "fs",
+     "count": 74,
+     "bytes": 15848,
+     "bbox": [
+      24.7445,
+      -29.9823,
+      29.2805,
+      -27.0803
+     ]
+    },
+    {
+     "id": "gt",
+     "name": "gt",
+     "count": 10,
+     "bytes": 2232,
+     "bbox": [
+      27.7653,
+      -26.732,
+      28.889,
+      -25.5175
+     ]
+    },
+    {
+     "id": "kzn",
+     "name": "kzn",
+     "count": 355,
+     "bytes": 72494,
+     "bbox": [
+      29.0962,
+      -30.8693,
+      32.8023,
+      -26.8229
+     ]
+    },
+    {
+     "id": "lp",
+     "name": "lp",
+     "count": 431,
+     "bytes": 88075,
+     "bbox": [
+      26.9236,
+      -25.1353,
+      31.0727,
+      -22.217
+     ]
+    },
+    {
+     "id": "mp",
+     "name": "mp",
+     "count": 34,
+     "bytes": 7162,
+     "bbox": [
+      28.626,
+      -27.3028,
+      31.88,
+      -24.6608
+     ]
+    },
+    {
+     "id": "nc",
+     "name": "nc",
+     "count": 91,
+     "bytes": 19119,
+     "bbox": [
+      16.6253,
+      -31.4975,
+      24.6969,
+      -26.2907
+     ]
+    },
+    {
+     "id": "nw",
+     "name": "nw",
+     "count": 167,
+     "bytes": 35757,
+     "bbox": [
+      23.4297,
+      -28.0535,
+      28.2499,
+      -24.7897
+     ]
+    },
+    {
+     "id": "wc",
+     "name": "wc",
+     "count": 11,
+     "bytes": 2329,
+     "bbox": [
+      18.3847,
+      -34.6626,
+      22.7079,
+      -30.7164
+     ]
+    }
+   ],
+   "bytes": 358138,
    "bbox": [
     16.6253,
     -34.6626,
-    31.88,
+    32.8023,
     -22.217
    ]
   },
@@ -2566,15 +2818,68 @@
   "mp": "Mpumalanga",
   "nw": "North West",
   "nc": "Northern Cape",
-  "wc": "Western Cape"
+  "wc": "Western Cape",
+  "kzn": "KwaZulu-Natal"
  },
- "source_features": 64481,
- "features": 64361,
+ "kzn_fill": {
+  "read": "2026-12-12",
+  "added": {
+   "mts-lines": 53,
+   "hv-lines": 235,
+   "mts-substations": 24,
+   "gcca": 24,
+   "reea": 49,
+   "post-offices": 238,
+   "sassa": 355,
+   "dams-50k": 1441
+  },
+  "already_in_province_files": {
+   "mts-lines": 3,
+   "hv-lines": 8,
+   "dams-50k": 1
+  },
+  "sources": {
+   "mts-lines": [
+    "https://services8.arcgis.com/ZhTpwEGNVUBxG9VW/arcgis/rest/services/Main_Transmission_System_Lines/FeatureServer/9"
+   ],
+   "hv-lines": [
+    "https://services8.arcgis.com/ZhTpwEGNVUBxG9VW/arcgis/rest/services/High_Voltage_Transmission_Lines/FeatureServer/10"
+   ],
+   "mts-substations": [
+    "https://services8.arcgis.com/ZhTpwEGNVUBxG9VW/arcgis/rest/services/Main_Transmission_System_Stations/FeatureServer/2"
+   ],
+   "gcca": [
+    "https://services.arcgis.com/YRCamkWhTj3BDxHv/arcgis/rest/services/MTS_Subs2022/FeatureServer/0"
+   ],
+   "reea": [
+    "https://dffeportal.environment.gov.za/hosting/rest/services/REEA/SA_REEA/MapServer/0",
+    "https://dffeportal.environment.gov.za/hosting/rest/services/REEA/SA_REEA/MapServer/1",
+    "https://dffeportal.environment.gov.za/hosting/rest/services/REEA/SA_REEA/MapServer/2",
+    "https://dffeportal.environment.gov.za/hosting/rest/services/REEA/SA_REEA/MapServer/3",
+    "https://dffeportal.environment.gov.za/hosting/rest/services/REEA/SA_REEA/MapServer/4",
+    "https://dffeportal.environment.gov.za/hosting/rest/services/REEA/SA_REEA/MapServer/5",
+    "https://dffeportal.environment.gov.za/hosting/rest/services/REEA/SA_REEA/MapServer/6",
+    "https://dffeportal.environment.gov.za/hosting/rest/services/REEA/SA_REEA/MapServer/7",
+    "https://dffeportal.environment.gov.za/hosting/rest/services/REEA/SA_REEA/MapServer/8"
+   ],
+   "post-offices": [
+    "https://services7.arcgis.com/jbdCPRrwkIrZb0KZ/arcgis/rest/services/Post_Offices/FeatureServer/0"
+   ],
+   "sassa": [
+    "https://services7.arcgis.com/jbdCPRrwkIrZb0KZ/arcgis/rest/services/SASSA_Pay_Points/FeatureServer/0"
+   ],
+   "dams-50k": [
+    "https://services3.arcgis.com/QdLJLZBqzVAhCil8/arcgis/rest/services/DWS_Dams_50k/FeatureServer/0"
+   ]
+  }
+ },
+ "source_features": 66912,
+ "features": 66780,
  "dropped_outside": [],
  "islands_dropped": 120,
  "contacts_removed": 0,
  "phones_removed": 7575,
  "placeholders_removed": 5752,
  "degenerate_dropped": [],
- "version": "db04eddbde6b"
+ "version": "483cc7e883e9"
 }

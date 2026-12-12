@@ -114,8 +114,8 @@ It is a static site with no server, no database, no sign-in and no tracking. It 
 - Lines and areas take no clicks, so a click still finds the parcel. The property card then lists the areas at that spot and, per line layer, the nearest line within 250 m; each row opens the feature's attributes.
 - Lines thin out when zoomed out; dark outlines lighten in the dark theme.
 
-**Reference layers for the other eight provinces and the SADC region (Layers tab)**
-- **Eight provinces** (Eastern Cape, Free State, Gauteng, Limpopo, Mpumalanga, North West, Northern Cape, Western Cape): 64 361 features in 26 layers under 8 themes, from the national GIS set compiled on 6 Dec 2026:
+**National reference layers and the SADC region (Layers tab)**
+- **National set**: 66 780 features in 26 layers under 8 themes. The national GIS set compiled on 6 Dec 2026 covers the eight provinces outside KwaZulu-Natal (Eastern Cape, Free State, Gauteng, Limpopo, Mpumalanga, North West, Northern Cape, Western Cape). The eight layers that come from national services (Eskom lines and substations, GCCA, REEA, post offices, SASSA pay points, 1:50 000 dams) cover KwaZulu-Natal too: `tools/sa/kzn_fill.py` reads those services over KZN and `tools/sa/build.py sa <folder> --kzn <fill>` adds the 2 419 features found there as the part `kzn`, less 12 lines and dams a neighbouring province's files already hold:
   - boundaries: provinces, districts, local municipalities, 2026 wards, education districts
   - OpenStreetMap main roads by class and tertiary roads; railways, stations, airfields, ports
   - major dams (1:500 000), dams of 2 ha and more (1:50 000), protected areas (SAPAD)

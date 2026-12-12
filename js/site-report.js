@@ -63,7 +63,7 @@ export function createSiteReport({ refs, proc, getPreset, onPick, onClose, onReg
     const label = t(`repNear_${kind}`);
     const inKzn = base.inKzn === true;
     const src = nearSources(kind, inKzn, p.lat, p.lon);
-    if (src === 'none') return { label, value: t(inKzn ? 'repNearNoKzn' : 'repNearKznOnly') };
+    if (src === 'none') return { label, value: t(inKzn ? 'repUnknown' : 'repNearKznOnly') };
     const hits = await get(p, `near:${kind}:${inKzn}`, () => Promise.all(src.map(([set, id]) =>
       bySet[set].nearest(id, p.lat, p.lon, NEAR_KM).then((x) => (x ? { ...x, set } : x)))));
     if (hits.every((x) => x === undefined)) return failed(label);
@@ -136,11 +136,10 @@ export function createSiteReport({ refs, proc, getPreset, onPick, onClose, onReg
 
   async function powerRow(p, base) {
     const label = t('repPower');
-    const inKzn = base.inKzn === true;
-    const best = await nearestLine(p, `power:${inKzn}`, inKzn ? [['sadc', 'mts-lines']] : [['sadc', 'mts-lines'], ['sa', 'hv-lines']]);
-    const note = t(inKzn ? 'repPowerGapKzn' : 'repPowerGap');
+    const best = await nearestLine(p, 'power', [['sadc', 'mts-lines'], ['sa', 'hv-lines']]);
+    const note = t('repPowerGap');
     if (best === undefined) return { ...failed(label), note };
-    return { label, value: best ? t('repNearValue', { name: best.feature.properties.name, d: fmtDistance(best.distance, fmtNum) }) : t(inKzn ? 'repPowerNoneKzn' : 'repPowerNone'), note };
+    return { label, value: best ? t('repNearValue', { name: best.feature.properties.name, d: fmtDistance(best.distance, fmtNum) }) : t('repPowerNone'), note };
   }
 
   async function roadRow(p, base) {

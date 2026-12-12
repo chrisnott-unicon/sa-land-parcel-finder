@@ -6,6 +6,7 @@ import {
   wholeFeatures, readLayer, partsFor, padView, boxesMeet, roadClass, classLabel, pathStyle, featureRows,
   bbox, prepareLayer, featuresAt, attributionFor, creditFor,
 } from '../js/refs-data.js';
+import { KZN_BOX } from '../js/presets.js';
 
 const text = (f) => readFileSync(new URL(`../${f}`, import.meta.url), 'utf8');
 const exists = (f) => existsSync(new URL(`../${f}`, import.meta.url));
@@ -51,7 +52,8 @@ for (const set of [SA, SADC]) {
   test(`${set.id}: catalogue counts reconcile with the layer files, parts and themes`, () => {
     const c = cat[set.id];
     assert.equal(c.layers.reduce((s, l) => s + l.count, 0), c.features);
-    assert.equal(c.features + c.dropped_outside.length + c.islands_dropped + c.degenerate_dropped.length, c.source_features);
+    const held = Object.values(c.kzn_fill?.already_in_province_files || {}).reduce((s, n) => s + n, 0);
+    assert.equal(c.features + c.dropped_outside.length + c.islands_dropped + c.degenerate_dropped.length + held, c.source_features);
     for (const l of c.layers) {
       assert.equal(featuresOf(set, l).length, l.count, l.id);
       if (l.parts) {
@@ -109,23 +111,31 @@ for (const set of [SA, SADC]) {
   });
 }
 
-test('sa: counts match the eight provinces’ source files', () => {
+test('sa: counts match the eight provinces’ source files, plus KwaZulu-Natal from the national services', () => {
   const c = cat.sa;
   const n = Object.fromEntries(c.layers.map((l) => [l.id, l.count]));
-  assert.equal(c.source_features, 64481);
+  const add = c.kzn_fill.added;
+  // 64 481 features in the province files; the KZN fill read 2 431, of which 12 were already there.
+  assert.equal(c.source_features, 64481 + 2431);
+  assert.deepEqual(add, { 'mts-lines': 53, 'hv-lines': 235, 'mts-substations': 24, gcca: 24, reea: 49, 'post-offices': 238, sassa: 355, 'dams-50k': 1441 });
+  assert.deepEqual(c.kzn_fill.already_in_province_files, { 'mts-lines': 3, 'hv-lines': 8, 'dams-50k': 1 });
   assert.deepEqual(
-    [n.provinces, n.districts, n['local-municipalities'], n.wards, n['education-districts'], n.schools, n['dams-50k'], n.health, n.police, n['post-offices'], n.sassa],
+    [n.provinces, n.districts, n['local-municipalities'], n.wards, n['education-districts'], n.schools, n['dams-50k'] - add['dams-50k'], n.health, n.police, n['post-offices'] - add['post-offices'], n.sassa - add.sassa],
     [8, 41, 169, 3564, 74, 19125, 17471, 3545, 972, 1264, 1385],
   );
   // 518 source features less 120 islands.
   assert.equal(n.dams, 398);
   assert.equal(c.islands_dropped, 120);
-  assert.deepEqual(Object.keys(c.parts).sort(), ['ec', 'fs', 'gt', 'lp', 'mp', 'nc', 'nw', 'wc']);
+  assert.deepEqual(Object.keys(c.parts).sort(), ['ec', 'fs', 'gt', 'kzn', 'lp', 'mp', 'nc', 'nw', 'wc']);
   for (const l of c.layers) for (const p of l.parts || []) assert.ok(p.id in c.parts, `${l.id}/${p.id}`);
+  // Only the layers from national services reach into KZN.
+  assert.deepEqual(c.layers.filter((l) => l.covers_kzn).map((l) => l.id).sort(), Object.keys(add).sort());
+  for (const l of c.layers) for (const p of l.parts || []) assert.ok(p.id !== 'kzn' || l.covers_kzn, `${l.id} has a KZN part`);
 });
 
 test('sa: features are in or near their province', () => {
   const provinces = Object.fromEntries(meta(SA, 'provinces').parts.map((p) => [p.id, p.bbox]));
+  provinces.kzn = KZN_BOX;
   const pad = 0.5; // about 50 km
   const padded = (b) => [b[0] - pad, b[1] - pad, b[2] + pad, b[3] + pad];
   for (const l of cat.sa.layers) {

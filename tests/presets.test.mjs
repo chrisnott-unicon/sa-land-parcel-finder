@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import {
-  PRESETS, NEAR, DEFAULT_CSG, presetById, regionOfView, viewRegion, presetRefs, presetLayerIds, nearSources, distM, padBox,
+  PRESETS, NEAR, DEFAULT_CSG, SA_WITH_KZN, presetById, regionOfView, viewRegion, presetRefs, presetLayerIds, nearSources, distM, padBox,
   partsNear, nearestOf, inService, muniCode, fmtDistance, reportText, NEAR_KM,
 } from '../js/presets.js';
 import { LAYER_GROUPS } from '../js/config.js';
@@ -56,14 +56,25 @@ test('the view picks the KZN set, the national set or both', () => {
   assert.deepEqual(presetRefs(presetById('build'), null).sadc, ['mts-lines']);
   const buy = presetById('buy');
   assert.deepEqual(presetRefs(buy, 'kzn').sa, []);
+  // National layers that cover KZN stay on inside it.
+  assert.deepEqual(presetRefs(presetById('build'), 'kzn').sa, ['hv-lines', 'mts-substations']);
+  assert.deepEqual(presetRefs(presetById('community'), 'kzn').sa, ['sassa', 'post-offices']);
+  assert.deepEqual(presetRefs(presetById('farm'), 'kzn').sa, ['dams-50k']);
   assert.deepEqual(presetRefs(buy, 'sa').kzn, []);
   assert.deepEqual(presetRefs(buy, 'both').kzn, buy.refs.kzn);
+});
+
+test('the national layers marked as covering KZN are the ones the catalogue says reach it', () => {
+  assert.deepEqual([...SA_WITH_KZN].sort(), cat.sa.layers.filter((l) => l.covers_kzn).map((l) => l.id).sort());
 });
 
 test('facility sources follow the province, and cross the KZN border only where both sides have data', () => {
   assert.deepEqual(nearSources('school', true, ...HILTON), [['kzn', 'schools']]);
   assert.deepEqual(nearSources('ecd', true, ...HILTON), [['kzn', 'ecd']]);
-  assert.equal(nearSources('sassa', true, ...HILTON), 'none');
+  assert.deepEqual(nearSources('sassa', true, ...HILTON), [['sa', 'sassa']]);
+  assert.deepEqual(nearSources('post', true, ...HILTON), [['sa', 'post-offices']]);
+  assert.deepEqual(nearSources('substation', true, ...HILTON), [['sa', 'mts-substations']]);
+  assert.equal(nearSources('packhouse', false, ...CAPE_TOWN), 'none');
   assert.deepEqual(nearSources('school', false, ...HARRISMITH), [['kzn', 'schools'], ['sa', 'schools']]);
   assert.equal(nearSources('ecd', false, ...HARRISMITH), 'none');
   assert.deepEqual(nearSources('sassa', false, ...HARRISMITH), [['sa', 'sassa']]);

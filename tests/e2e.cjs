@@ -234,6 +234,19 @@ async function waitCsgImage(page) {
     await d.page.waitForTimeout(100);
     assert.match(await d.page.evaluate(() => navigator.clipboard.readText()), /^Site report: Check a property before buying or renting\nRemainder of Erf 648 Hilton/);
     await shot(d.page, 'desktop-site-report');
+    // SASSA pay points and post offices come from national services that now reach into KZN.
+    await d.page.click('#rep-change');
+    await d.page.locator('#site-report .preset[data-preset="community"]').click();
+    await d.page.waitForFunction(() => {
+      const r = document.querySelector('#site-report')?.innerText || '';
+      return /Nearest SASSA pay point\s+\S/.test(r) && /Nearest post office\s+\S/.test(r) && !/Loading|Reading/.test(r);
+    }, null, { timeout: 60000 });
+    const com = (await d.page.textContent('#site-report')).replace(/\u00a0/g, ' ');
+    assert.match(com, /Nearest SASSA pay point[^\n]*?[A-Z][^,\n]*, [\d,]+ k?m/);
+    assert.match(com, /Nearest post office[^\n]*?[A-Z][^,\n]*, [\d,]+ k?m/);
+    assert.doesNotMatch(com, /no source for these in KwaZulu-Natal/);
+    const sa = await d.page.evaluate(() => [...window.__slpf.refs[1].state.on]);
+    assert.ok(sa.includes('sassa') && sa.includes('post-offices'), JSON.stringify(sa));
     // Back to the usual layers for the steps that follow.
     await d.page.click('#tab-layers');
     await d.page.click('#layers-reset');
@@ -715,7 +728,7 @@ async function waitCsgImage(page) {
     await d.page.waitForSelector('#sadc-layers details.kzn-theme');
     assert.equal(await d.page.locator('#sa-layers details.kzn-theme').count(), SA.themes.length);
     assert.match((await d.page.textContent('#sa-layers')).replace(/\u00a0/g, ' '), new RegExp(`${group(SA.features)} features in ${SA.layers.length} layers`));
-    assert.match(await d.page.textContent('#sa-layers'), /stop at its border/);
+    assert.match(await d.page.textContent('#sa-layers'), /stop at the KwaZulu-Natal border.*cover KwaZulu-Natal too/s);
     await d.page.click('#sa-layers details[data-theme-id="boundaries"] summary');
     // Wards wait for zoom 9.
     await d.page.check('#sa-wards');

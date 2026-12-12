@@ -30,10 +30,15 @@ rounded, lines and areas simplified):
     number stays as "DWS no".
   - Features further than OUTSIDE_KM outside their province (sa) or the SADC states
     (sadc) are dropped and listed.
+
+KwaZulu-Natal (sa, --kzn): the province files leave KZN out, so layers that come from a national
+service stopped at its border. tools/sa/kzn_fill.py reads those services over KZN; --kzn adds
+what it wrote as the part "kzn", cleaned as above, less any feature a province file already
+holds (a line or area that crosses a border is whole in each file it touches).
 The build stops if a layer is not in LAYERS, a feature has no geometry, or a mobile
 number or e-mail address is left.
 
-Run: python3 tools/sa/build.py sa|sadc <folder> [<out dir>]
+Run: python3 tools/sa/build.py sa|sadc <folder> [<out dir>] [--kzn <kzn_fill.py output>]
 """
 import collections, glob, html, importlib.util, json, os, re, sys
 
@@ -48,6 +53,7 @@ PROVINCES = {
     'Eastern Cape': 'ec', 'Free State': 'fs', 'Gauteng': 'gt', 'Limpopo': 'lp',
     'Mpumalanga': 'mp', 'North West': 'nw', 'Northern Cape': 'nc', 'Western Cape': 'wc',
 }
+KZN = ('KwaZulu-Natal', 'kzn')
 
 L = lambda **kw: kw
 
@@ -211,7 +217,23 @@ def slug(s):
     return re.sub(r'[^a-z0-9]+', '-', s.lower()).strip('-')
 
 
-def build(set_id, src, out):
+def same_key(lid, f):
+    """What makes two copies of a feature the same, across the province files and the KZN fill."""
+    p, g = f['properties'], f['geometry']
+    if p.get('Eskom PSID'):
+        # One line can have several records under one PSID; its ends tell them apart.
+        c = g['coordinates'] if g['type'] == 'LineString' else [x for part in g['coordinates'] for x in part]
+        return (p['Eskom PSID'], tuple(round(v, 3) for v in c[0]), tuple(round(v, 3) for v in c[-1]))
+    if p.get('DFFE reference'):
+        return (p['DFFE reference'], p.get('name'))
+    if lid == 'dams-50k':
+        return (p.get('name') or p.get('DWS no'), p.get('1:50 000 sheet'), p.get('Area (ha)'))
+    if g['type'] == 'Point':
+        return (p.get('name'), round(g['coordinates'][0], 4), round(g['coordinates'][1], 4))
+    return None
+
+
+def build(set_id, src, out, kzn_fill=None):
     S = SETS[set_id]
     files = sorted(glob.glob(os.path.join(src, '**', '*.kmz'), recursive=True))
     if len(files) != S['files']:
@@ -219,6 +241,21 @@ def build(set_id, src, out):
     layers = collections.OrderedDict()
     stats = collections.Counter()
     provinces = {}
+
+    def add(cfg, folder_label, g, props, part, count=True):
+        """Add a cleaned feature to its layer; the entry it went into."""
+        if cfg['id'] == 'dams-50k' and re.fullmatch(r'#?[\d:]+', props['name']):
+            props['DWS no'] = props['name'].lstrip('#')
+            props['name'] = ''
+        if g['type'] == 'Point':
+            g = {'type': 'Point', 'coordinates': [round(g['coordinates'][0], 6), round(g['coordinates'][1], 6)]}
+        else:
+            g = simplify(g, S['simplify'], S['dp'])
+        entry = layers.setdefault(cfg['id'], {'cfg': cfg, 'folders': collections.Counter(), 'features': [], 'links': collections.Counter()})
+        if count:
+            entry['folders'][folder_label] += 1
+        entry['features'].append({'type': 'Feature', 'geometry': g, 'properties': props, '_part': part or 'Other'})
+        return entry
     for fn in files:
         root = kzn.read_kml(fn)
         doc = doc_name(root)
@@ -273,34 +310,56 @@ def build(set_id, src, out):
             # Unnamed features carry the layer's name in the source.
             if props['name'] in (path[1], folder, 'Major dams'):
                 props['name'] = ''
-            if cfg['id'] == 'dams-50k' and re.fullmatch(r'#?[\d:]+', props['name']):
-                props['DWS no'] = props['name'].lstrip('#')
-                props['name'] = ''
-            if g['type'] == 'Point':
-                g = {'type': 'Point', 'coordinates': [round(g['coordinates'][0], 6), round(g['coordinates'][1], 6)]}
-            else:
-                g = simplify(g, S['simplify'], S['dp'])
             part = prov
             if set_id == 'sadc':
                 part = props.get('Country') or props.get('name') if cfg['id'] == 'states' else props.get('Country')
-            entry = layers.setdefault(cfg['id'], {'cfg': cfg, 'folders': collections.Counter(), 'features': [], 'links': collections.Counter()})
-            entry['folders'][path[1]] += 1
-            entry['features'].append({'type': 'Feature', 'geometry': g, 'properties': props, '_part': part or 'Other'})
+            entry = add(cfg, path[1], g, props, part)
             for u in re.findall(r'href="([^"]+)"', desc or ''):
                 entry['links'][html.unescape(u)] += 1
             if set_id == 'sa' and cfg['id'] == 'provinces':
-                provinces[prov] = g
+                provinces[prov] = entry['features'][-1]['geometry']
+
+    kzn_added, kzn_held = collections.Counter(), collections.Counter()
+    if kzn_fill:
+        if set_id != 'sa':
+            raise BuildError('--kzn is for the national set only')
+        by_id = {c['id']: c for c in S['layers'].values()}
+        with open(os.path.join(kzn_fill, 'about.json'), encoding='utf-8') as fh:
+            about = json.load(fh)
+        for lid in about['layers']:
+            cfg = by_id.get(lid)
+            if cfg is None or lid not in layers:
+                raise BuildError(f'--kzn: {lid} is not a national layer with province features')
+            held = {same_key(lid, f) for f in layers[lid]['features']}
+            with open(os.path.join(kzn_fill, f'{lid}.geojson'), encoding='utf-8') as fh:
+                fill = json.load(fh)['features']
+            for f in fill:
+                props = {}
+                for k, v in f['properties'].items():
+                    v, n = scrub(text(v))
+                    stats['contacts_removed'] += n
+                    if v:
+                        props[k] = v
+                props.setdefault('name', '')
+                entry = add(cfg, layers[lid]['cfg']['name'], f['geometry'], props, KZN[1], count=False)
+                if same_key(lid, entry['features'][-1]) in held:
+                    entry['features'].pop()
+                    kzn_held[lid] += 1
+                else:
+                    kzn_added[lid] += 1
+        with open(os.path.join(kzn_fill, 'province.geojson'), encoding='utf-8') as fh:
+            provinces[KZN[1]] = json.load(fh)['features'][0]['geometry']
 
     missing = [c['id'] for c in S['layers'].values() if c['id'] not in layers]
     if missing:
         raise BuildError(f'layers with no features: {missing}')
-    source_features = sum(len(e['features']) for e in layers.values()) + stats['islands_dropped']
+    source_features = sum(len(e['features']) for e in layers.values()) + stats['islands_dropped'] + sum(kzn_held.values())
 
     # Misplaced features: further than outside_km from their province, or from every SADC state.
     import shapely
     from shapely.geometry import shape
     if set_id == 'sa':
-        if set(provinces) != set(PROVINCES.values()):
+        if set(provinces) - {KZN[1]} != set(PROVINCES.values()):
             raise BuildError(f'province outlines missing: {set(PROVINCES.values()) - set(provinces)}')
         area_of = {p: shape(g) for p, g in provinces.items()}
     else:
@@ -357,6 +416,8 @@ def build(set_id, src, out):
             meta['common'] = common
         if cfg.get('min_zoom'):
             meta['min_zoom'] = cfg['min_zoom']
+        if kzn_added[lid]:
+            meta['covers_kzn'] = True
         if kind == 'point':
             meta['glyph'] = cfg['glyph']
             meta['color'] = THEME_COLOUR[cfg['theme']]
@@ -408,6 +469,10 @@ def build(set_id, src, out):
     catalogue['themes'] = [{'id': tid, 'name': name, 'layers': [m['id'] for m in catalogue['layers'] if m['theme'] == tid]} for tid, name in S['themes']]
     if set_id == 'sa':
         catalogue['parts'] = {code: name for name, code in PROVINCES.items()}
+        if kzn_fill:
+            catalogue['parts'][KZN[1]] = KZN[0]
+            catalogue['kzn_fill'] = {'read': about['read'], 'added': dict(kzn_added), 'already_in_province_files': dict(kzn_held),
+                                     'sources': {lid: v['source'] for lid, v in about['layers'].items()}}
     catalogue['source_features'] = source_features
     catalogue['features'] = stats['features']
     catalogue['dropped_outside'] = dropped
@@ -424,12 +489,18 @@ def build(set_id, src, out):
 COUNT_RE = re.compile(r'\s*\((?:\d[\d ]*)\)\s*$')
 
 if __name__ == '__main__':
-    if len(sys.argv) < 3 or sys.argv[1] not in SETS:
+    args = sys.argv[1:]
+    fill = None
+    if '--kzn' in args:
+        i = args.index('--kzn')
+        fill = args[i + 1]
+        del args[i:i + 2]
+    if len(args) < 2 or args[0] not in SETS:
         sys.exit(__doc__)
-    set_id = sys.argv[1]
-    out = sys.argv[3] if len(sys.argv) > 3 else os.path.join(ROOT, 'data', set_id)
+    set_id = args[0]
+    out = args[2] if len(args) > 2 else os.path.join(ROOT, 'data', set_id)
     try:
-        cat = build(set_id, sys.argv[2], out)
+        cat = build(set_id, args[1], out, fill)
     except BuildError as e:
         sys.exit(f'build stopped: {e}')
     for m in cat['layers']:
@@ -438,6 +509,8 @@ if __name__ == '__main__':
     print('features', cat['features'], 'of', cat['source_features'], '| dropped outside', len(cat['dropped_outside']),
           '| islands', cat['islands_dropped'], '| contacts removed', cat['contacts_removed'],
           '| phones removed', cat['phones_removed'], '| placeholders', cat['placeholders_removed'])
+    if cat.get('kzn_fill'):
+        print('KZN added', cat['kzn_fill']['added'], '| already in province files', cat['kzn_fill']['already_in_province_files'])
     sys.path.insert(0, os.path.join(ROOT, 'tools', 'tiles'))
     import tile
     tiled = tile.tile_set(out, SETS[set_id]['dp'])

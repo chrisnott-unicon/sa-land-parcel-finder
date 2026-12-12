@@ -5,6 +5,7 @@ import unittest
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import build  # noqa: E402
+import kzn_fill  # noqa: E402
 
 
 class Build(unittest.TestCase):
@@ -41,6 +42,38 @@ class Build(unittest.TestCase):
     def test_bounds_cover_every_coordinate(self):
         g = [{'type': 'LineString', 'coordinates': [[28.1, -26.2], [28.3, -25.9]]}, {'type': 'Point', 'coordinates': [27.9, -26.5]}]
         self.assertEqual(build.bbox_of(g), [27.9, -26.5, 28.3, -25.9])
+
+
+    def test_a_line_is_the_same_line_by_its_psid_and_its_ends(self):
+        line = lambda c, psid='100': {'type': 'Feature', 'properties': {'name': 'A/B 1', 'Eskom PSID': psid},
+                                      'geometry': {'type': 'LineString', 'coordinates': c}}
+        a = line([[29.84654, -28.93666], [29.9, -28.9], [30.1, -28.8]])
+        # The KZN fill has the service's own vertices; the province file's are simplified.
+        b = line([[29.8465385920001, -28.93666096], [30.0, -28.85], [30.1000001, -28.8]])
+        self.assertEqual(build.same_key('mts-lines', a), build.same_key('mts-lines', b))
+        # Another record under the same PSID, or another PSID, is another line.
+        self.assertNotEqual(build.same_key('mts-lines', a), build.same_key('mts-lines', line([[29.74535, -27.09787], [30.1, -28.8]])))
+        self.assertNotEqual(build.same_key('mts-lines', a), build.same_key('mts-lines', line(a['geometry']['coordinates'], '101')))
+        multi = {'type': 'Feature', 'properties': {'Eskom PSID': '100'},
+                 'geometry': {'type': 'MultiLineString', 'coordinates': [[[29.84654, -28.93666], [29.9, -28.9]], [[29.95, -28.85], [30.1, -28.8]]]}}
+        self.assertEqual(build.same_key('mts-lines', multi), build.same_key('mts-lines', a))
+
+    def test_kzn_fill_writes_the_province_files_names_and_formats(self):
+        self.assertEqual(kzn_fill.num(10474), '10 474')
+        self.assertEqual(kzn_fill.num(24), '24')
+        self.assertEqual(kzn_fill.flt(117), '117.0')
+        self.assertEqual(kzn_fill.flt(326.6), '326.6')
+        dam = kzn_fill.LAYERS['dams-50k']['map']({'Dam_Name': '#008:11141150', 'Dam_Class': 'Other', 'Hectares': 14.01667668,
+                                                  'Quat_No': 'C22F', 'Mapsheet50': '2627DB', 'Year_OfPUB': '1979', 'Riv_Name': ' '})
+        self.assertEqual(dam, {'name': '#008:11141150', 'Class': 'Other', 'Area (ha)': '14,0', 'Quaternary catchment': 'C22F',
+                               '1:50 000 sheet': '2627DB', 'Map year': '1979'})
+        sassa = kzn_fill.LAYERS['sassa']['map']({'Name': 'SEEISOVILLE', 'number_of_beneficiaries': 10474})
+        self.assertEqual(sassa, {'name': 'SEEISOVILLE', 'Beneficiaries': '10 474'})
+        reea = kzn_fill.LAYERS['reea']['map']({'PROJ_TITLE': 'x' * 200, 'APPLICANT': 'A Person', 'DEA_REF': '14/12/16/3/3/2/2074'})
+        self.assertEqual(len(reea['name']), kzn_fill.NAME_MAX)
+        self.assertNotIn('A Person', reea.values())
+        line = kzn_fill.LAYERS['hv-lines']['map']({'OHL_DESCRIPTION': 'AFREX - NATREF 1 88kV Overhead Line', 'VOLTAGE': 88, 'STATUS': 'commissioned', 'OHL_PSID': '100724432'})
+        self.assertEqual(line, {'name': 'AFREX - NATREF 1 88kV Overhead Line', 'Voltage (kV)': '88', 'Status': 'commissioned', 'Eskom PSID': '100724432'})
 
 
 if __name__ == '__main__':
