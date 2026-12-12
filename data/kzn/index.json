@@ -639,7 +639,7 @@
    "source_name": "Formal protected areas",
    "kind": "area",
    "count": 123,
-   "date": null,
+   "date": "NPAES 2008",
    "note": null,
    "source_url": "https://gis.kznpidh.gov.za/hosting/rest/services/Protected_Areas_MIL1/MapServer/3",
    "color": "#008a17",
@@ -685,7 +685,7 @@
    "source_name": "Informal protected areas",
    "kind": "area",
    "count": 6,
-   "date": null,
+   "date": "NPAES 2008",
    "note": null,
    "source_url": "https://gis.kznpidh.gov.za/hosting/rest/services/Protected_Areas_MIL1/MapServer/4",
    "color": "#008a17",
@@ -1055,5 +1055,5 @@
    "reason": "area without size"
   }
  ],
- "version": "290585c360c5"
+ "version": "1326d6e7f346"
 }
