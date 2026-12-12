@@ -81,7 +81,7 @@ ${body}
 </main>
 <footer class="foot">
 <nav aria-label="More"><a href="${rel}">Map</a><a href="${rel}guides/">Guides</a><a href="${rel}municipalities/">Municipalities by province</a><a href="${rel}guides/construction-tenders-map/">Tenders map</a></nav>
-<p>${BRAND} (isiZulu for “look”) is a free, unofficial map of South African property boundaries using the Chief Surveyor-General's public data. It is not a government website. Boundaries are indicative: the SG diagram or general plan is the legal record.</p>
+<p>${BRAND} (isiZulu for “look”) is a free, unofficial map of South African property boundaries using the Chief Surveyor-General's public data. It is not a government website, and is run by Unicon Africa (Pty) Ltd. Boundaries are indicative: the SG diagram or general plan is the legal record.</p>
 </footer>
 </body>
 </html>

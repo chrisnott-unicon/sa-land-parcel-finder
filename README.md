@@ -1,6 +1,6 @@
 # Bheka
 
-*Bheka* is isiZulu for “look”. A free, unofficial public website for finding South African land parcels (erven, farm portions, holdings, parent farms, public places and state land). It reads the boundaries and attributes directly from the Chief Surveyor-General's public Property Viewer map service.
+*Bheka* is isiZulu for “look”. A free, unofficial public website for finding South African land parcels (erven, farm portions, holdings, parent farms, public places and state land). It reads the boundaries and attributes directly from the Chief Surveyor-General's public Property Viewer map service. It is run by Unicon Africa (Pty) Ltd (registration number 2026/802982/07).
 
 It is a static site with no server, no database, no sign-in and no tracking. It is built to be hosted on GitHub Pages. What a visitor draws stays in their browser tab until they export it.
 
