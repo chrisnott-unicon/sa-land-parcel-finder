@@ -5,7 +5,7 @@ import {
   PROJECT_MIN_M2, PROJECT_MAX_M2, MAX_TILES, TERRAIN, INDEX_EVERY,
   ringBBox, outerRing, checkArea, arcgisRing, makeClipper, clipRing, clipPolygonGeometry,
   lonToPx, latToPx, pxToLon, pxToLat, pixelMetres, gridPlan, choosePlan, decodeTerrarium, mosaic, gridLonLat,
-  contourLines, ContourError, simplify, buildContours, heightPoints, heightStats, heightsCSV,
+  contourLines, ContourError, simplify, buildContours, heightPoints, heightStats, heightsCSV, pointPlan,
 } from '../js/project-data.js';
 import { makeFeature, clipFeature, toSessionDXF, toSessionKML, toSessionGeoJSON, toGPX, toSessionCSV } from '../js/session-data.js';
 
@@ -258,4 +258,20 @@ test('project exports: DXF 3D contours, KML folders, GeoJSON layers and the GPX 
   // Without a project, the files are as before.
   assert.ok(!toSessionKML([pin]).includes('<Folder>'));
   assert.equal(JSON.parse(toSessionGeoJSON([pin])).features[0].properties.layer, undefined);
+});
+
+test('points are read from the right terrain tile and pixel, at a zoom that keeps the tiles few', () => {
+  const near = pointPlan([{ lat: LAT, lon: LON }, { lat: LAT + 0.0005, lon: LON + 0.0005 }]);
+  assert.equal(near.z, 14);
+  for (const [k, c] of near.cells.entries()) {
+    const pt = k ? { lat: LAT + 0.0005, lon: LON + 0.0005 } : { lat: LAT, lon: LON };
+    const tl = near.tiles[c.tile];
+    assert.equal(tl.x * TERRAIN.size + (c.i % TERRAIN.size), Math.floor(lonToPx(pt.lon, 14)));
+    assert.equal(tl.y * TERRAIN.size + Math.floor(c.i / TERRAIN.size), Math.floor(latToPx(pt.lat, 14)));
+  }
+  // Durban to Johannesburg, 100 samples: far too many tiles at zoom 14, so the zoom drops.
+  const long = Array.from({ length: 100 }, (_, i) => ({ lat: -29.86 + (3.66 * i) / 99, lon: 31.03 - (3.0 * i) / 99 }));
+  const far = pointPlan(long);
+  assert.ok(far.z < 14 && far.tiles.length <= 24, `${far.z}: ${far.tiles.length}`);
+  assert.equal(far.cells.length, 100);
 });

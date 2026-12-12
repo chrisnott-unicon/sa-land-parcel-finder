@@ -19,7 +19,7 @@ It is a static site with no server, no database, no sign-in and no tracking. It 
   - Lo system ("Lo31 Y 67360.91 X 3270981.73")
   - UTM as the card shows it ("UTM 36S E 238 866,8 N 6 727 497,3") or shorter ("36S 238867 6727497"); S is the southern hemisphere, and a band letter (J, H, K) also works
   - a pair outside South Africa ("51.5, -0.12") is reported as outside the country, not searched as text
-- **Place names**, via OpenStreetMap Nominatim, only when the user asks for a place search.
+- **Place names**, via OpenStreetMap Nominatim, only when the user asks for a place search. When Nominatim fails, Bheka searches its own list of 7 818 towns and suburbs instead.
 - Typeahead suggestions from the CSG geocoders and recent searches. A CSG suggestion that does not carry the typed township or farm name is left out ("648 Hilton" no longer offers farm 648 in Albany).
 - Results are marked on the map and the map moves to show them, also when a parcel was open before the search. A single match opens directly. A card opened from a list has a "Back to results" link that shows the list and frames the results again.
 - The CSG returns 50 rows a layer at a time. A longer list says so ("Showing 52 of 512"), gives the full count where the CSG can count it, and offers the next 50.
@@ -197,12 +197,12 @@ The browser calls the CSG ArcGIS REST service directly. The service allows cross
 | Parcels, servitudes, admin boundaries | `https://csggis.dlrrd.gov.za/server/rest/services/Property_Viewer/MapServer` (query and export) |
 | Typeahead and SG code lookup | CSG geocoders under `https://csggis.dlrrd.gov.za/server/rest/services/PropertyViewer/` |
 | Data date and counts | CSG portal item `db1a5440826e4b87a636efcbc80fbbba` |
-| Place search (on request only) | OpenStreetMap Nominatim |
+| Place search (on request only) | OpenStreetMap Nominatim. When it fails or takes over 8 s: `data/places/za.json`, built by `tools/places/build.py` from the Overture Maps divisions release 2026-11-18.0 (OpenStreetMap places, ODbL). Not refreshed automatically. |
 | Contours and heights (project only) | Terrain Tiles on the Registry of Open Data on AWS, `https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png` (Terrarium PNG, height = R × 256 + G + B ÷ 256 − 32 768 m). Over South Africa the tiles carry SRTM, courtesy of the U.S. Geological Survey (public domain). |
 | Parcels in a project area (on request only) | The same CSG MapServer, one polygon query per parcel layer with only the fields that layer has |
-| Elevations (on request only) | Open-Meteo Elevation API, `https://api.open-meteo.com/v1/elevation`, serving Copernicus DEM GLO-90; up to 100 points a request. Spot heights and path profiles use it; contours use Terrain Tiles, because they need a full grid of heights over the area. The two models can differ by several metres, and the panes say so. |
+| Elevations (on request only) | Open-Meteo Elevation API, `https://api.open-meteo.com/v1/elevation`, serving Copernicus DEM GLO-90; up to 100 points a request. Spot heights and path profiles use it; contours use Terrain Tiles, because they need a full grid of heights over the area. The two models can differ by several metres, and the panes say so. When Open-Meteo fails or takes over 10 s, heights come from the Terrain Tiles (zoom 14 or coarser, nearest pixel), and the pane says so. |
 | Surface water (layer and card) | JRC Global Surface Water occurrence tiles 2021, `https://storage.googleapis.com/global-surface-water/tiles2021/occurrence/{z}/{x}/{y}.png`, to zoom 13. The card reads the tiles over the parcel in the browser (CORS open): alpha ÷ 2,55 ≈ per cent of observations with water; at most 9 tiles, a coarser zoom for large farms. |
-| Basemaps | OpenStreetMap, Esri World Imagery, OpenTopoMap |
+| Basemaps | OpenStreetMap, Esri World Imagery, OpenTopoMap. When one stops loading, the map switches to another (see below). |
 | Project sites (Tenders tab) | `data/tender_sites/`, built by `tools/tender_sites/build.py` from a bundle of coordinates read from the tender documents. Not refreshed automatically. |
 | Other provinces and SADC layers (Layers tab) | `data/sa/` and `data/sadc/`, built by `tools/sa/build.py` (which then runs the tiler, `tools/tiles/tile.py`) from the 64 province theme KMZ files and the 9 SADC files of the national GIS set compiled on 6 Dec 2026 (sources listed under risks, item 9). Not refreshed automatically. |
 | KwaZulu-Natal layers (Layers tab) | `data/kzn/`, built by `tools/kzn/build.py` (which then runs the tiler) from the 10 theme KMZ files of the KZN GIS set (sources: KZN provincial GIS `https://gis.kznpidh.gov.za/hosting/rest/services`, Municipal Demarcation Board, OpenStreetMap railways, OurAirports). Not refreshed automatically. |
@@ -392,6 +392,20 @@ python3 -m unittest discover -s tools/sa
 python3 -m unittest discover -s tools/tiles
 ```
 
+## When a source is down
+
+| Source down | What Bheka does |
+|---|---|
+| CSG map service | The banner says boundaries and parcel search may not work, and that the Layers tab, tenders and My map still work. Retry asks again. No copy of the cadastre is held yet. |
+| A base map | After 6 tiles fail within 15 s with none loading, the map switches: Streets → Topographic → Satellite, Satellite → Streets → Topographic, Topographic → Streets → Satellite, then none. The banner names both maps; Retry goes back to the chosen one. The link and the saved setting keep the user's choice. Offline, nothing switches. |
+| Nominatim | Place search uses `data/places/za.json` for 5 minutes, and the banner says so. Results show the place kind, district and province. |
+| Open-Meteo | Heights come from the Terrain Tiles, with a note in the pane. |
+| Terrain Tiles, JRC water | Contours and the water reading fail with a message. No fallback yet. |
+
+The fallback logic is in `js/fallback.js` (unit-tested in `tests/fallback.test.mjs`); `tests/checks.cjs` runs each outage in a browser.
+
+**Health check.** `.github/workflows/health.yml` runs `tools/health/check.mjs` every hour at minute 23. It asks each of the 12 sources (CSG, the three base maps, Nominatim, Terrain Tiles, Open-Meteo, JRC water, eTenders, the Restricted Suppliers report, Municipal Money and the site itself) for one small thing, and checks again 30 s later if one fails. A source that fails both times gets an issue labelled `source-down`, which GitHub notifies the repository owner of; one issue per source, closed with a comment when the source answers again. The run stays green either way. Locally: `node tools/health/check.mjs` prints the table without touching GitHub.
+
 ## Procurement data refresh
 
 `.github/workflows/refresh-procurement.yml` keeps `data/procurement/` current. Details are in `tools/procurement/README.md`.
@@ -415,8 +429,9 @@ python3 -m unittest discover -s tools/tiles
 - **Procurement and municipal data:** National Treasury. The eTenders site states no licence; its OCDS feed is published under the PDDL 1.0. Boundaries CC BY 3.0 IGO, GeoNames CC BY 4.0, OpenStreetMap ODbL.
 - **Project sites:** coordinates as published in public-sector tender documents; the documents state no licence.
 - **KwaZulu-Natal layers:** KZN provincial GIS and Municipal Demarcation Board (no licence stated); railways © OpenStreetMap contributors (ODbL); airfields OurAirports (public domain).
+- **Place index (`data/places/za.json`):** © OpenStreetMap contributors (ODbL), via the Overture Maps Foundation. Share-alike applies to the file.
 - **Other provinces and SADC layers:** as listed under risks, item 9; OpenStreetMap-derived files © OpenStreetMap contributors (ODbL); WRI power stations CC BY 4.0.
-- **Build tools (not part of the site):** shapely (BSD-3-Clause), and poppler's `pdftotext` (GPL), which the workflow installs and runs as a separate program.
+- **Build tools (not part of the site):** shapely (BSD-3-Clause), pyarrow (Apache-2.0), and poppler's `pdftotext` (GPL), which the workflow installs and runs as a separate program.
 - **Cadastral data:** © Chief Surveyor-General, DLRRD. It is not covered by this licence.
 - **Map tiles:** © their respective providers.
 - **Surface water:** Source: EC JRC/Google (Pekel et al. 2016, Nature 540: 418–422); produced under the Copernicus Programme, free of charge and without restriction of use.

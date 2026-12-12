@@ -14,6 +14,7 @@ import {
 } from './session-data.js';
 import { createProject } from './project.js';
 import { outerRing } from './project-data.js';
+import { withTimeout } from './fallback.js';
 
 const LF = window.L;
 const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
@@ -454,12 +455,17 @@ export function createSession({ map, pane, isMobile, showTab, focusMap, toast, s
 
   // ------------------------------------------------------------ elevation
 
+  // Open-Meteo first; when it does not answer, the SRTM terrain tiles that contours use.
   async function fetchElevation(pts) {
-    const r = await fetch(elevationURL(pts), { credentials: 'omit' });
-    if (!r.ok) throw new Error(`HTTP ${r.status}`);
-    const j = await r.json();
-    if (!Array.isArray(j.elevation) || j.elevation.length !== pts.length) throw new Error('bad response');
-    return j.elevation.map(Number);
+    try {
+      const r = await fetch(elevationURL(pts), { credentials: 'omit', signal: withTimeout(new AbortController().signal, 10000) });
+      if (!r.ok) throw new Error(`HTTP ${r.status}`);
+      const j = await r.json();
+      if (!Array.isArray(j.elevation) || j.elevation.length !== pts.length) throw new Error('bad response');
+      return { elev: j.elevation.map(Number), source: 'dem' };
+    } catch {
+      return { elev: await project.heightsAt(pts), source: 'srtm' };
+    }
   }
 
   async function loadElevation(f) {
@@ -474,7 +480,7 @@ export function createSession({ map, pane, isMobile, showTab, focusMap, toast, s
         const [lon, lat] = f.geometry.coordinates;
         P.samples = [{ lon, lat, d: 0 }];
       }
-      P.elev = await fetchElevation(P.samples);
+      Object.assign(P, await fetchElevation(P.samples));
       P.stats = profileStats(P.elev);
       P.status = 'ready';
     } catch {
@@ -612,6 +618,7 @@ export function createSession({ map, pane, isMobile, showTab, focusMap, toast, s
                 h('dl', { class: 'facts compact' }, row(t('profLowest'), `${fmtNum(P.stats.min, 0)} m`), row(t('profHighest'), `${fmtNum(P.stats.max, 0)} m`),
                   row(t('profClimb'), `${fmtNum(P.stats.gain, 0)} m`), row(t('profDescent'), `${fmtNum(P.stats.loss, 0)} m`)),
                 h('button', { type: 'button', class: 'btn small', onclick: () => download(`bheka-profile-${new Date().toISOString().slice(0, 10)}.csv`, profileCSV(P), 'text/csv') }, t('profDownload'))]) : null,
+      P?.source === 'srtm' ? h('p', { class: 'note warn', id: 'sess-elev-fallback' }, t('sessElevFallback')) : null,
       f.kind === 'line' || f.kind === 'point' ? h('p', { class: 'note' }, t('sessElevNote'), ' ', h('a', { href: 'https://open-meteo.com/en/docs/elevation-api', target: '_blank', rel: 'noopener' }, 'Open-Meteo'), ' (CC BY 4.0). ', t('sessElevTwo')) : null,
       h('div', { class: 'actions' },
         h('button', { type: 'button', class: 'btn small', onclick: () => zoomTo(f) }, t('sessZoom')),

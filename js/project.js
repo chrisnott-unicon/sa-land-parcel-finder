@@ -8,7 +8,7 @@ import { t } from './i18n.js';
 import { fmtNum, fmtArea, fmtLength, loZone } from './geo.js';
 import {
   INTERVALS, INDEX_EVERY, MAX_PARCELS, TERRAIN, checkArea, makeClipper, choosePlan, decodeTerrarium, mosaic, buildContours,
-  heightPoints, heightStats, heightsCSV, pixelMetres, ContourError, clipPolygonGeometry,
+  heightPoints, heightStats, heightsCSV, pixelMetres, ContourError, clipPolygonGeometry, pointPlan,
 } from './project-data.js';
 import { CONTOUR_COLOUR, PARCEL_COLOUR } from './session-data.js';
 
@@ -110,6 +110,15 @@ export function createProject({ map, toast, changed, closed, rerender, queryParc
     const values = decodeTerrarium(ctx.getImageData(0, 0, TERRAIN.size, TERRAIN.size).data);
     tiles.set(key, values);
     return values;
+  }
+
+  /** Heights at points from the terrain tiles, for when the elevation service does not answer. */
+  async function heightsAt(pts) {
+    const plan = pointPlan(pts);
+    const values = await Promise.all(plan.tiles.map((tl) => loadTile(plan.z, tl.x, tl.y)));
+    const out = plan.cells.map((c) => values[c.tile]?.[c.i]);
+    if (out.some((v) => !Number.isFinite(v))) throw new Error('no terrain');
+    return out.map((v) => Math.round(v * 10) / 10);
   }
 
   async function loadGrid() {
@@ -253,7 +262,7 @@ export function createProject({ map, toast, changed, closed, rerender, queryParc
       if (!st.ring) return {};
       return { area: st.ring, contours: st.contours && st.showContours ? st.contours : null, parcels: st.parcels && st.showParcels ? st.parcels : [] };
     },
-    setArea, clear, zoomTo, generate, loadParcels, section,
+    setArea, clear, zoomTo, generate, loadParcels, section, heightsAt,
     INDEX_EVERY,
     state: st,
   };

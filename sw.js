@@ -1,6 +1,6 @@
 // Offline shell: the app's own files are cached; CSG data, tiles and search
 // always go to the network so nothing stale is shown as current.
-const VERSION = 'slpf-v21';
+const VERSION = 'slpf-v22';
 const SHELL = [
   './', 'index.html', 'css/app.css', 'manifest.webmanifest', 'icons/icon.svg', 'icons/icon-192.png', 'icons/icon-512.png',
   'vendor/leaflet/leaflet.js', 'vendor/leaflet/leaflet.css',
@@ -8,7 +8,7 @@ const SHELL = [
   'js/app.js', 'js/config.js', 'js/arcgis.js', 'js/search.js', 'js/parcel.js', 'js/geo.js', 'js/export.js',
   'js/csg-layer.js', 'js/measure.js', 'js/store.js', 'js/i18n.js', 'js/dom.js', 'js/procurement.js', 'js/procurement-data.js',
   'js/tender-sites.js', 'js/tender-sites-data.js', 'js/refs.js', 'js/refs-data.js', 'js/session.js', 'js/session-data.js',
-  'js/project.js', 'js/project-data.js', 'js/install.js', 'js/copy-text.js', 'js/water.js', 'js/open-tenders.js', 'js/open-tenders-data.js', 'js/muni-finance-data.js', 'js/declutter.js', 'js/presets.js', 'js/site-report.js', 'icons/apple-touch-icon.png',
+  'js/project.js', 'js/project-data.js', 'js/install.js', 'js/copy-text.js', 'js/water.js', 'js/open-tenders.js', 'js/open-tenders-data.js', 'js/muni-finance-data.js', 'js/declutter.js', 'js/presets.js', 'js/site-report.js', 'js/places.js', 'js/fallback.js', 'icons/apple-touch-icon.png',
 ];
 // Reference layer files carry their set's version (?v=), so a cached copy is right until
 // the version changes. They keep their own cache across releases, the oldest dropped

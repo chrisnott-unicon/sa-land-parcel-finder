@@ -1,0 +1,32 @@
+name: Source health check
+
+# Hourly: each third-party source Bheka depends on is asked for one small thing. A source that
+# fails twice in a row gets an issue labelled source-down, which GitHub notifies the owner of;
+# the issue closes itself when the source answers again. The run stays green either way, so a
+# long outage raises one issue rather than an e-mail every hour.
+on:
+  schedule:
+    - cron: '23 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency:
+  group: health
+  cancel-in-progress: false
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Check sources
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: node tools/health/check.mjs --issues

@@ -19,6 +19,8 @@ import { detectPlatform, canInstall, isStandalone } from './install.js';
 import { GSW, GSW_CREDIT, parcelWater } from './water.js';
 import { presetById, presetRefs, viewRegion } from './presets.js';
 import { createSiteReport, presetButtons } from './site-report.js';
+import { PLACES_URL, prepare as preparePlaces, searchPlaces } from './places.js';
+import { nextBasemap, createTileWatch, createBreaker, withTimeout } from './fallback.js';
 
 const LF = window.L;
 const $ = (sel, root = document) => root.querySelector(sel);
@@ -300,25 +302,93 @@ map.createPane('csg').style.zIndex = 350;
 map.createPane('highlight').style.zIndex = 450;
 LF.control.scale({ metric: true, imperial: false, position: 'bottomleft', maxWidth: 140 }).addTo(map);
 
+// ---------------------------------------------------------------- notices
+
+// Services that are down, each with the line the banner shows and how to try it again.
+// `text` is a function so the banner follows a change of language.
+const notices = new Map();
+function setNotice(key, notice) {
+  if (notice) notices.set(key, notice);
+  else if (!notices.delete(key)) return;
+  renderNotices();
+}
+function renderNotices() {
+  const texts = navigator.onLine ? [...notices.values()].map((n) => n.text()) : [t('offline')];
+  $('#service-banner').hidden = !texts.length;
+  fill($('#service-banner-text'), ...texts.map((x) => h('span', { class: 'notice' }, x)));
+}
+function retryNotices() {
+  for (const n of [...notices.values()]) n.retry?.();
+}
+
+// ---------------------------------------------------------------- basemap
+
 let baseLayer = null;
-function setBasemap(id) {
+// The user's choice; the map shown differs while that one is down.
+let basemapWanted = state.basemap;
+let basemapFailed = [];
+const basemapName = (id) => t(BASEMAPS.find((b) => b.id === id).key);
+function setBasemap(id, { fallback = false } = {}) {
   const def = BASEMAPS.find((b) => b.id === id) || BASEMAPS[0];
   if (baseLayer) map.removeLayer(baseLayer);
   baseLayer = null;
   if (def.osm) osmCredit.addTo(map);
   else map.removeLayer(osmCredit);
   if (def.url) {
-    baseLayer = LF.tileLayer(def.url, {
+    const layer = LF.tileLayer(def.url, {
       maxZoom: 21,
       maxNativeZoom: def.maxNativeZoom,
       subdomains: def.subdomains || 'abc',
       attribution: def.attribution,
       className: `basemap-${def.id}`,
       crossOrigin: false,
-    }).addTo(map);
+    });
+    const watch = createTileWatch();
+    let probing = false;
+    layer.on('tileload', () => watch.load());
+    // Offline every tile fails; the offline notice covers that, and the map comes back by itself.
+    // Missing tiles at high zoom are not an outage (imagery of rural land can stop short of zoom 19),
+    // so a coarse tile of the same map must fail too.
+    layer.on('tileerror', () => {
+      if (probing || !navigator.onLine || !watch.error() || baseLayer !== layer) return;
+      probing = true;
+      probeTile(def).then((ok) => {
+        probing = false;
+        if (ok) watch.load();
+        else if (baseLayer === layer) basemapDown(def.id);
+      });
+    });
+    baseLayer = layer.addTo(map);
   }
   state.basemap = def.id;
+  if (fallback) return;
+  basemapWanted = def.id;
+  basemapFailed = [];
   settings.set('basemap', def.id);
+  setNotice('basemap', null);
+}
+/** Whether the zoom 10 tile under the map centre loads, within 10 s. */
+function probeTile(def) {
+  const { x, y } = map.project(map.getCenter(), 10).divideBy(256).floor();
+  const url = LF.Util.template(def.url, { s: (def.subdomains || 'abc')[0], z: 10, x, y });
+  return new Promise((resolve) => {
+    const img = new Image();
+    const done = (ok) => { clearTimeout(timer); img.onload = img.onerror = null; resolve(ok); };
+    const timer = setTimeout(() => done(false), 10000);
+    img.onload = () => done(true);
+    img.onerror = () => done(false);
+    img.src = url;
+  });
+}
+function basemapDown(id) {
+  basemapFailed.push(id);
+  const next = nextBasemap(basemapWanted, basemapFailed);
+  setBasemap(next, { fallback: true });
+  setNotice('basemap', {
+    text: () => (next === 'none' ? t('basemapNone', { map: basemapName(basemapWanted) }) : t('basemapFallback', { map: basemapName(basemapWanted), shown: basemapName(next) })),
+    retry: () => setBasemap(basemapWanted),
+  });
+  renderLayersPane();
 }
 setBasemap(state.basemap);
 
@@ -403,7 +473,7 @@ function writeHash({ push = false } = {}) {
   const s = state.selected;
   if (s?.attributes.ID) p.set('p', s.attributes.ID);
   else if (s) p.set('pt', `${s.lat.toFixed(6)},${s.lon.toFixed(6)}`);
-  if (state.basemap !== 'streets') p.set('b', state.basemap);
+  if (basemapWanted !== 'streets') p.set('b', basemapWanted);
   const next = `#${p.toString().replace(/%2F/g, '/').replace(/%2C/g, ',')}`;
   const was = new URLSearchParams(location.hash.slice(1));
   if (push && (was.get('p') || was.get('pt') || '') !== (p.get('p') || p.get('pt') || '')) history.pushState(null, '', next);
@@ -416,7 +486,7 @@ function applyHash(hash, { initial = false } = {}) {
   // At start the basemap and view are set before the panes are drawn.
   if (!initial) {
     const b = BASEMAPS.some((x) => x.id === hash.basemap) ? hash.basemap : 'streets';
-    if (state.basemap !== b) { setBasemap(b); renderLayersPane(); }
+    if (basemapWanted !== b) { setBasemap(b); renderLayersPane(); }
     if (hash.view) map.setView([hash.view.lat, hash.view.lon], hash.view.zoom);
   }
   if (hash.tab) showPanel(hash.tab);
@@ -466,9 +536,12 @@ function updateServiceStatus() {
   wrap.classList.toggle('ok', serviceOk === true);
   wrap.classList.toggle('down', serviceOk === false);
   $('#service-status-text').textContent = serviceOk === false ? t('serviceOffline') : t('serviceOnline');
-  const offline = !navigator.onLine;
-  $('#service-banner').hidden = !(serviceOk === false || offline);
-  $('#service-banner-text').textContent = offline ? t('offline') : t('serviceOffline');
+  setNotice('csg', serviceOk === false ? { text: () => `${t('serviceOffline')} ${t('serviceStillWorks')}`, retry: retryCsg } : null);
+  renderNotices();
+}
+function retryCsg() {
+  csgLayer.redraw({ now: true });
+  checkService();
 }
 async function checkService() {
   try {
@@ -478,9 +551,9 @@ async function checkService() {
     setServiceState(false);
   }
 }
-$('#service-retry').addEventListener('click', () => { csgLayer.redraw({ now: true }); checkService(); });
-window.addEventListener('online', () => { updateServiceStatus(); checkService(); csgLayer.redraw({ now: true }); });
-window.addEventListener('offline', updateServiceStatus);
+$('#service-retry').addEventListener('click', () => { if (!notices.has('csg')) retryCsg(); retryNotices(); });
+window.addEventListener('online', () => { renderNotices(); if (!notices.has('csg')) retryCsg(); retryNotices(); });
+window.addEventListener('offline', renderNotices);
 
 let dataInfo = null;
 // The date of the CSG's national summary, not a cut-off: parcels loaded after it are already on the map.
@@ -1513,25 +1586,56 @@ async function runPlaceSearch(q) {
   showResultsOnMap(res, res.groups[0].items, searchCtl.signal);
 }
 
+// Nominatim is a volunteer service; when it fails, Bheka's own list of towns and suburbs answers instead.
+const nominatimDown = createBreaker();
+let localPlaces = null;
+function loadLocalPlaces() {
+  localPlaces ??= fetch(PLACES_URL).then((r) => {
+    if (!r.ok) throw new Error(`places ${r.status}`);
+    return r.json();
+  }).then(preparePlaces).catch((e) => { localPlaces = null; throw e; });
+  return localPlaces;
+}
+const PLACE_ZOOM = { city: 12, town: 13, village: 14, hamlet: 15, locality: 15 };
+
 async function placeItems(q, signal) {
+  if (!nominatimDown.open) {
+    try {
+      return await nominatimItems(q, signal);
+    } catch {
+      if (signal.aborted) return [];
+      nominatimDown.fail();
+    }
+  }
+  setNotice('places', { text: () => t('placesFallback'), retry: () => { nominatimDown.reset(); setNotice('places', null); } });
   try {
-    const url = `${NOMINATIM}?${new URLSearchParams({ q, format: 'jsonv2', countrycodes: 'za', limit: '6' })}`;
-    const r = await fetch(url, { signal, credentials: 'omit' });
-    const json = await r.json();
-    return json.map((p) => ({
-      title: p.name || p.display_name.split(',')[0],
-      sub: p.display_name,
-      latlng: LF.latLng(Number(p.lat), Number(p.lon)),
-      select: () => {
-        const bb = p.boundingbox?.map(Number);
-        const latlng = LF.latLng(Number(p.lat), Number(p.lon));
-        if (bb && bb.length === 4 && (bb[1] - bb[0] > 0.002 || bb[3] - bb[2] > 0.002)) map.fitBounds([[bb[0], bb[2]], [bb[1], bb[3]]], fitOptions(17));
-        else { map.setView(latlng, 18); identifyAt(latlng); }
-      },
-    }));
+    const found = searchPlaces(await loadLocalPlaces(), q);
+    return found.map((p) => {
+      const latlng = LF.latLng(p.lat, p.lon);
+      return { title: p.name, sub: [t(`placeKind_${p.kind}`), p.context].filter(Boolean).join(' · '), latlng, select: () => map.setView(latlng, PLACE_ZOOM[p.kind] ?? 16) };
+    });
   } catch {
     return [];
   }
+}
+
+async function nominatimItems(q, signal) {
+  const url = `${NOMINATIM}?${new URLSearchParams({ q, format: 'jsonv2', countrycodes: 'za', limit: '6' })}`;
+  const r = await fetch(url, { signal: withTimeout(signal, 8000), credentials: 'omit' });
+  if (!r.ok) throw new Error(`Nominatim ${r.status}`);
+  const json = await r.json();
+  setNotice('places', null);
+  return json.map((p) => ({
+    title: p.name || p.display_name.split(',')[0],
+    sub: p.display_name,
+    latlng: LF.latLng(Number(p.lat), Number(p.lon)),
+    select: () => {
+      const bb = p.boundingbox?.map(Number);
+      const latlng = LF.latLng(Number(p.lat), Number(p.lon));
+      if (bb && bb.length === 4 && (bb[1] - bb[0] > 0.002 || bb[3] - bb[2] > 0.002)) map.fitBounds([[bb[0], bb[2]], [bb[1], bb[3]]], fitOptions(17));
+      else { map.setView(latlng, 18); identifyAt(latlng); }
+    },
+  }));
 }
 
 async function runSearch(q) {

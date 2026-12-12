@@ -225,6 +225,78 @@ const hashView = (p) => p.evaluate(() => (new URLSearchParams(location.hash.slic
     await ctx.close();
   });
 
+  await step('Nominatim down: place search answers from Bheka\'s own list and says so', async () => {
+    const ctx = await context(browser);
+    await ctx.route(/nominatim\.openstreetmap\.org/, (r) => r.abort('connectionrefused'));
+    const p = await page(ctx);
+    await p.fill('#search-input', 'Pietermaritzburg');
+    await p.locator('[role=option]', { hasText: /Search places/ }).click();
+    await p.waitForSelector('#pane-results button.result', { timeout: 30000 });
+    assert.match(await p.locator('#pane-results button.result').first().innerText(), /^Pietermaritzburg\s+City · uMgungundlovu District Municipality, KwaZulu-Natal$/);
+    await p.waitForSelector('#service-banner:not([hidden])', { timeout: 10000 });
+    const banner = await p.locator('#service-banner').innerText();
+    console.log('     banner:', banner.replace(/\s+/g, ' ').trim());
+    assert.match(banner, /own list of towns and suburbs/);
+    await p.screenshot({ path: `${OUT}/places-fallback.png` });
+    await p.locator('#pane-results button.result').first().click();
+    await p.waitForFunction(() => /[#&]map=12\//.test(location.hash), null, { timeout: 10000 });
+    const [, lat, lon] = await hashView(p);
+    assert.ok(Math.abs(lat + 29.6) < 0.05 && Math.abs(lon - 30.379) < 0.05, `${lat}, ${lon}`);
+    assert.deepEqual(p.errors, []);
+    await ctx.close();
+  });
+
+  await step('street tiles down: the map switches to Topographic and says so; Retry goes back', async () => {
+    const ctx = await context(browser);
+    let down = true;
+    await ctx.route(/tile\.openstreetmap\.org/, (r) => (down ? r.fulfill({ status: 503, body: '' }) : r.fulfill({ status: 200, contentType: 'image/png', body: BLANK_PNG })));
+    const p = await page(ctx);
+    await p.waitForSelector('.basemap-topo', { state: 'attached', timeout: 30000 });
+    const banner = await p.locator('#service-banner').innerText();
+    console.log('     banner:', banner.replace(/\s+/g, ' ').trim());
+    assert.match(banner, /The Streets map is not loading, so Bheka switched to Topographic\./);
+    assert.equal(await p.locator('.basemap-streets').count(), 0);
+    // The link and the saved setting keep the user's choice.
+    assert.doesNotMatch(await p.evaluate(() => location.hash), /[#&]b=/);
+    assert.equal(await p.evaluate(() => JSON.parse(localStorage.getItem('slpf.v1.set.basemap') || '"streets"')), 'streets');
+    await p.click('#tab-layers');
+    assert.equal(await p.locator('input[name=basemap][value=topo]').isChecked(), true);
+    await p.screenshot({ path: `${OUT}/basemap-fallback.png` });
+    down = false;
+    await p.click('#service-retry');
+    await p.waitForSelector('.basemap-streets', { state: 'attached', timeout: 10000 });
+    await p.waitForFunction(() => !/not loading/.test(document.querySelector('#service-banner').innerText), null, { timeout: 10000 });
+    assert.deepEqual(p.errors, []);
+    await ctx.close();
+  });
+
+  await step('missing street tiles at high zoom only: the map stays on Streets', async () => {
+    const ctx = await context(browser);
+    await ctx.route(/tile\.openstreetmap\.org/, (r) => (Number(r.request().url().match(/\/(\d+)\/\d+\/\d+\.png/)[1]) >= 15 ? r.fulfill({ status: 404, body: '' }) : r.fulfill({ status: 200, contentType: 'image/png', body: BLANK_PNG })));
+    const p = await page(ctx);
+    await p.waitForTimeout(4000);
+    assert.equal(await p.locator('.basemap-streets').count(), 1);
+    assert.equal(await p.locator('.basemap-topo').count(), 0);
+    assert.doesNotMatch(await p.locator('#service-banner').innerText(), /not loading/);
+    await ctx.close();
+  });
+
+  await step('Open-Meteo down: a point height comes from the terrain tiles and says so', async () => {
+    const ctx = await context(browser);
+    await ctx.route(/api\.open-meteo\.com/, (r) => r.abort('connectionrefused'));
+    const p = await page(ctx);
+    await p.waitForFunction(() => !!window.__slpf?.session, null, { timeout: 15000 });
+    await p.evaluate(() => window.__slpf.session.addPoint(-29.55495, 30.30495, 'Erf 648 Hilton'));
+    await p.click('#tab-session');
+    await p.click('#sess-elev');
+    await p.waitForSelector('#sess-elev-fallback', { timeout: 30000 });
+    const dd = await p.locator('#sess-detail dt', { hasText: /^Elevation$/ }).locator('xpath=following-sibling::dd[1]').innerText();
+    const m = Number(dd.replace(/\s| /g, '').replace(',', '.').replace(/m$/, ''));
+    console.log(`     elevation: ${dd}`);
+    assert.ok(m > 900 && m < 1300, dd);
+    await ctx.close();
+  });
+
   if (BASE.startsWith('https:')) await step('offline: the app shell opens from the service worker and says it is offline', async () => {
     const ctx = await browser.newContext({ serviceWorkers: 'allow' });
     await ctx.route(TILE_HOSTS, (r) => r.fulfill({ status: 200, contentType: 'image/png', body: BLANK_PNG }));

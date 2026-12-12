@@ -132,6 +132,7 @@ a { color: var(--brand-strong); }
 
 /* ---------- banner, toast */
 .banner { display: flex; gap: 12px; align-items: center; justify-content: center; padding: 8px 16px; background: var(--warn-bg); color: var(--warn-text); border-bottom: 1px solid var(--warn-border); font-size: .9rem; z-index: 1100; position: relative; }
+.banner .notice { display: block; }
 .toast {
   position: fixed; left: 50%; bottom: 24px; transform: translate(-50%, 20px); z-index: 4000;
   padding: 10px 16px; border-radius: 8px; background: #1f2a25; color: #fff; font-size: .95rem;

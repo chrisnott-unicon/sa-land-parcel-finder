@@ -331,6 +331,24 @@ export function choosePlan(bbox) {
   return plan.tiles.length > MAX_TILES ? null : plan;
 }
 
+/**
+ * The tiles and pixels that hold a list of points, at the most detailed zoom (14 at most, about
+ * 8 m pixels over a 30 m source) whose tiles number no more than `maxTiles`.
+ */
+export function pointPlan(pts, maxTiles = 24) {
+  for (let z = 14; ; z--) {
+    const tiles = new Map();
+    const cells = pts.map(({ lat, lon }) => {
+      const px = Math.floor(lonToPx(lon, z)), py = Math.floor(latToPx(lat, z));
+      const x = Math.floor(px / TERRAIN.size), y = Math.floor(py / TERRAIN.size);
+      const key = `${x}/${y}`;
+      if (!tiles.has(key)) tiles.set(key, { x, y, n: tiles.size });
+      return { tile: tiles.get(key).n, i: (py - y * TERRAIN.size) * TERRAIN.size + (px - x * TERRAIN.size) };
+    });
+    if (tiles.size <= maxTiles || z === 8) return { z, tiles: [...tiles.values()].map(({ x, y }) => ({ x, y })), cells };
+  }
+}
+
 /** Elevations from a Terrarium tile's RGBA pixels: (R × 256 + G + B / 256) − 32768 metres. */
 export function decodeTerrarium(rgba) {
   const n = rgba.length / 4;
