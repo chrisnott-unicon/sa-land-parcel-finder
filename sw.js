@@ -1,6 +1,6 @@
 // Offline shell: the app's own files are cached; CSG data, tiles and search
 // always go to the network so nothing stale is shown as current.
-const VERSION = 'slpf-v18';
+const VERSION = 'slpf-v19';
 const SHELL = [
   './', 'index.html', 'css/app.css', 'manifest.webmanifest', 'icons/icon.svg', 'icons/icon-192.png', 'icons/icon-512.png',
   'vendor/leaflet/leaflet.js', 'vendor/leaflet/leaflet.css',

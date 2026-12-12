@@ -215,6 +215,23 @@ async function waitCsgImage(page) {
     assert.match(d.page.url(), /p=N0FT01400000064800000/);
   });
 
+  await step('each card section copies as one block', async () => {
+    await d.page.waitForSelector('#servitudes table, #servitudes p.note', { timeout: 30000 });
+    const heads = await d.page.locator('#pane-property .section-head .section-title').allTextContents();
+    for (const want of ['More details', 'Location', 'Servitudes']) assert.ok(heads.includes(want), JSON.stringify(heads));
+    await d.page.click('#pane-property .section-copy[aria-label="Copy section: Location"]');
+    await d.page.waitForTimeout(100);
+    const loc = await d.page.evaluate(() => navigator.clipboard.readText());
+    assert.match(loc, /^Location: Remainder of Erf 648 Hilton\nLatitude, longitude: [−-]29,5\d+; 30,30\d+\n/, JSON.stringify(loc));
+    assert.match(loc, /\nLo coordinates: Lo31 Y /, JSON.stringify(loc));
+    await d.page.click('#pane-property .section-copy[aria-label="Copy section: Servitudes"]');
+    await d.page.waitForTimeout(100);
+    assert.match(await d.page.evaluate(() => navigator.clipboard.readText()), /^Servitudes: Remainder of Erf 648 Hilton\n\S/);
+    await d.page.click('#pane-property .section-copy[aria-label="Copy section: More details"]');
+    await d.page.waitForTimeout(100);
+    assert.match(await d.page.evaluate(() => navigator.clipboard.readText()), /\nProvince: KwaZulu-Natal\n/);
+  });
+
   await step('a task switches its layers on and the card gives a site report', async () => {
     await d.page.locator('#site-report summary').click();
     await d.page.locator('#site-report .preset[data-preset="buy"]').click();

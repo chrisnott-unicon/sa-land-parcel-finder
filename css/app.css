@@ -226,6 +226,11 @@ a { color: var(--brand-strong); }
 .chip-btn:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
 .chip-btn .icon { width: 14px; height: 14px; color: var(--muted); }
 .section-title { margin: 22px 0 6px; font-size: 1rem; }
+.section-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 22px 0 6px; }
+.section-head .section-title { margin: 0; }
+.section-copy { display: inline-flex; align-items: center; gap: 4px; padding: 3px 8px; border: 1px solid var(--border); border-radius: 6px; background: var(--surface); color: var(--muted); font: inherit; font-size: .78rem; cursor: pointer; white-space: nowrap; }
+.section-copy:hover, .section-copy:focus-visible { color: var(--text); border-color: var(--brand); }
+.section-copy .icon { width: 14px; height: 14px; }
 .note { color: var(--muted); font-size: .85rem; }
 .warn { display: flex; gap: 10px; padding: 10px 12px; margin: 12px 0; border: 1px solid var(--warn-border); background: var(--warn-bg); color: var(--warn-text); border-radius: 8px; font-size: .9rem; }
 .warn .icon { margin-top: 2px; }

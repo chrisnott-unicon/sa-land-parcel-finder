@@ -57,7 +57,7 @@ function sharedPoints(map) {
   return g;
 }
 
-export function createRefSet({ map, isMobile, set }) {
+export function createRefSet({ map, isMobile, set, heading }) {
   const st = {
     cat: null, loading: null, error: null,
     on: new Set(settings.get(set.settingsKey, [])),
@@ -484,8 +484,10 @@ export function createRefSet({ map, isMobile, set }) {
     // A set covers only its own ground: say nothing about a point outside it.
     if (!hits.length && set.id !== 'kzn') { fill(el); return; }
     const show = (x) => LF.popup(popupOptions()).setLatLng([lat, lon]).setContent(popup(x.layer, x.feature.properties, x.distance)).openOn(map);
+    // Each hit as layer name and feature, with its distance for a line.
+    const pairs = () => hits.map((x) => [x.layer.name, `${x.feature.properties.name || '–'}${x.distance !== undefined ? ` · ${t('kznDistance', { d: fmtNum(Math.round(x.distance), 0) })}` : ''}`]);
     fill(el,
-      h('h3', { class: 'section-title' }, t(`${set.id}Here`)),
+      heading ? heading(t(`${set.id}Here`), () => (hits.length ? pairs() : [[t(`${set.id}Here`), t('kznNothingHere')]])) : h('h3', { class: 'section-title' }, t(`${set.id}Here`)),
       hits.length ? h('ul', { class: 'list-plain kzn-here' }, hits.map((x) => h('li', null,
         h('span', { class: 'muted' }, `${x.layer.name}: `),
         h('button', { type: 'button', class: 'link', onclick: () => show(x) }, x.feature.properties.name || '–'),

@@ -43,16 +43,37 @@ function copyBtn(text, what) {
   return copyButton(text, `${t('copy')} ${what}`, t('copy'));
 }
 
+/** The label and shown value of each row of one fact list. */
+function dlPairs(dl) {
+  return [...dl.querySelectorAll(':scope > dt')].map((dt) => {
+    const dd = dt.nextElementSibling;
+    return [dt.textContent, (dd?.querySelector('.val') || dd)?.textContent || ''];
+  });
+}
+
 /** The label and shown value of each row of the fact lists in a pane, read when the button is pressed. */
 function shownFacts(root) {
-  const pairs = [];
-  for (const dl of root.querySelectorAll('dl.facts')) {
-    for (const dt of dl.querySelectorAll(':scope > dt')) {
-      const dd = dt.nextElementSibling;
-      pairs.push([dt.textContent, (dd?.querySelector('.val') || dd)?.textContent || '']);
-    }
-  }
-  return pairs;
+  return [...root.querySelectorAll('dl.facts')].flatMap(dlPairs);
+}
+
+/**
+ * A section heading with a button that copies the whole section: its name and the property's,
+ * then a "label: value" line per row as shown, then the source. pairs is read when pressed.
+ */
+function sectionHead(title, pairs) {
+  return h('div', { class: 'section-head' },
+    h('h3', { class: 'section-title' }, title),
+    h('button', {
+      type: 'button', class: 'section-copy no-print', 'aria-label': `${t('copySection')}: ${title}`, title: `${t('copySection')}: ${title}`,
+      onclick: () => copyText(summaryText(`${title}: ${state.selected?.title || t('pointInfo')}`, pairs(), copySource()), t('copiedWhat', { what: title })),
+    }, icon('i-copy'), h('span', null, t('copySection'))));
+}
+
+/** The servitude table's rows as pairs, or what the section says instead. */
+function servitudePairs() {
+  const el = $('#servitudes');
+  const rows = [...(el?.querySelectorAll('tbody tr') || [])].map((r) => [r.cells[0].textContent, r.cells[1].textContent]);
+  return rows.length ? rows : [[t('servitudes'), el?.querySelector('p')?.textContent || '']];
 }
 
 /**
@@ -590,7 +611,7 @@ function propertyLegend() {
 }
 
 // KwaZulu-Natal, the other eight provinces and the SADC region.
-const refs = REF_SETS.map((set) => createRefSet({ map, isMobile, set }));
+const refs = REF_SETS.map((set) => createRefSet({ map, isMobile, set, heading: (title, pairs) => sectionHead(title, pairs) }));
 const kzn = refs[0];
 const refHere = () => h('div', { id: 'ref-here' }, refs.map((r) => h('div', { id: `${r.id}-here` })));
 const fillRefCards = (lat, lon) => refs.forEach((r) => r.fillCard(lat, lon));
@@ -865,12 +886,12 @@ function renderProperty(p) {
       exportMenu,
     ),
     report.element(p),
-    h('h3', { class: 'section-title' }, t('moreFacts')),
+    sectionHead(t('moreFacts'), () => dlPairs(facts)),
     facts,
-    h('h3', { class: 'section-title' }, t('location')),
+    sectionHead(t('location'), () => dlPairs(location)),
     location,
     refHere(),
-    h('h3', { class: 'section-title' }, t('servitudes')),
+    sectionHead(t('servitudes'), servitudePairs),
     h('div', { id: 'servitudes' }, h('p', { class: 'skeleton' }, t('loading'))),
     h('div', { id: 'also-here' }),
     sched ? h('details', { id: 'boundary-details' },
@@ -957,7 +978,7 @@ function fillContext(p) {
   const also = $('#also-here');
   if (also && c.others?.length) {
     fill(also, 
-      h('h3', { class: 'section-title' }, t('alsoHere')),
+      sectionHead(t('alsoHere'), () => [...also.querySelectorAll('.result')].map((b) => [b.querySelector('.t').textContent, b.querySelector('.s').textContent])),
       c.others.map((o) => h('button', { type: 'button', class: 'result', onclick: () => selectFeature(o.layer, o.attributes.OBJECTID, { zoom: true }) },
         h('span', { class: 't' }, describeParcel(o.attributes, o.layer, getLang()).title),
         h('span', { class: 's' }, [t(describeParcel(o.attributes, o.layer).kindKey), o.attributes.ID].filter(Boolean).join(' · ')))),
