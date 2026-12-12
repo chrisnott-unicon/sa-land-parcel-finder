@@ -1,0 +1,709 @@
+{
+ "about": "Countries and regions of SADC health facilities that the theme file filed under a neighbouring state, corrected from the source records of Maina et al. (2019). Written by tools/sa/maina_countries.py; build.py applies them.",
+ "source": "https://services7.arcgis.com/jbdCPRrwkIrZb0KZ/arcgis/rest/services/Nature_HST_Health_Care_Facilities/FeatureServer/0",
+ "read": "2026-12-12",
+ "health": [
+  {
+   "name": "Alliance Centre Médical",
+   "lon": 13.4665,
+   "lat": -5.8597,
+   "was": "Angola",
+   "Country": "DR Congo",
+   "Region / province": "Congo Central",
+   "source_fid": 12745
+  },
+  {
+   "name": "La Grace Ango Ango Centre Médical",
+   "lon": 13.437,
+   "lat": -5.8584,
+   "was": "Angola",
+   "Country": "DR Congo",
+   "Region / province": "Congo Central",
+   "source_fid": 13504
+  },
+  {
+   "name": "Mb/Vunda Poste de Santé",
+   "lon": 13.8299,
+   "lat": -5.8589,
+   "was": "Angola",
+   "Country": "DR Congo",
+   "Region / province": "Congo Central",
+   "source_fid": 13730
+  },
+  {
+   "name": "Mvuele Poste de Santé",
+   "lon": 13.8297,
+   "lat": -5.8566,
+   "was": "Angola",
+   "Country": "DR Congo",
+   "Region / province": "Congo Central",
+   "source_fid": 13846
+  },
+  {
+   "name": "Mwamushiko Centre de Santé",
+   "lon": 19.4919,
+   "lat": -7.1847,
+   "was": "Angola",
+   "Country": "DR Congo",
+   "Region / province": "Kwango",
+   "source_fid": 19928
+  },
+  {
+   "name": "Ntoni Poste de Santé",
+   "lon": 13.3818,
+   "lat": -5.8614,
+   "was": "Angola",
+   "Country": "DR Congo",
+   "Region / province": "Congo Central",
+   "source_fid": 14007
+  },
+  {
+   "name": "Borderpost Clinic",
+   "lon": 19.991,
+   "lat": -22.281,
+   "was": "Botswana",
+   "Country": "Namibia",
+   "Region / province": "Omaheke",
+   "source_fid": 45224
+  },
+  {
+   "name": "Ngoma Clinic",
+   "lon": 24.709,
+   "lat": -17.92,
+   "was": "Botswana",
+   "Country": "Namibia",
+   "Region / province": "Zambezi",
+   "source_fid": 45381
+  },
+  {
+   "name": "Alto Zaza Health Post",
+   "lon": 16.9333,
+   "lat": -6.6211,
+   "was": "DR Congo",
+   "Country": "Angola",
+   "Region / province": "Uige",
+   "source_fid": 1223
+  },
+  {
+   "name": "Kakoma Health Post",
+   "lon": 25.2906,
+   "lat": -11.4147,
+   "was": "DR Congo",
+   "Country": "Zambia",
+   "Region / province": "North Western",
+   "source_fid": 67775
+  },
+  {
+   "name": "Kipushi Health Post",
+   "lon": 27.3305,
+   "lat": -11.8504,
+   "was": "DR Congo",
+   "Country": "Zambia",
+   "Region / province": "North Western",
+   "source_fid": 67799
+  },
+  {
+   "name": "Salujinga Health Post",
+   "lon": 24.1251,
+   "lat": -10.9928,
+   "was": "DR Congo",
+   "Country": "Zambia",
+   "Region / province": "North Western",
+   "source_fid": 67851
+  },
+  {
+   "name": "Ikombe Dispensary",
+   "lon": 34.0641,
+   "lat": -9.5178,
+   "was": "Malawi",
+   "Country": "Tanzania",
+   "Region / province": "Mbeya",
+   "source_fid": 59632
+  },
+  {
+   "name": "Kilondo Dispensary",
+   "lon": 34.3116,
+   "lat": -9.7391,
+   "was": "Malawi",
+   "Country": "Tanzania",
+   "Region / province": "Njombe",
+   "source_fid": 60763
+  },
+  {
+   "name": "Lifuma Dispensary",
+   "lon": 34.4882,
+   "lat": -9.9762,
+   "was": "Malawi",
+   "Country": "Tanzania",
+   "Region / province": "Njombe",
+   "source_fid": 60780
+  },
+  {
+   "name": "Lumbila Dispensary",
+   "lon": 34.1488,
+   "lat": -9.5871,
+   "was": "Malawi",
+   "Country": "Tanzania",
+   "Region / province": "Njombe",
+   "source_fid": 60797
+  },
+  {
+   "name": "Makonde Health Centre",
+   "lon": 34.4596,
+   "lat": -9.9418,
+   "was": "Malawi",
+   "Country": "Tanzania",
+   "Region / province": "Njombe",
+   "source_fid": 60826
+  },
+  {
+   "name": "Matema Lutheran Hospital",
+   "lon": 34.0255,
+   "lat": -9.4924,
+   "was": "Malawi",
+   "Country": "Tanzania",
+   "Region / province": "Mbeya",
+   "source_fid": 59751
+  },
+  {
+   "name": "Nkanda Dispensary",
+   "lon": 34.0946,
+   "lat": -9.5423,
+   "was": "Malawi",
+   "Country": "Tanzania",
+   "Region / province": "Njombe",
+   "source_fid": 60888
+  },
+  {
+   "name": "Nkwimbili Dispensary",
+   "lon": 34.5316,
+   "lat": -10.0479,
+   "was": "Malawi",
+   "Country": "Tanzania",
+   "Region / province": "Njombe",
+   "source_fid": 60890
+  },
+  {
+   "name": "Chikomeni Health Post",
+   "lon": 32.9472,
+   "lat": -12.7603,
+   "was": "Malawi",
+   "Country": "Zambia",
+   "Region / province": "Eastern",
+   "source_fid": 67390
+  },
+  {
+   "name": "Chipangali Health Post",
+   "lon": 32.9836,
+   "lat": -12.694,
+   "was": "Malawi",
+   "Country": "Zambia",
+   "Region / province": "Eastern",
+   "source_fid": 67402
+  },
+  {
+   "name": "Kalyamani Health Post",
+   "lon": 33.6156,
+   "lat": -10.475,
+   "was": "Malawi",
+   "Country": "Zambia",
+   "Region / province": "Northern",
+   "source_fid": 67897
+  },
+  {
+   "name": "Kapata Health Centre",
+   "lon": 32.7761,
+   "lat": -13.7363,
+   "was": "Malawi",
+   "Country": "Zambia",
+   "Region / province": "Eastern",
+   "source_fid": 67433
+  },
+  {
+   "name": "Kayeka Health Post",
+   "lon": 32.7711,
+   "lat": -13.7522,
+   "was": "Malawi",
+   "Country": "Zambia",
+   "Region / province": "Eastern",
+   "source_fid": 67442
+  },
+  {
+   "name": "Magwero Health Post",
+   "lon": 32.8243,
+   "lat": -13.7095,
+   "was": "Malawi",
+   "Country": "Zambia",
+   "Region / province": "Eastern",
+   "source_fid": 67457
+  },
+  {
+   "name": "Mkanda Health Post",
+   "lon": 32.8182,
+   "lat": -13.5028,
+   "was": "Malawi",
+   "Country": "Zambia",
+   "Region / province": "Eastern",
+   "source_fid": 67472
+  },
+  {
+   "name": "Mwase Lundazi Health Post",
+   "lon": 33.3989,
+   "lat": -12.5147,
+   "was": "Malawi",
+   "Country": "Zambia",
+   "Region / province": "Eastern",
+   "source_fid": 67496
+  },
+  {
+   "name": "Mwenechaka Health Post",
+   "lon": 32.9234,
+   "lat": -9.429,
+   "was": "Malawi",
+   "Country": "Zambia",
+   "Region / province": "Northern",
+   "source_fid": 67970
+  },
+  {
+   "name": "Namseche Health Post",
+   "lon": 32.7714,
+   "lat": -13.7656,
+   "was": "Malawi",
+   "Country": "Zambia",
+   "Region / province": "Eastern",
+   "source_fid": 67499
+  },
+  {
+   "name": "Rukuzye Health Post",
+   "lon": 32.9016,
+   "lat": -13.3823,
+   "was": "Malawi",
+   "Country": "Zambia",
+   "Region / province": "Eastern",
+   "source_fid": 67516
+  },
+  {
+   "name": "Lomahasha Clinic",
+   "lon": 31.994,
+   "lat": -25.9887,
+   "was": "Mozambique",
+   "Country": "Eswatini",
+   "Region / province": "Lubombo",
+   "source_fid": 27522
+  },
+  {
+   "name": "Makhanga Health Centre",
+   "lon": 35.1735,
+   "lat": -16.5218,
+   "was": "Mozambique",
+   "Country": "Malawi",
+   "Region / province": "Southern",
+   "source_fid": 44577
+  },
+  {
+   "name": "Mulangali Dispensary",
+   "lon": 34.2728,
+   "lat": -14.4132,
+   "was": "Mozambique",
+   "Country": "Malawi",
+   "Region / province": "Central",
+   "source_fid": 44284
+  },
+  {
+   "name": "Nayuchi Health Centre",
+   "lon": 35.8671,
+   "lat": -14.9757,
+   "was": "Mozambique",
+   "Country": "Malawi",
+   "Region / province": "Southern",
+   "source_fid": 44671
+  },
+  {
+   "name": "Sankhulani Health Centre",
+   "lon": 35.2589,
+   "lat": -16.4569,
+   "was": "Mozambique",
+   "Country": "Malawi",
+   "Region / province": "Southern",
+   "source_fid": 44708
+  },
+  {
+   "name": "Katondwe Mission Level 1 Hospital",
+   "lon": 30.391,
+   "lat": -15.4631,
+   "was": "Mozambique",
+   "Country": "Zambia",
+   "Region / province": "Lusaka",
+   "source_fid": 67710
+  },
+  {
+   "name": "Mphuka Rural Health Centre",
+   "lon": 30.3808,
+   "lat": -15.43,
+   "was": "Mozambique",
+   "Country": "Zambia",
+   "Region / province": "Lusaka",
+   "source_fid": 67727
+  },
+  {
+   "name": "Chapoto Rural Health Clinic",
+   "lon": 30.3976,
+   "lat": -15.7006,
+   "was": "Mozambique",
+   "Country": "Zimbabwe",
+   "Region / province": "Mashonaland Central",
+   "source_fid": 68803
+  },
+  {
+   "name": "Chimusasa Clinic",
+   "lon": 32.9833,
+   "lat": -17.4333,
+   "was": "Mozambique",
+   "Country": "Zimbabwe",
+   "Region / province": "Manicaland",
+   "source_fid": 68601
+  },
+  {
+   "name": "Mukumbura Rural Health Clinic",
+   "lon": 31.6519,
+   "lat": -16.2003,
+   "was": "Mozambique",
+   "Country": "Zimbabwe",
+   "Region / province": "Mashonaland Central",
+   "source_fid": 68873
+  },
+  {
+   "name": "Nyamapanda Clinic",
+   "lon": 32.8657,
+   "lat": -16.9683,
+   "was": "Mozambique",
+   "Country": "Zimbabwe",
+   "Region / province": "Mashonaland East",
+   "source_fid": 69041
+  },
+  {
+   "name": "Mwandi Mission Level 1 Hospital",
+   "lon": 24.9066,
+   "lat": -17.5367,
+   "was": "Namibia",
+   "Country": "Zambia",
+   "Region / province": "Western",
+   "source_fid": 68311
+  },
+  {
+   "name": "Bamalete Lutheren District Hospital",
+   "lon": 25.8802,
+   "lat": -24.8728,
+   "was": "South Africa",
+   "Country": "Botswana",
+   "Region / province": "South East",
+   "source_fid": 2873
+  },
+  {
+   "name": "Dikhukhung Health Post",
+   "lon": 24.7933,
+   "lat": -25.8394,
+   "was": "South Africa",
+   "Country": "Botswana",
+   "Region / province": "Southern",
+   "source_fid": 2934
+  },
+  {
+   "name": "Ditlharapa Health Post",
+   "lon": 25.2931,
+   "lat": -25.756,
+   "was": "South Africa",
+   "Country": "Botswana",
+   "Region / province": "Southern",
+   "source_fid": 2937
+  },
+  {
+   "name": "Gakhibane Health Post",
+   "lon": 21.7708,
+   "lat": -26.7156,
+   "was": "South Africa",
+   "Country": "Botswana",
+   "Region / province": "Kgalagadi",
+   "source_fid": 2597
+  },
+  {
+   "name": "Khisa Health Post",
+   "lon": 22.8208,
+   "lat": -25.6619,
+   "was": "South Africa",
+   "Country": "Botswana",
+   "Region / province": "Kgalagadi",
+   "source_fid": 2605
+  },
+  {
+   "name": "Khuis Health Post",
+   "lon": 21.8333,
+   "lat": -26.6667,
+   "was": "South Africa",
+   "Country": "Botswana",
+   "Region / province": "Kgalagadi",
+   "source_fid": 2606
+  },
+  {
+   "name": "Ramatlabama Clinic",
+   "lon": 25.575,
+   "lat": -25.6494,
+   "was": "South Africa",
+   "Country": "Botswana",
+   "Region / province": "Southern",
+   "source_fid": 2998
+  },
+  {
+   "name": "Ramonaka Health Post",
+   "lon": 26.4655,
+   "lat": -24.579,
+   "was": "South Africa",
+   "Country": "Botswana",
+   "Region / province": "Kgatleng",
+   "source_fid": 2656
+  },
+  {
+   "name": "Sikwane Health Post",
+   "lon": 26.4,
+   "lat": -24.6333,
+   "was": "South Africa",
+   "Country": "Botswana",
+   "Region / province": "Kgatleng",
+   "source_fid": 2660
+  },
+  {
+   "name": "Tshidilamolomo Clinic",
+   "lon": 24.6886,
+   "lat": -25.8306,
+   "was": "South Africa",
+   "Country": "Botswana",
+   "Region / province": "Southern",
+   "source_fid": 3014
+  },
+  {
+   "name": "Werda Clinic",
+   "lon": 23.2759,
+   "lat": -25.2701,
+   "was": "South Africa",
+   "Country": "Botswana",
+   "Region / province": "Kgalagadi",
+   "source_fid": 2629
+  },
+  {
+   "name": "Lavumisa Clinic",
+   "lon": 31.8894,
+   "lat": -27.3155,
+   "was": "South Africa",
+   "Country": "Eswatini",
+   "Region / province": "Shiselweni",
+   "source_fid": 27591
+  },
+  {
+   "name": "Lushikishini Clinic",
+   "lon": 30.8712,
+   "lat": -26.7991,
+   "was": "South Africa",
+   "Country": "Eswatini",
+   "Region / province": "Manzini",
+   "source_fid": 27556
+  },
+  {
+   "name": "Botsabelo Hospital",
+   "lon": 27.5166,
+   "lat": -29.2666,
+   "was": "South Africa",
+   "Country": "Lesotho",
+   "Region / province": "Maseru",
+   "source_fid": 41358
+  },
+  {
+   "name": "Tebellong Hospital",
+   "lon": 28.6833,
+   "lat": -30.1171,
+   "was": "South Africa",
+   "Country": "Lesotho",
+   "Region / province": "Qacha's Nek",
+   "source_fid": 41403
+  },
+  {
+   "name": "Ifumbo Health Centre",
+   "lon": 33.4047,
+   "lat": -9.6044,
+   "was": "Tanzania",
+   "Country": "Malawi",
+   "Region / province": "Northern",
+   "source_fid": 44370
+  },
+  {
+   "name": "Kapenda Health Centre",
+   "lon": 33.2491,
+   "lat": -9.4946,
+   "was": "Tanzania",
+   "Country": "Malawi",
+   "Region / province": "Northern",
+   "source_fid": 44383
+  },
+  {
+   "name": "Chalanshi Centre de Santé",
+   "lon": 28.9605,
+   "lat": -8.498,
+   "was": "Zambia",
+   "Country": "DR Congo",
+   "Region / province": "Haut Katanga",
+   "source_fid": 14706
+  },
+  {
+   "name": "Kafubu Centre de Santé",
+   "lon": 28.3827,
+   "lat": -11.4483,
+   "was": "Zambia",
+   "Country": "DR Congo",
+   "Region / province": "Haut Katanga",
+   "source_fid": 15110
+  },
+  {
+   "name": "Kamiswalu Poste de Santé",
+   "lon": 26.3573,
+   "lat": -11.943,
+   "was": "Zambia",
+   "Country": "DR Congo",
+   "Region / province": "Haut Katanga",
+   "source_fid": 15142
+  },
+  {
+   "name": "Kashobwe General Referencia",
+   "lon": 28.6253,
+   "lat": -9.6859,
+   "was": "Zambia",
+   "Country": "DR Congo",
+   "Region / province": "Haut Katanga",
+   "source_fid": 15187
+  },
+  {
+   "name": "Kiwele Centre de Santé",
+   "lon": 28.4318,
+   "lat": -11.3558,
+   "was": "Zambia",
+   "Country": "DR Congo",
+   "Region / province": "Haut Katanga",
+   "source_fid": 15316
+  },
+  {
+   "name": "Main Dans La Main Centre de Santé",
+   "lon": 27.1742,
+   "lat": -11.5863,
+   "was": "Zambia",
+   "Country": "DR Congo",
+   "Region / province": "Haut Katanga",
+   "source_fid": 15548
+  },
+  {
+   "name": "Moliro Centre de Santé",
+   "lon": 30.5782,
+   "lat": -8.2453,
+   "was": "Zambia",
+   "Country": "DR Congo",
+   "Region / province": "Tanganyika",
+   "source_fid": 26309
+  },
+  {
+   "name": "Pweto Medical Centre",
+   "lon": 28.9081,
+   "lat": -8.4812,
+   "was": "Zambia",
+   "Country": "DR Congo",
+   "Region / province": "Haut Katanga",
+   "source_fid": 15951
+  },
+  {
+   "name": "Somboshi Poste de Santé",
+   "lon": 28.9368,
+   "lat": -8.4882,
+   "was": "Zambia",
+   "Country": "DR Congo",
+   "Region / province": "Haut Katanga",
+   "source_fid": 16101
+  },
+  {
+   "name": "Kipwa Dispensary",
+   "lon": 31.1813,
+   "lat": -8.5891,
+   "was": "Zambia",
+   "Country": "Tanzania",
+   "Region / province": "Rukwa",
+   "source_fid": 61302
+  },
+  {
+   "name": "Chirundu Rural Health Clinic",
+   "lon": 28.8606,
+   "lat": -16.0439,
+   "was": "Zambia",
+   "Country": "Zimbabwe",
+   "Region / province": "Mashonaland West",
+   "source_fid": 69102
+  },
+  {
+   "name": "Mahombekombe Clinic",
+   "lon": 28.7581,
+   "lat": -16.5261,
+   "was": "Zambia",
+   "Country": "Zimbabwe",
+   "Region / province": "Mashonaland West",
+   "source_fid": 69220
+  },
+  {
+   "name": "Jackalas 1 Health Post",
+   "lon": 27.7009,
+   "lat": -20.5722,
+   "was": "Zimbabwe",
+   "Country": "Botswana",
+   "Region / province": "North East",
+   "source_fid": 2842
+  },
+  {
+   "name": "Jackalas 2 Health Post",
+   "lon": 27.6807,
+   "lat": -20.9542,
+   "was": "Zimbabwe",
+   "Country": "Botswana",
+   "Region / province": "North East",
+   "source_fid": 2843
+  },
+  {
+   "name": "Lesoma Health Post",
+   "lon": 25.2244,
+   "lat": -17.903,
+   "was": "Zimbabwe",
+   "Country": "Botswana",
+   "Region / province": "Ngamiland",
+   "source_fid": 2756
+  },
+  {
+   "name": "Matsiloje Clinic",
+   "lon": 27.8849,
+   "lat": -21.2972,
+   "was": "Zimbabwe",
+   "Country": "Botswana",
+   "Region / province": "North East",
+   "source_fid": 2823
+  },
+  {
+   "name": "Pandamatenga clinic",
+   "lon": 25.6603,
+   "lat": -18.535,
+   "was": "Zimbabwe",
+   "Country": "Botswana",
+   "Region / province": "Ngamiland",
+   "source_fid": 2771
+  },
+  {
+   "name": "Siavonga District Level 1 Hospital",
+   "lon": 28.7696,
+   "lat": -16.5357,
+   "was": "Zimbabwe",
+   "Country": "Zambia",
+   "Region / province": "Southern",
+   "source_fid": 68214
+  }
+ ]
+}

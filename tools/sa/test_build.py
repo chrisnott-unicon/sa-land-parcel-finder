@@ -1,4 +1,5 @@
 """Unit tests for build.py. Run: python3 -m unittest discover -s tools/sa"""
+import json
 import os
 import re
 import sys
@@ -53,6 +54,38 @@ class Build(unittest.TestCase):
         target = 'Public health facilities (Maina et al. 2019)'
         self.assertEqual(set(build.SADC_FOLDER_ALIAS.values()), {target})
         self.assertIn(target, build.SETS['sadc']['layers'])
+
+    def test_a_correction_moves_one_facility_to_its_country(self):
+        pt = lambda lon, lat: {'type': 'Point', 'coordinates': [lon, lat]}
+        feats = [{'geometry': pt(32.12344, -26.5), 'properties': {'name': 'Clinic A', 'Country': 'Mozambique', 'Region / province': 'Maputo'}},
+                 {'geometry': pt(32.2, -26.6), 'properties': {'name': 'Clinic A', 'Country': 'Mozambique'}}]
+        fix = {'name': 'Clinic A', 'lon': 32.123441, 'lat': -26.5, 'was': 'Mozambique', 'Country': 'Eswatini', 'Region / province': 'Lubombo'}
+        self.assertEqual(build.correct_countries(feats, [fix], 'health'), 1)
+        self.assertEqual((feats[0]['properties']['Country'], feats[0]['properties']['Region / province'], feats[0]['_part']), ('Eswatini', 'Lubombo', 'Eswatini'))
+        self.assertEqual(feats[1]['properties']['Country'], 'Mozambique')
+
+    def test_a_correction_that_matches_nothing_or_the_wrong_country_stops_the_build(self):
+        feats = [{'geometry': {'type': 'Point', 'coordinates': [32.1, -26.5]}, 'properties': {'name': 'Clinic A', 'Country': 'Eswatini'}}]
+        fix = {'name': 'Clinic A', 'lon': 32.1, 'lat': -26.5, 'was': 'Mozambique', 'Country': 'Eswatini', 'Region / province': 'Lubombo'}
+        with self.assertRaises(build.BuildError):
+            build.correct_countries(feats, [fix], 'health')
+        with self.assertRaises(build.BuildError):
+            build.correct_countries(feats, [{**fix, 'name': 'Clinic B', 'was': 'Eswatini'}], 'health')
+
+    def test_the_corrections_file_names_countries_of_the_set(self):
+        with open(build.CORRECTIONS, encoding='utf-8') as fh:
+            fixes = json.load(fh)
+        states = {'Angola', 'Botswana', 'Comoros', 'DR Congo', 'Eswatini', 'Lesotho', 'Madagascar', 'Malawi', 'Mauritius',
+                  'Mozambique', 'Namibia', 'Seychelles', 'South Africa', 'Tanzania', 'Zambia', 'Zimbabwe'}
+        self.assertTrue(fixes['health'])
+        for c in fixes['health']:
+            self.assertIn(c['Country'], states)
+            self.assertNotEqual(c['Country'], c['was'])
+
+    def test_airfields_keep_namibia_and_its_regions(self):
+        import sadc_airfields
+        self.assertEqual(sadc_airfields.COUNTRIES['NA'], 'Namibia')
+        self.assertEqual(sadc_airfields.COUNTRIES['CD'], 'DR Congo')
 
     def test_bounds_cover_every_coordinate(self):
         g = [{'type': 'LineString', 'coordinates': [[28.1, -26.2], [28.3, -25.9]]}, {'type': 'Point', 'coordinates': [27.9, -26.5]}]

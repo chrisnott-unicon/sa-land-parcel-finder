@@ -123,7 +123,9 @@ It is a static site with no server, no database, no sign-in and no tracking. It 
   - major dams (1:500 000), dams of 2 ha and more (1:50 000), protected areas (SAPAD)
   - Eskom transmission (220–765 kV) and sub-transmission (44–132 kV) lines by voltage, transmission substations, GCCA 2022 grid capacity, power stations, renewable energy EIA applications
   - schools (DBE masterlist Q2 2025); public health facilities, police stations, post offices, SASSA pay points; mines
-- **SADC region** (16 member states): 40 734 features in 14 layers: member states, provinces and towns; main roads; railways, stations, airports and ports; power stations, large dams and Eskom transmission lines for all of South Africa; mines; public health facilities.
+- **SADC region** (16 member states): 41 028 features in 14 layers: member states, provinces and towns; main roads; railways, stations, airports and ports; power stations, large dams and Eskom transmission lines for all of South Africa; mines; public health facilities. Two layers are corrected from their sources:
+  - airfields: read from OurAirports on 12 Dec 2026 (2 105, of which Namibia 294) in place of the compiled file's copy, which had lost Namibia because its compiler read OurAirports' country code "NA" as "not available" (`tools/sa/sadc_airfields.py`, then `build.py sadc <folder> --replace airfields=<file>`);
+  - health facilities: 78 were filed under a neighbouring state, among them all 11 "Mozambique" and 15 "South Africa" records. The country and region now come from the Maina et al. service's own fields (`tools/sa/maina_countries.py` writes `tools/sa/sadc_corrections.json`, which the build applies and checks).
 - Point layers are split by province or country (`data/sa/<layer>/<province>.json`, `data/sadc/<layer>/<iso3>.json`) and load for the area in view. Wards, tertiary roads and the 1:50 000 dams wait for zoom 9.
 - Line and area layers in all three sets are tiled by `tools/tiles/tile.py` into three levels, and only the files for the area in view load:
   - **a**, below zoom 9: one file per province or country, simplified to about 200 m, features of a style merged, only the style attribute kept;
@@ -278,9 +280,9 @@ The browser calls the CSG ArcGIS REST service directly. The service allows cross
      - School telephone numbers lost their leading 0 in the source. The build restores it on landlines (area codes 010–058) and removes 7 575 numbers that read as mobiles or are not landlines, and 5 752 "99" placeholders. School and office landlines stay.
      - Principal names and e-mail addresses and REEA applicant names were removed before the set was compiled; the build finds no further mobile numbers or e-mail addresses and stops if one is left.
      - SASSA pay points (1 385) mark where grants are paid, with beneficiary counts; they are public sites, not homes, but the counts show where cash is paid out.
-   - **Currency:** health facilities 2019 (check status), power stations 2021 (later REIPPPP plants missing), GCCA 2022 (field names as published), schools Q2 2025, OSM 3 Dec 2026. REEA polygons are application sites, not built plants.
-   - **Cleaning:** 120 islands in the 1:500 000 dam layer are dropped so they are not drawn as water. Dams in the 1:50 000 layer whose "name" is a DWS feature number get no name; the number stays as "DWS no". One SADC health facility plotted 1 565 km from any member state is dropped. Province features are checked against 50 km outside their province, SADC features against 300 km outside the member states (the Seychelles outer islands lie beyond the Natural Earth outline). Lines and areas are simplified to about 2 m (provinces) and 10 m (SADC).
-   - **Size:** 54,4 MB in `data/sa/` and 23,6 MB in `data/sadc/` (about 15,1 MB and 5,2 MB compressed), in 4 600 files. The largest are point files that load whole for their province or country: the DR Congo health facilities (4,3 MB) and the Eastern Cape schools (2,9 MB). A visitor downloads only the layers switched on, for the area in view. The whole site stays well under GitHub Pages' 1 GB limit.
+   - **Currency:** health facilities 2019 (check status), power stations 2021 (later REIPPPP plants missing), GCCA 2022 (field names as published), schools Q2 2025, OSM 3 Dec 2026, SADC airfields 12 Dec 2026. REEA polygons are application sites, not built plants.
+   - **Cleaning:** 120 islands in the 1:500 000 dam layer are dropped so they are not drawn as water. Dams in the 1:50 000 layer whose "name" is a DWS feature number get no name; the number stays as "DWS no". One SADC health facility plotted 1 565 km from any member state is dropped. 78 SADC health facilities take the country and region the source service gives them; 77 lie within about 5 km of that country's border, but Alto Zaza Health Post, filed by the source under Angola, is plotted 18 km inside DR Congo, so its position needs checking. Province features are checked against 50 km outside their province, SADC features against 300 km outside the member states (the Seychelles outer islands lie beyond the Natural Earth outline). Lines and areas are simplified to about 2 m (provinces) and 10 m (SADC).
+   - **Size:** 55,8 MB in `data/sa/` and 23,7 MB in `data/sadc/` (about 15,5 MB and 5,2 MB compressed), in 4 693 files. The largest are point files that load whole for their province or country: the DR Congo health facilities (4,3 MB) and the Eastern Cape schools (2,9 MB). A visitor downloads only the layers switched on, for the area in view. The whole site stays well under GitHub Pages' 1 GB limit.
 10. **Elevation service.**
    - Open-Meteo's free API is for non-commercial use, with attribution, and has daily limits ([terms](https://open-meteo.com/en/terms)). Bheka is free and carries no advertising, so it qualifies today. Advertising, paid features or heavy traffic would need Open-Meteo's paid plan or a self-hosted DEM.
    - GLO-90 is a 90 m surface model: it smooths cuttings, embankments and small valleys and includes tree and building heights in places. The Data page says it is for planning only.
@@ -387,7 +389,10 @@ To rebuild the other provinces and SADC layers (needs shapely):
 
 ```bash
 python3 tools/sa/build.py sa "<folder with the 64 province .kmz files>"
-python3 tools/sa/build.py sadc "<folder with the 9 SADC .kmz files>"
+python3 tools/sa/sadc_airfields.py "<folder with OurAirports airports.csv, runways.csv, regions.csv>" airfields.geojson 2026-12-12
+python3 tools/sa/build.py sadc "<folder with the 9 SADC .kmz files>" uncorrected --no-corrections
+python3 tools/sa/maina_countries.py uncorrected --date 2026-12-12
+python3 tools/sa/build.py sadc "<folder with the 9 SADC .kmz files>" --replace airfields=airfields.geojson
 python3 -m unittest discover -s tools/sa
 python3 -m unittest discover -s tools/tiles
 ```

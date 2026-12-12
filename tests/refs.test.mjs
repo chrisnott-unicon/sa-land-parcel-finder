@@ -206,14 +206,32 @@ test('sa: dams carry no islands and no feature numbers as names', () => {
 test('sadc: counts match the regional source files', () => {
   const c = cat.sadc;
   const n = Object.fromEntries(c.layers.map((l) => [l.id, l.count]));
-  assert.equal(c.source_features, 40735);
+  // 40 735 in the theme files, less their 1 811 airfields, plus the 2 105 read from OurAirports.
+  assert.equal(c.source_features, 41029);
   assert.deepEqual(
     [n.states, n.regions, n.towns, n['main-roads'], n.railway, n.stations, n.airfields, n.ports, n['power-stations'], n.dams, n['mts-lines'], n.mines, n['health-moz']],
-    [16, 236, 470, 3296, 192, 1093, 1811, 67, 226, 859, 405, 1172, 1212],
+    [16, 236, 470, 3296, 192, 1093, 2105, 67, 226, 859, 405, 1172, 1212],
   );
   // 8 623 + 5 952 + 9 106 + 5 999 from four files, less one point 1 565 km from any member state.
   assert.equal(n.health, 29679);
   assert.deepEqual(c.dropped_outside.map((d) => [d.layer, d.name]), [['health', 'Nkangani Postes de Santé']]);
+});
+
+test('sadc: airfields include Namibia and health facilities sit under the country their source gives', () => {
+  const c = cat.sadc;
+  assert.deepEqual(c.replaced.airfields, { source: 'Airports and airfields (OurAirports)', date: 'OurAirports, 12 Dec 2026', theme_file_features: 1811, features: 2105 });
+  const parts = (id) => Object.fromEntries(meta(SADC, id).parts.map((p) => [p.id, p.count]));
+  const air = parts('airfields');
+  assert.equal(air.nam, 294);
+  assert.equal(air.other, undefined, 'every airfield has a member state');
+  assert.ok(featuresOf(SADC, meta(SADC, 'airfields')).some((f) => f.properties.ICAO === 'FYWH' && f.properties.Country === 'Namibia'), 'Hosea Kutako International');
+  // Mozambique's facilities are the OpenStreetMap layer and South Africa's are in the national set.
+  assert.deepEqual(c.countries_corrected, { health: 78 });
+  const health = parts('health');
+  assert.equal(health.moz, undefined);
+  assert.equal(health.zaf, undefined);
+  const lomahasha = featuresOf(SADC, meta(SADC, 'health')).filter((f) => f.properties.name === 'Lomahasha Clinic');
+  assert.ok(lomahasha.length && lomahasha.every((f) => f.properties.Country === 'Eswatini'));
 });
 
 test('sadc: features lie in the region, from the Atlantic coast to Rodrigues', () => {

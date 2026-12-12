@@ -35,10 +35,21 @@ KwaZulu-Natal (sa, --kzn): the province files leave KZN out, so layers that come
 service stopped at its border. tools/sa/kzn_fill.py reads those services over KZN; --kzn adds
 what it wrote as the part "kzn", cleaned as above, less any feature a province file already
 holds (a line or area that crosses a border is whole in each file it touches).
+SADC corrections:
+  - --replace <layer id>=<GeoJSON> puts a layer read straight from its source in place of the
+    theme file's copy. The airfields need it: the theme file lost Namibia, whose OurAirports code
+    "NA" its compiler read as "not available" (tools/sa/sadc_airfields.py writes the file).
+  - tools/sa/sadc_corrections.json gives the country and region of health facilities the theme file
+    filed under a neighbouring state (tools/sa/maina_countries.py writes it from the source records).
+    Each must match exactly one facility, with the country it corrects, or the build stops.
+    maina_countries.py reads a build made with --no-corrections; run on a corrected build it would
+    find nothing left to correct.
+
 The build stops if a layer is not in LAYERS, a feature has no geometry, or a mobile
 number or e-mail address is left.
 
 Run: python3 tools/sa/build.py sa|sadc <folder> [<out dir>] [--kzn <kzn_fill.py output>]
+                                                 [--replace <layer id>=<GeoJSON> ...] [--no-corrections]
 """
 import collections, glob, html, importlib.util, json, os, re, sys
 
@@ -56,6 +67,7 @@ PROVINCES = {
 KZN = ('KwaZulu-Natal', 'kzn')
 
 L = lambda **kw: kw
+CORRECTIONS = os.path.join(HERE, 'sadc_corrections.json')
 
 # OpenStreetMap road classes as the source labels them.
 ROAD_CLASSES = [
@@ -263,7 +275,24 @@ def same_key(lid, f):
     return None
 
 
-def build(set_id, src, out, kzn_fill=None):
+def correct_countries(feats, fixes, lid):
+    """Moves each feature a correction names to its country. Returns the number moved."""
+    by = collections.defaultdict(list)
+    for f in feats:
+        lon, lat = f['geometry']['coordinates']
+        by[(f['properties'].get('name'), round(lon, 4), round(lat, 4))].append(f)
+    for c in fixes:
+        hits = by.get((c['name'], round(c['lon'], 4), round(c['lat'], 4)), [])
+        if len(hits) != 1 or hits[0]['properties'].get('Country') != c['was']:
+            raise BuildError(f'{lid}: the correction for {c["name"]!r} ({c["was"]} to {c["Country"]}) matches {len(hits)} facilities in {c["was"]}')
+        f = hits[0]
+        f['properties']['Country'] = c['Country']
+        f['properties']['Region / province'] = c['Region / province']
+        f['_part'] = c['Country']
+    return len(fixes)
+
+
+def build(set_id, src, out, kzn_fill=None, replace=None, corrections=CORRECTIONS):
     S = SETS[set_id]
     files = sorted(glob.glob(os.path.join(src, '**', '*.kmz'), recursive=True))
     if len(files) != S['files']:
@@ -348,6 +377,37 @@ def build(set_id, src, out, kzn_fill=None):
                 entry['links'][html.unescape(u)] += 1
             if set_id == 'sa' and cfg['id'] == 'provinces':
                 provinces[prov] = entry['features'][-1]['geometry']
+
+    replaced = {}
+    for lid, path in (replace or {}).items():
+        if set_id != 'sadc':
+            raise BuildError('--replace is for the SADC set only')
+        cfg = next((c for c in S['layers'].values() if c['id'] == lid), None)
+        if cfg is None or lid not in layers:
+            raise BuildError(f'--replace: {lid} is not a layer of this set')
+        with open(path, encoding='utf-8') as fh:
+            doc = json.load(fh)
+        replaced[lid] = {'source': doc['source_name'], 'date': doc['date'], 'theme_file_features': len(layers[lid]['features'])}
+        del layers[lid]
+        cfg = {**cfg, 'date': doc['date']}
+        for f in doc['features']:
+            props = {}
+            for k, v in f['properties'].items():
+                v, n = scrub(text(v))
+                stats['contacts_removed'] += n
+                if v:
+                    props[k] = v
+            props.setdefault('name', '')
+            entry = add(cfg, doc['source_name'], f['geometry'], props, props.get('Country'))
+        entry['links'][doc['source_url']] += 1
+        replaced[lid]['features'] = len(entry['features'])
+
+    corrected = collections.Counter()
+    if set_id == 'sadc' and corrections:
+        with open(corrections, encoding='utf-8') as fh:
+            fixes = json.load(fh)
+        for lid in ('health',):
+            corrected[lid] = correct_countries(layers[lid]['features'], fixes[lid], lid)
 
     kzn_added, kzn_held = collections.Counter(), collections.Counter()
     if kzn_fill:
@@ -491,6 +551,11 @@ def build(set_id, src, out, kzn_fill=None):
                 total += b
                 meta['parts'].append({'id': pid, 'name': p, 'count': len(fs), 'bytes': b, 'bbox': bbox_of([f['geometry'] for f in fs])})
             meta['bytes'] = total
+            # A part the data no longer has would linger and change the set's version.
+            keep = {p['id'] + '.json' for p in meta['parts']} | {'index.json'}
+            for name in os.listdir(os.path.join(out, lid)):
+                if name.endswith('.json') and name not in keep:
+                    os.remove(os.path.join(out, lid, name))
         else:
             meta['bytes'] = size
         meta['bbox'] = bbox_of([f['geometry'] for f in feats])
@@ -507,6 +572,10 @@ def build(set_id, src, out, kzn_fill=None):
             catalogue['parts'][KZN[1]] = KZN[0]
             catalogue['kzn_fill'] = {'read': about['read'], 'added': dict(kzn_added), 'already_in_province_files': dict(kzn_held),
                                      'sources': {lid: v['source'] for lid, v in about['layers'].items()}}
+    if replaced:
+        catalogue['replaced'] = replaced
+    if corrected:
+        catalogue['countries_corrected'] = dict(corrected)
     catalogue['source_features'] = source_features
     catalogue['features'] = stats['features']
     catalogue['dropped_outside'] = dropped
@@ -529,12 +598,22 @@ if __name__ == '__main__':
         i = args.index('--kzn')
         fill = args[i + 1]
         del args[i:i + 2]
+    fixes = CORRECTIONS
+    if '--no-corrections' in args:
+        args.remove('--no-corrections')
+        fixes = None
+    swaps = {}
+    while '--replace' in args:
+        i = args.index('--replace')
+        lid, _, path = args[i + 1].partition('=')
+        swaps[lid] = path
+        del args[i:i + 2]
     if len(args) < 2 or args[0] not in SETS:
         sys.exit(__doc__)
     set_id = args[0]
     out = args[2] if len(args) > 2 else os.path.join(ROOT, 'data', set_id)
     try:
-        cat = build(set_id, args[1], out, fill)
+        cat = build(set_id, args[1], out, fill, swaps, fixes)
     except BuildError as e:
         sys.exit(f'build stopped: {e}')
     for m in cat['layers']:
@@ -543,6 +622,10 @@ if __name__ == '__main__':
     print('features', cat['features'], 'of', cat['source_features'], '| dropped outside', len(cat['dropped_outside']),
           '| islands', cat['islands_dropped'], '| contacts removed', cat['contacts_removed'],
           '| phones removed', cat['phones_removed'], '| placeholders', cat['placeholders_removed'])
+    for lid, r in cat.get('replaced', {}).items():
+        print(f"replaced {lid}: {r['features']} features from {r['source']} ({r['date']}) for the theme file's {r['theme_file_features']}")
+    if cat.get('countries_corrected'):
+        print('countries corrected', cat['countries_corrected'])
     if cat.get('kzn_fill'):
         print('KZN added', cat['kzn_fill']['added'], '| already in province files', cat['kzn_fill']['already_in_province_files'])
     sys.path.insert(0, os.path.join(ROOT, 'tools', 'tiles'))
