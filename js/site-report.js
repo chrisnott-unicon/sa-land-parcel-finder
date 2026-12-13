@@ -9,7 +9,7 @@ import { fmtDate } from './parcel.js';
 import { layerDate } from './refs-data.js';
 import { PROC_DATA, auditClass, fmtIsoDate } from './procurement-data.js';
 import { FIN_DATA, telHref } from './muni-finance-data.js';
-import { PRESETS, presetById, nearSources, muniCode, fmtDistance, reportText, NEAR_KM, TENDER_KM } from './presets.js';
+import { PRESETS, presetById, nearSources, muniCode, fmtDistance, reportText, lineName, NEAR_KM, NEAR_ABROAD, UTILITY, TENDER_KM } from './presets.js';
 
 const AUDIT_KEY = { clean: 'auditClean', findings: 'auditFindings', qualified: 'auditQualified', adverse: 'auditAdverse', outstanding: 'auditOutstanding' };
 const TENDERS_LISTED = 3;
@@ -44,19 +44,35 @@ export function createSiteReport({ refs, proc, getPreset, onPick, onClose, onReg
   // What a subject's layers say is read once per subject and kept on it.
   const get = (p, key, fn) => ((p.siteData ||= {})[key] ??= fn());
 
-  /** The ward at the point, and whether it is in KwaZulu-Natal (null when neither ward set answers). */
+  /**
+   * The ward at the point, and whether it is in KwaZulu-Natal (null when neither ward set answers).
+   * abroad: the country, region and district when the spot is in another SADC state.
+   */
   function baseOf(p) {
     return get(p, 'base', async () => {
       const [k, s] = await Promise.all([bySet.kzn.at('wards', p.lat, p.lon), bySet.sa.at('wards', p.lat, p.lon)]);
       const kw = k?.[0]?.feature || null;
       const sw = s?.[0]?.feature || null;
       return { ward: kw || sw, inKzn: kw ? true : sw ? false : null };
-    }).then((b) => {
+    }).then(async (b) => {
       if (b.inKzn !== null) return b;
       // No ward read: fall back on the province the CSG or the SG code gives.
       const prov = p.context?.munic?.PROVINCE_NAME || p.desc?.province || '';
-      return { ...b, inKzn: prov ? /kwazulu/i.test(prov) : null };
+      if (prov) return { ...b, inKzn: /kwazulu/i.test(prov) };
+      return { ...b, inKzn: null, abroad: await get(p, 'abroad', () => abroadAt(p)) };
     });
+  }
+
+  // The SADC boundaries say which country a spot without a ward is in; South Africa's own gaps
+  // (a ward layer that failed, the sea) keep the South African report.
+  async function abroadAt(p) {
+    const [r, d] = await Promise.all([bySet.sadc.at('regions', p.lat, p.lon), bySet.sadc.at('districts', p.lat, p.lon)]);
+    const inside = (hits) => hits?.find((x) => x.distance === undefined)?.feature.properties;
+    const region = inside(r);
+    const district = inside(d);
+    const country = region?.Country || district?.Country;
+    if (!country || country === 'South Africa') return null;
+    return { country, region: region?.name || null, district: district?.name || null };
   }
 
   const failed = (label) => ({ label, value: t('repFailed') });
@@ -64,13 +80,15 @@ export function createSiteReport({ refs, proc, getPreset, onPick, onClose, onReg
   async function nearRow(kind, p, base) {
     const label = t(`repNear_${kind}`);
     const inKzn = base.inKzn === true;
-    const src = nearSources(kind, inKzn, p.lat, p.lon);
-    if (src === 'none') return { label, value: t(inKzn ? 'repUnknown' : 'repNearKznOnly') };
-    const hits = await get(p, `near:${kind}:${inKzn}`, () => Promise.all(src.map(([set, id]) =>
-      bySet[set].nearest(id, p.lat, p.lon, NEAR_KM).then((x) => (x ? { ...x, set } : x)))));
+    const abroad = base.abroad ? NEAR_ABROAD[kind] : null;
+    const src = abroad ? abroad.ids.map((id) => ['sadc', id]) : base.abroad ? 'none' : nearSources(kind, inKzn, p.lat, p.lon);
+    if (src === 'none') return { label, value: t(inKzn || base.abroad ? 'repUnknown' : 'repNearKznOnly') };
+    const km = abroad?.km ?? NEAR_KM;
+    const hits = await get(p, `near:${kind}:${abroad ? 'abroad' : inKzn}`, () => Promise.all(src.map(([set, id]) =>
+      bySet[set].nearest(id, p.lat, p.lon, km).then((x) => (x ? { ...x, set } : x)))));
     if (hits.every((x) => x === undefined)) return failed(label);
     const best = hits.filter(Boolean).sort((a, b) => a.distance - b.distance)[0];
-    if (!best) return { label, value: t('repNearNone', { km: NEAR_KM }) };
+    if (!best) return { label, value: t('repNearNone', { km }) };
     const value = t('repNearValue', { name: best.feature.properties.name || best.layer.name, d: fmtDistance(best.distance, fmtNum) });
     return {
       label, value,
@@ -139,18 +157,20 @@ export function createSiteReport({ refs, proc, getPreset, onPick, onClose, onReg
     const label = t('repPower');
     // Lines across a border count too: a site near Botswana may be closest to a Botswana line.
     const best = await nearestLine(p, 'power', [['sadc', 'mts-lines'], ['sa', 'hv-lines'], ['sadc', 'power-lines']]);
-    const note = t('repPowerGap');
+    const note = t(base.abroad ? 'repPowerGapAbroad' : 'repPowerGap');
     if (best === undefined) return { ...failed(label), note };
-    const pr = best?.feature.properties;
-    return { label, value: best ? t('repNearValue', { name: pr.name || pr.Voltage || '–', d: fmtDistance(best.distance, fmtNum) }) : t('repPowerNone'), note };
+    const none = t(base.abroad ? 'repPowerNoneAbroad' : 'repPowerNone');
+    return { label, value: best ? t('repNearValue', { name: lineName(best.feature.properties), d: fmtDistance(best.distance, fmtNum) }) : none, note };
   }
 
   async function roadRow(p, base) {
     const label = t('repRoad');
     const inKzn = base.inKzn === true;
-    const best = await nearestLine(p, `road:${inKzn}`, inKzn ? [['kzn', 'roads']] : [['sa', 'main-roads'], ['sa', 'tertiary-roads']]);
+    const [key, layers] = base.abroad ? ['road:abroad', [['sadc', 'main-roads']]]
+      : inKzn ? ['road:true', [['kzn', 'roads']]] : ['road:false', [['sa', 'main-roads'], ['sa', 'tertiary-roads']]];
+    const best = await nearestLine(p, key, layers);
     if (best === undefined) return failed(label);
-    if (!best) return { label, value: t('repRoadNone') };
+    if (!best) return { label, value: t(base.abroad ? 'repRoadNoneAbroad' : 'repRoadNone') };
     const pr = best.feature.properties;
     const name = pr['Main surface'] ? `${pr.name} (${pr['Main surface']})` : pr.name;
     return { label, value: t('repNearValue', { name, d: fmtDistance(best.distance, fmtNum) }) };
@@ -167,8 +187,9 @@ export function createSiteReport({ refs, proc, getPreset, onPick, onClose, onReg
     return { label, value: t('repLandReformIn', { name: [pr.name, pr.Grant, pr['Year settled']].filter(Boolean).join(' · ') }) };
   }
 
-  async function tenderRow(p) {
+  async function tenderRow(p, base) {
     const label = t('repTenders');
+    if (base.abroad) return { label, value: t('repTendersSaOnly') };
     const list = await get(p, 'tenders', () => proc.openNear(p.lat, p.lon, TENDER_KM).catch(() => undefined));
     if (list === undefined) return failed(label);
     const value = list.length ? t('repTendersCount', { n: fmtNum(list.length, 0), km: TENDER_KM }) : t('repTendersNone', { km: TENDER_KM });
@@ -192,7 +213,11 @@ export function createSiteReport({ refs, proc, getPreset, onPick, onClose, onReg
       case 'road': return roadRow(p, base);
       case 'landreform': return landRow(p, base);
       case 'contours': return { label: t('repContours'), value: t('repContoursValue') };
-      case 'tenders': return tenderRow(p);
+      case 'tenders': return tenderRow(p, base);
+      case 'place': {
+        const a = base.abroad;
+        return { label: t('repPlace'), value: a ? [a.country, a.region, a.district].filter(Boolean).join(' · ') : t('repUnknown') };
+      }
       default: return null;
     }
   }
@@ -221,11 +246,14 @@ export function createSiteReport({ refs, proc, getPreset, onPick, onClose, onReg
     el.dataset.preset = pr.id;
     const base = await baseOf(p);
     if (base.inKzn !== null) onRegion?.(base.inKzn);
-    const rows = (await Promise.all(pr.rows.map((k) => Promise.resolve(rowFor(k, p, base)).catch(() => null)))).filter(Boolean);
+    // Another SADC state: its own rows, since the South African layers say nothing there.
+    const plan = base.abroad && pr.abroad ? pr.abroad : pr;
+    const rows = (await Promise.all(plan.rows.map((k) => Promise.resolve(rowFor(k, p, base)).catch(() => null)))).filter(Boolean);
     if (r !== run || p !== current || document.getElementById('site-report') !== el) return;
     const sources = [...new Set(rows.map((x) => x.source).filter(Boolean))];
     const notes = [t('repNotes'), sources.length ? t('repSources', { list: sources.join('; ') }) : null].filter(Boolean);
-    const missing = pr.missing.map((k) => t(`miss_${k}`));
+    const where = base.abroad ? { country: base.abroad.country, utility: UTILITY[base.abroad.country] || t('utilityAny') } : undefined;
+    const missing = plan.missing.map((k) => t(`miss_${k}`, where));
     const text = () => reportText({
       title: t('repTitle', { name: t(`preset_${pr.id}`) }),
       subject: `${p.title} (${p.lat.toFixed(6)}, ${p.lon.toFixed(6)})`,

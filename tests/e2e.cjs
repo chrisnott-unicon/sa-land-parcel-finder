@@ -478,7 +478,7 @@ async function waitCsgImage(page) {
     assert.equal(await d.page.locator('#proc-muni-card .bar-chart text.lbl').count(), 3); // one label per financial year
     assert.match(await d.page.getAttribute('#proc-muni-card .bar-chart', 'aria-label'), /2023\/24 R/);
     await d.page.waitForFunction(() => /Capital spending against budget/.test(document.querySelector('#proc-muni-fin')?.textContent || ''), null, { timeout: 15000 });
-    const fin = (await d.page.textContent('#proc-muni-fin')).replace(/ /g, ' ');
+    const fin = (await d.page.textContent('#proc-muni-fin')).replace(/\u00a0/g, ' ');
     assert.match(fin, /R \d{1,3}( \d{3})*/);
     assert.match(fin, /Municipal Money/);
     await d.page.check('#proc-layer-awards');
@@ -556,7 +556,7 @@ async function waitCsgImage(page) {
     await d.page.click('#tab-layers');
     await d.page.waitForSelector('#kzn-layers details.kzn-theme');
     assert.equal(await d.page.locator('#kzn-layers details.kzn-theme').count(), KZN.themes.length);
-    assert.match((await d.page.textContent('#kzn-layers')).replace(/ /g, ' '), new RegExp(`${group(KZN.features)} features in ${KZN.layers.length} layers`));
+    assert.match((await d.page.textContent('#kzn-layers')).replace(/\u00a0/g, ' '), new RegExp(`${group(KZN.features)} features in ${KZN.layers.length} layers`));
     // A theme opened earlier (the site report step switched some of these layers on) stays open,
     // so a click on its heading could close it: open it outright.
     const openTheme = (id) => d.page.$eval(`#kzn-layers details[data-theme-id="${id}"]`, (el) => { el.open = true; });
@@ -838,10 +838,35 @@ async function waitCsgImage(page) {
     await d.page.waitForTimeout(400);
     await shot(d.page, 'desktop-sadc');
 
+    // Outside South Africa the card names the country, region and district, and drops South Africa's Lo grid.
+    await d.page.evaluate(() => { window.__slpf.identifyAt(window.L.latLng(-12.81, 28.21)); });
+    await d.page.waitForFunction(() => /ZMB\.002\.004/.test(document.querySelector('#pane-property dl.facts')?.textContent || ''), null, { timeout: 60000 });
+    const card = await d.page.textContent('#pane-property dl.facts');
+    assert.match(card, /Country\s*Zambia/);
+    assert.match(card, /Province or region\s*Copperbelt \(ZMB\.002\)/);
+    assert.match(card, /District\s*Kitwe \(ZMB\.002\.004\)/);
+    assert.match(card, /Datum\s*WGS 84/);
+    const labels = await d.page.$$eval('#pane-property dl.facts dt', (dts) => dts.map((x) => x.textContent.trim()));
+    assert.ok(!labels.includes('Lo coordinates') && !labels.includes('Local municipality'), labels.join(', '));
     await d.page.click('#tab-layers');
     await d.page.click('#sa-layers .actions button');
     await d.page.click('#sadc-layers .actions button');
     assert.deepEqual(await d.page.evaluate(() => window.__slpf.refs.map((r) => r.state.on.size)), [0, 0, 0]);
+    await d.page.click('#tab-property');
+    // The site report there comes from the SADC layers, with the gaps named for that country.
+    await d.page.locator('#site-report summary').click();
+    await d.page.locator('#site-report .preset[data-preset="buy"]').click();
+    await d.page.waitForFunction(() => {
+      const r = document.querySelector('#site-report')?.innerText || '';
+      return /Nearest public clinic or hospital\s+\S/.test(r) && !/Loading|Reading/.test(r);
+    }, null, { timeout: 60000 });
+    const rep = (await d.page.textContent('#site-report')).replace(/\u00a0/g, ' ');
+    assert.match(rep, /Country, region and district\s*Zambia · Copperbelt · Kitwe/);
+    assert.match(rep, /Nearest public clinic or hospital\s*[A-Z][^,]*, [\d,]+ k?m/);
+    assert.match(rep, /land registry in Zambia/);
+    assert.doesNotMatch(rep, /Deeds Office|Eskom|municipality’s|KwaZulu-Natal only/);
+    await d.page.click('#rep-close');
+    assert.equal(await d.page.evaluate(() => window.__slpf.state.preset), null);
   });
 
   await step('desktop: install button opens the steps for this platform', async () => {

@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import {
-  PRESETS, NEAR, DEFAULT_CSG, SA_WITH_KZN, presetById, regionOfView, viewRegion, presetRefs, presetLayerIds, nearSources, distM, padBox,
+  PRESETS, NEAR, NEAR_ABROAD, UTILITY, lineName, DEFAULT_CSG, SA_WITH_KZN, presetById, regionOfView, viewRegion, presetRefs, presetLayerIds, nearSources, distM, padBox,
   partsNear, nearestOf, inService, muniCode, fmtDistance, reportText, NEAR_KM,
 } from '../js/presets.js';
 import { LAYER_GROUPS } from '../js/config.js';
@@ -27,6 +27,7 @@ test('every layer a task names is in its set’s catalogue', () => {
 
 test('facilities come from point layers, and the tasks’ CSG layers exist', () => {
   for (const src of Object.values(NEAR)) for (const set of ['kzn', 'sa']) for (const id of src[set]) assert.equal(meta(set, id).kind, 'point', `${set}/${id}`);
+  for (const { ids } of Object.values(NEAR_ABROAD)) for (const id of ids) assert.equal(meta('sadc', id).kind, 'point', `sadc/${id}`);
   const csg = new Set(LAYER_GROUPS.flatMap((g) => g.layers.map((l) => l.id)));
   for (const p of PRESETS) for (const id of p.csg) assert.ok(csg.has(id), `${p.id}: CSG layer ${id}`);
   assert.deepEqual(PRESETS.find((p) => p.id === 'buy').csg, DEFAULT_CSG);
@@ -38,6 +39,12 @@ test('every task, row and gap has wording', () => {
     assert.ok(!missingKey(`preset_${p.id}`) && !missingKey(`presetHint_${p.id}`), p.id);
     for (const m of p.missing) assert.ok(!missingKey(`miss_${m}`), `miss_${m}`);
     for (const r of p.rows) if (r.startsWith('near:')) assert.ok(NEAR[r.slice(5)] && !missingKey(`repNear_${r.slice(5)}`), r);
+    // Every task has a report for the other SADC states, from SADC layers only.
+    assert.ok(p.abroad, `${p.id}: abroad`);
+    assert.equal(p.abroad.rows[0], 'place', p.id);
+    for (const m of p.abroad.missing) assert.ok(!missingKey(`miss_${m}`), `miss_${m}`);
+    for (const r of p.abroad.rows) if (r.startsWith('near:')) assert.ok(NEAR_ABROAD[r.slice(5)] && !missingKey(`repNear_${r.slice(5)}`), r);
+    for (const r of p.abroad.rows) assert.ok(!['municipality', 'audit', 'ward', 'servitudes', 'water', 'landreform'].includes(r), `${p.id}: ${r} is South African`);
   }
   assert.equal(presetById('buy').id, 'buy');
   assert.equal(presetById('nope'), null);
@@ -138,4 +145,24 @@ test('municipality codes, distances and the plain-text report', () => {
     missingTitle: 'Not in Bheka', missing: ['Zoning: the municipality'], notes: ['Straight-line distances.'],
   });
   assert.equal(out, 'Site report: Build\nErf 648 Hilton\nPrepared 11 Dec 2026\n\nServitudes: 2 in the CSG data\nPower lines: None\n\nNot in Bheka\n- Zoning: the municipality\n\nStraight-line distances.');
+});
+
+test('outside South Africa: a utility for every other SADC state, and South African bodies stay out of the gaps', () => {
+  const others = [...new Set(json('data/sadc/towns.json').features.map((f) => f.properties.Country))].filter((c) => c !== 'South Africa').sort();
+  assert.equal(others.length, 15);
+  assert.deepEqual(Object.keys(UTILITY).sort(), others);
+  const sa = /Eskom|SAHRA|Deeds Office|CIDB|CSD|municipalit|Department of Water and Sanitation|Agricultural Research Council|Restitution/i;
+  for (const p of PRESETS) for (const m of p.abroad.missing) {
+    const s = t(`miss_${m}`, { country: 'Zambia', utility: UTILITY.Zambia });
+    assert.ok(!sa.test(s), `miss_${m}: ${s}`);
+    assert.ok(!/[{}]/.test(s), `miss_${m} leaves a placeholder`);
+  }
+  assert.match(t('miss_xElectricity', { utility: UTILITY.Zambia }), /ZESCO/);
+});
+
+test('a power line is named by its name, else its voltage', () => {
+  assert.equal(lineName({ name: '220kV Maluku - Bandundu', 'Voltage (kV)': '220' }), '220kV Maluku - Bandundu');
+  assert.equal(lineName({ Voltage: '132 kV' }), '132 kV');
+  assert.equal(lineName({ 'Voltage (kV)': '330' }), '330 kV');
+  assert.equal(lineName({ 'Voltage (kV)': 'unknown' }), '–');
 });

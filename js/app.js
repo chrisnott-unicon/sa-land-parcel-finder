@@ -1234,13 +1234,18 @@ async function renderPointInfo(lat, lon, signal) {
   const pos = positionSheet(lat, lon, lo, utm);
   // A spot with no parcel (communal land, a road, the sea) still gets a site report.
   const spot = { lat, lon, rings: [], context: {}, title: t('pointInfo') };
+  const rows = {
+    lo: factRow(t('loCoordsLabel'), `Lo${lo.lo} Y ${fmtNum(lo.y, 2)} · X ${fmtNum(lo.x, 2)}`, { copy: `Lo${lo.lo} Y ${lo.y.toFixed(2)} X ${lo.x.toFixed(2)}`, mono: true, sheet: pos.lo }),
+    local: factRow(t('localMunic'), h('span', { id: 'f-local', class: 'skeleton' }, t('loading'))),
+    province: factRow(t('province'), h('span', { id: 'f-province' }, '–')),
+  };
   const loc = h('dl', { class: 'facts' },
     factRow(t('decimalDeg'), `${fmtNum(lat, 6)}; ${fmtNum(lon, 6)}`, { copy: `${lat.toFixed(6)}, ${lon.toFixed(6)}`, mono: true, sheet: pos.deg }),
     factRow(t('dms'), `${fmtDms(lat, 'N', 'S')} ${fmtDms(lon, 'E', 'W')}`, { mono: true }),
-    factRow(t('loCoordsLabel'), `Lo${lo.lo} Y ${fmtNum(lo.y, 2)} · X ${fmtNum(lo.x, 2)}`, { copy: `Lo${lo.lo} Y ${lo.y.toFixed(2)} X ${lo.x.toFixed(2)}`, mono: true, sheet: pos.lo }),
+    rows.lo,
     factRow(t('utm', { zone: utm.zone, hemi: utm.hemi }), `E ${fmtNum(utm.e, 1)} · N ${fmtNum(utm.n, 1)}`, { mono: true, sheet: pos.utm }),
-    factRow(t('localMunic'), h('span', { id: 'f-local', class: 'skeleton' }, t('loading'))),
-    factRow(t('province'), h('span', { id: 'f-province' }, '–')),
+    rows.local,
+    rows.province,
   );
   fill(pane, h('h2', { tabindex: '-1', id: 'prop-title' }, t('pointInfo')), h('p', { class: 'note' }, t('noParcelHere')), loc,
     h('div', { class: 'actions' },
@@ -1260,10 +1265,35 @@ async function renderPointInfo(lat, lon, signal) {
     $('#f-local').classList.remove('skeleton');
     if (m) $('#f-province').textContent = m.PROVINCE_NAME;
     spot.context.munic = m || null;
+    if (!m) await showCountry(loc, rows, lat, lon);
   } catch {
     spot.context.munic = null;
   }
   report.update(spot);
+}
+
+/**
+ * Outside South Africa's municipalities: the country, region and district from the SADC
+ * boundaries (read whether or not those layers are on), and no Lo row, since Lo is South
+ * Africa's grid and a neighbour's legal grid is on another datum.
+ */
+async function showCountry(dl, rows, lat, lon) {
+  const sadc = refs.find((r) => r.id === 'sadc');
+  const [regions, districts] = await Promise.all([sadc.at('regions', lat, lon), sadc.at('districts', lat, lon)]);
+  if (!dl.isConnected) return;
+  const area = (hits) => hits?.find((x) => x.distance === undefined)?.feature.properties;
+  const region = area(regions);
+  const district = area(districts);
+  const named = (p) => (p ? `${p.name}${p['P-code'] ? ` (${p['P-code']})` : ''}` : '–');
+  const country = region?.Country || district?.Country || (regions ? t('outsideSadc') : '–');
+  const fresh = [
+    ...factRow(t('country'), country),
+    ...(region || district ? factRow(t('regionProvince'), named(region)) : []),
+    ...(district ? factRow(t('districtLabel'), named(district)) : []),
+    ...factRow(t('datumLabel'), 'WGS 84', { info: t('datumOutsideSa') }),
+  ];
+  rows.local[0].before(...fresh);
+  for (const e of [...rows.lo, ...rows.local, ...rows.province]) e.remove();
 }
 
 map.on('click', (e) => {

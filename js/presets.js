@@ -44,9 +44,47 @@ export const NEAR = {
 };
 
 /**
+ * Facilities outside South Africa, from the SADC set, and how far to look: towns, airfields and
+ * stations are sparse there, so a clinic's 30 km would mostly find none.
+ */
+export const NEAR_ABROAD = {
+  health: { ids: ['health', 'health-moz'], km: NEAR_KM },
+  town: { ids: ['towns'], km: 100 },
+  airfield: { ids: ['airfields'], km: 100 },
+  station: { ids: ['stations'], km: 100 },
+  dam: { ids: ['dams'], km: 50 },
+  mine: { ids: ['mines'], km: 50 },
+  powerstation: { ids: ['power-stations'], km: 100 },
+};
+
+/**
+ * Where an electricity connection comes from in each of the other SADC states, for the report's
+ * "not in Bheka" list. Utilities are restructured from time to time: the sources register
+ * (docs/SADC_SOURCES.md) lists these for checking.
+ */
+export const UTILITY = {
+  Angola: 'ENDE (Empresa Nacional de Distribuição de Electricidade)',
+  Botswana: 'Botswana Power Corporation (BPC)',
+  Comoros: 'SONELEC (Société Nationale d’Électricité des Comores)',
+  'DR Congo': 'SNEL (Société Nationale d’Électricité) or a licensed private supplier',
+  Eswatini: 'Eswatini Electricity Company (EEC)',
+  Lesotho: 'Lesotho Electricity Company (LEC)',
+  Madagascar: 'JIRAMA (Jiro sy Rano Malagasy)',
+  Malawi: 'ESCOM (Electricity Supply Corporation of Malawi)',
+  Mauritius: 'Central Electricity Board (CEB)',
+  Mozambique: 'Electricidade de Moçambique (EDM)',
+  Namibia: 'NamPower, the regional electricity distributor or the town council',
+  Seychelles: 'Public Utilities Corporation (PUC)',
+  Tanzania: 'TANESCO (Tanzania Electric Supply Company)',
+  Zambia: 'ZESCO, or Copperbelt Energy Corporation on parts of the Copperbelt',
+  Zimbabwe: 'ZETDC (Zimbabwe Electricity Transmission and Distribution Company)',
+};
+
+/**
  * The tasks. csg: CSG layers; water: the surface water layer; refs: reference layers by set,
  * with kzn and sa switched on by region and sadc everywhere; proc: tender layers; rows: what
- * the report says, in order; missing: what Bheka does not hold and where to get it.
+ * the report says, in order; missing: what Bheka does not hold and where to get it; abroad: the
+ * rows and gaps for a spot in another SADC state, where the South African layers say nothing.
  */
 export const PRESETS = [
   {
@@ -57,6 +95,7 @@ export const PRESETS = [
     proc: {},
     rows: ['municipality', 'audit', 'ward', 'servitudes', 'water', 'near:school', 'near:health', 'near:police'],
     missing: ['zoning', 'title', 'valuation', 'plans', 'flood', 'claims'],
+    abroad: { rows: ['place', 'near:town', 'near:health', 'road', 'power'], missing: ['xTitle', 'xPlanning', 'xSurvey', 'xValuation', 'xFlood'] },
   },
   {
     id: 'build',
@@ -66,6 +105,7 @@ export const PRESETS = [
     proc: {},
     rows: ['servitudes', 'power', 'near:substation', 'water', 'contours'],
     missing: ['plans', 'zoning', 'electricity', 'flood', 'geotech', 'heritage'],
+    abroad: { rows: ['place', 'power', 'near:powerstation', 'road', 'contours'], missing: ['xPlanning', 'xElectricity', 'xEia', 'xSurvey', 'geotech', 'xFlood'] },
   },
   {
     id: 'farm',
@@ -75,6 +115,7 @@ export const PRESETS = [
     proc: {},
     rows: ['landreform', 'water', 'road', 'servitudes', 'near:packhouse', 'near:agrihub'],
     missing: ['title', 'claims', 'waterUse', 'soils', 'zoning'],
+    abroad: { rows: ['place', 'near:dam', 'road', 'near:town', 'near:station'], missing: ['xTitle', 'xWaterUse', 'xSoils', 'xPlanning'] },
   },
   {
     id: 'work',
@@ -84,6 +125,7 @@ export const PRESETS = [
     proc: { open: true, awards: true, restricted: true, sites: true },
     rows: ['municipality', 'tenders'],
     missing: ['csd', 'cidb'],
+    abroad: { rows: ['place', 'tenders', 'near:mine', 'near:airfield'], missing: ['xProcurement', 'xContractor', 'xCompany'] },
   },
   {
     id: 'community',
@@ -93,6 +135,7 @@ export const PRESETS = [
     proc: {},
     rows: ['ward', 'municipality', 'near:ecd', 'near:school', 'near:health', 'near:police', 'near:sassa', 'near:post'],
     missing: ['zoning', 'ecdReg'],
+    abroad: { rows: ['place', 'near:health', 'near:town', 'near:station'], missing: ['xServices', 'xPlanning'] },
   },
 ];
 
@@ -129,6 +172,7 @@ export function presetLayerIds() {
   const out = [];
   for (const p of PRESETS) for (const [set, ids] of Object.entries(p.refs)) for (const id of ids) out.push([set, id]);
   for (const src of Object.values(NEAR)) for (const set of ['kzn', 'sa']) for (const id of src[set]) out.push([set, id]);
+  for (const { ids } of Object.values(NEAR_ABROAD)) for (const id of ids) out.push(['sadc', id]);
   return out;
 }
 
@@ -188,6 +232,12 @@ export function nearestOf(features, lat, lon, ok = inService) {
     if (!best || d < best.distance) best = { feature: f, distance: d };
   }
   return best;
+}
+
+/** A power line's name for the report: its own name, else its voltage. */
+export function lineName(pr) {
+  const kv = pr['Voltage (kV)'];
+  return pr.name || pr.Voltage || (kv && kv !== 'unknown' ? `${kv} kV` : '–');
 }
 
 /** The municipality code at the end of a ward's "Municipality" text, e.g. "uMngeni Local Municipality (KZN222)". */
