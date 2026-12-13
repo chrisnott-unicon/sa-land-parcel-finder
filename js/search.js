@@ -31,6 +31,19 @@ export function normaliseSgCode(text) {
 const inSaLat = (v) => v <= -21.5 && v >= -35.5;
 const inSaLon = (v) => v >= 15.5 && v <= 33.5;
 
+// The SADC member states as boxes [west, south, east, north], from the COD-AB boundaries rounded
+// out to 0,1°, and South Africa's Prince Edward Islands. One box round the region would take in
+// the open ocean, where London's "51.5, -0.12" read the other way round would land.
+const SADC_BOXES = [
+  [16.4, -34.9, 32.9, -22.1], [37.5, -47.1, 38.0, -46.6], // South Africa
+  [11.7, -18.1, 24.1, -4.3], [19.9, -27.0, 29.4, -17.7], [43.2, -12.5, 44.6, -11.3], [12.1, -13.5, 31.4, 5.4],
+  [30.7, -27.4, 32.2, -25.7], [27.0, -30.7, 29.5, -28.5], [43.1, -25.7, 50.5, -11.9], [32.6, -17.2, 36.0, -9.3],
+  [56.5, -20.6, 63.6, -10.3], [30.2, -26.9, 40.9, -10.4], [11.7, -29.0, 25.3, -16.9], [46.2, -10.3, 56.3, -3.7],
+  [29.3, -11.8, 40.5, -0.9], [21.9, -18.1, 33.8, -8.1], [25.2, -22.5, 33.1, -15.6],
+];
+/** Whether a point lies in one of the SADC member states' boxes: covered by the regional layers. */
+export const inSadc = (lat, lon) => SADC_BOXES.some(([w, s, e, n]) => lon >= w && lon <= e && lat >= s && lat <= n);
+
 // A number as South Africans write it: 61536.9, 61536,9, 61 536,9 or 3 260 657,31, with
 // a space or no-break space between thousands and a hyphen or minus sign.
 const NUM = String.raw`[-\u2212]?\d{1,3}(?:[ \u00a0\u202f]\d{3})+(?:[.,]\d+)?|[-\u2212]?\d+(?:[.,]\d+)?`;
@@ -59,8 +72,8 @@ function parseUtm(t) {
   const [e, n] = nums[0] < nums[1] ? nums : [nums[1], nums[0]];
   if (zone < 1 || zone > 60 || !(e > 100000 && e < 900000) || !(n >= 0 && n < 10000000)) return named ? { kind: 'hint', key: 'hintUtmZone' } : null;
   const p = fromUtm(zone, south, e, n);
-  if (inSaLat(p.lat) && inSaLon(p.lon)) return { kind: 'point', lat: p.lat, lon: p.lon, source: 'utm', utm: { zone, hemi: south ? 'S' : 'N', e, n } };
-  if (south && (zone < 33 || zone > 36)) return { kind: 'hint', key: 'hintUtmZone' };
+  if ((inSaLat(p.lat) && inSaLon(p.lon)) || inSadc(p.lat, p.lon)) return { kind: 'point', lat: p.lat, lon: p.lon, source: 'utm', utm: { zone, hemi: south ? 'S' : 'N', e, n } };
+  if (south && (zone < 32 || zone > 41)) return { kind: 'hint', key: 'hintUtmZone' };
   return outside(`UTM ${zone}${south ? 'S' : 'N'} E ${e} N ${n}`);
 }
 
@@ -96,7 +109,7 @@ function parseCoordinates(raw, loZoneHint) {
     if (m) {
       const lat = parseAngle(m[1]);
       const lon = parseAngle(m[2]);
-      if (inSaLat(lat) && inSaLon(lon)) return { kind: 'point', lat, lon, source: 'dms' };
+      if ((inSaLat(lat) && inSaLon(lon)) || inSadc(lat, lon)) return { kind: 'point', lat, lon, source: 'dms' };
       if (onGlobe(lat, lon)) return outside(raw.trim());
     }
   }
@@ -116,6 +129,12 @@ function parseCoordinates(raw, loZoneHint) {
     const asLat = (v) => (v > 0 ? -v : v);
     if (inSaLat(asLat(a)) && inSaLon(b)) return { kind: 'point', lat: asLat(a), lon: b, source: 'decimal' };
     if (inSaLat(asLat(b)) && inSaLon(a)) return { kind: 'point', lat: asLat(b), lon: a, source: 'decimal' };
+    // The other SADC states: as typed where that lands in one (northern DR Congo is north of the
+    // equator), else a positive latitude is taken as south here too.
+    for (const [lat, lon] of [[a, b], [b, a]]) {
+      if (inSadc(lat, lon)) return { kind: 'point', lat, lon, source: 'decimal' };
+      if (lat > 0 && inSadc(-lat, lon)) return { kind: 'point', lat: -lat, lon, source: 'decimal' };
+    }
     if (onGlobe(a, b)) return outside(`${dec[1]}, ${dec[2]}`);
   }
   return null;

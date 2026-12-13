@@ -839,7 +839,8 @@ async function waitCsgImage(page) {
     await shot(d.page, 'desktop-sadc');
 
     // Outside South Africa the card names the country, region and district, and drops South Africa's Lo grid.
-    await d.page.evaluate(() => { window.__slpf.identifyAt(window.L.latLng(-12.81, 28.21)); });
+    // Typed coordinates there open the spot, as in South Africa.
+    await search(d.page, '-12.81, 28.21');
     await d.page.waitForFunction(() => /ZMB\.002\.004/.test(document.querySelector('#pane-property dl.facts')?.textContent || ''), null, { timeout: 60000 });
     const card = await d.page.textContent('#pane-property dl.facts');
     assert.match(card, /Country\s*Zambia/);

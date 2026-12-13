@@ -129,6 +129,17 @@ test('search: coordinates outside South Africa, with a height, or with a typogra
     assert.deepEqual([p.lat, p.lon], [-29.555, 30.305], q);
   }
   assert.deepEqual((({ lat, lon }) => [lat, lon])(parseQuery('\u221229.555, 30.305')[0]), [-29.555, 30.305]);
+  // The other SADC states are points too: Kitwe as typed, with the minus left off, and either way round.
+  for (const q of ['-12.81, 28.21', '12.81, 28.21', '28.21 -12.81', `12°48'36"S 28°12'36"E`]) {
+    const [p] = parseQuery(q);
+    assert.equal(p.kind, 'point', q);
+    assert.ok(Math.abs(p.lat + 12.81) < 1e-9 && Math.abs(p.lon - 28.21) < 1e-9, q);
+  }
+  // North of the equator in the DR Congo (Gbadolite) stays north; Kampala is outside the SADC states.
+  // The boxes are coarse: Nairobi lies in Tanzania's, so it opens, and the card says it is outside them.
+  assert.deepEqual((({ lat, lon }) => [lat, lon])(parseQuery('4.28, 21.01')[0]), [4.28, 21.01]);
+  assert.equal(parseQuery('0.35, 32.58')[0].key, 'hintOutsideSa');
+  assert.equal(parseQuery('-20.16, 57.50')[0].kind, 'point');
   // Whole numbers alone stay a parcel search.
   assert.notEqual(parseQuery('648 1100')[0].kind, 'point');
   assert.notEqual(parseQuery('29 30')[0].kind, 'point');
@@ -158,6 +169,11 @@ test('search: UTM as the site shows it and in shorter forms', () => {
   assert.equal(parseQuery('UTM 31N 699000 5710000')[0].key, 'hintOutsideSa');
   assert.equal(parseQuery('UTM 36S')[0].key, 'hintUtmZone');
   assert.equal(parseQuery('UTM 30S 254123 6727456')[0].key, 'hintUtmZone');
+  // Kitwe, Zambia, in zone 35 south.
+  const kitwe = toUtm(-12.81, 28.21);
+  const [k] = parseQuery(`UTM ${kitwe.zone}${kitwe.hemi} E ${kitwe.e.toFixed(1)} N ${kitwe.n.toFixed(1)}`);
+  assert.equal(k.kind, 'point');
+  assert.ok(Math.abs(k.lat + 12.81) < 1e-5 && Math.abs(k.lon - 28.21) < 1e-5);
   // Degrees with hemisphere letters are not taken for a UTM zone.
   assert.equal(parseQuery('29S 30E')[0].source, 'dms');
   assert.equal(parseQuery('648 Hilton')[0].kind, 'erf');

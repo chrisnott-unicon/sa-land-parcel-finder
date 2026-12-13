@@ -74,11 +74,11 @@ const hashView = (p) => p.evaluate(() => (new URLSearchParams(location.hash.slic
     await ctx.close();
   });
 
-  await step('search: London is outside South Africa; a GPS height is left out; UTM is read', async () => {
+  await step('search: London is outside the SADC states; a GPS height is left out; UTM is read', async () => {
     const ctx = await context(browser);
     const p = await page(ctx);
     await search(p, '51.5, -0.12');
-    assert.match(await toastText(p), /outside South Africa/);
+    assert.match(await toastText(p), /outside the SADC member states/);
     await p.evaluate(() => { document.querySelector('#toast').textContent = ''; });
     await search(p, '-29.5550, 30.3050, 1100');
     assert.match(await toastText(p), /Read as 29°33′18,00″S 30°18′18,00″E/);
@@ -242,6 +242,13 @@ const hashView = (p) => p.evaluate(() => (new URLSearchParams(location.hash.slic
     await p.waitForFunction(() => /[#&]map=12\//.test(location.hash), null, { timeout: 10000 });
     const [, lat, lon] = await hashView(p);
     assert.ok(Math.abs(lat + 29.6) < 0.05 && Math.abs(lon - 30.379) < 0.05, `${lat}, ${lon}`);
+    // The other SADC states: their towns from anywhere, and a village once its country is named.
+    for (const [q, want] of [['Kitwe', /^Kitwe\s+City · Kitwe District, Copperbelt Province, Zambia$/], ['Chichele, Zambia', /^Chichele\s+Village · Ndola District, Copperbelt Province, Zambia$/]]) {
+      await p.fill('#search-input', q);
+      await p.locator('[role=option]', { hasText: /Search places/ }).click();
+      await p.waitForFunction((t) => document.querySelector('#pane-results button.result')?.innerText.startsWith(t), q.split(',')[0], { timeout: 30000 });
+      assert.match(await p.locator('#pane-results button.result').first().innerText(), want);
+    }
     assert.deepEqual(p.errors, []);
     await ctx.close();
   });

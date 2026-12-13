@@ -19,7 +19,7 @@ import { detectPlatform, canInstall, isStandalone } from './install.js';
 import { GSW, GSW_CREDIT, parcelWater } from './water.js';
 import { presetById, presetRefs, viewRegion } from './presets.js';
 import { createSiteReport, presetButtons } from './site-report.js';
-import { PLACES_URL, prepare as preparePlaces, searchPlaces } from './places.js';
+import { PLACES_URL, SADC_PLACES, sadcPlacesUrl, prepare as preparePlaces, combine as combinePlaces, countriesFor, searchPlaces } from './places.js';
 import { nextBasemap, createTileWatch, createBreaker, withTimeout } from './fallback.js';
 
 const LF = window.L;
@@ -1618,13 +1618,27 @@ async function runPlaceSearch(q) {
 
 // Nominatim is a volunteer service; when it fails, Bheka's own list of towns and suburbs answers instead.
 const nominatimDown = createBreaker();
-let localPlaces = null;
-function loadLocalPlaces() {
-  localPlaces ??= fetch(PLACES_URL).then((r) => {
-    if (!r.ok) throw new Error(`places ${r.status}`);
-    return r.json();
-  }).then(preparePlaces).catch((e) => { localPlaces = null; throw e; });
-  return localPlaces;
+const placeFiles = new Map();
+/** A place file, read and prepared once; a failed read is tried again next time. */
+function placeFile(url, prepare = preparePlaces) {
+  if (!placeFiles.has(url)) {
+    placeFiles.set(url, fetch(url).then((r) => {
+      if (!r.ok) throw new Error(`${url}: ${r.status}`);
+      return r.json();
+    }).then(prepare).catch((e) => { placeFiles.delete(url); throw e; }));
+  }
+  return placeFiles.get(url);
+}
+async function loadLocalPlaces(q) {
+  const za = await placeFile(PLACES_URL);
+  // The other SADC states: every state's towns, and the full list for the country in view or named.
+  // They are extra: if they fail, South Africa's list still answers.
+  const more = await placeFile(SADC_PLACES, (cat) => cat).then((cat) => {
+    const c = map.getCenter();
+    const files = [cat.towns, ...countriesFor(cat, q, { lat: c.lat, lon: c.lng }).map((code) => `${code}.json`)];
+    return Promise.allSettled(files.map((f) => placeFile(sadcPlacesUrl(f))));
+  }).then((got) => got.filter((x) => x.status === 'fulfilled').map((x) => x.value)).catch(() => []);
+  return combinePlaces([za, ...more]);
 }
 const PLACE_ZOOM = { city: 12, town: 13, village: 14, hamlet: 15, locality: 15 };
 
@@ -1639,7 +1653,7 @@ async function placeItems(q, signal) {
   }
   setNotice('places', { text: () => t('placesFallback'), retry: () => { nominatimDown.reset(); setNotice('places', null); } });
   try {
-    const found = searchPlaces(await loadLocalPlaces(), q);
+    const found = searchPlaces(await loadLocalPlaces(q), q);
     return found.map((p) => {
       const latlng = LF.latLng(p.lat, p.lon);
       return { title: p.name, sub: [t(`placeKind_${p.kind}`), p.context].filter(Boolean).join(' · '), latlng, select: () => map.setView(latlng, PLACE_ZOOM[p.kind] ?? 16) };
@@ -1649,8 +1663,13 @@ async function placeItems(q, signal) {
   }
 }
 
+const SADC_CODES = 'za,ao,bw,km,cd,sz,ls,mg,mw,mu,mz,na,sc,tz,zm,zw';
+
 async function nominatimItems(q, signal) {
-  const url = `${NOMINATIM}?${new URLSearchParams({ q, format: 'jsonv2', countrycodes: 'za', limit: '6' })}`;
+  // The 16 SADC states, with places in view ranked first: Bheka's layers and cards cover all of them.
+  const b = map.getBounds();
+  const viewbox = [b.getWest(), b.getNorth(), b.getEast(), b.getSouth()].map((v) => v.toFixed(4)).join(',');
+  const url = `${NOMINATIM}?${new URLSearchParams({ q, format: 'jsonv2', countrycodes: SADC_CODES, viewbox, limit: '6' })}`;
   const r = await fetch(url, { signal: withTimeout(signal, 8000), credentials: 'omit' });
   if (!r.ok) throw new Error(`Nominatim ${r.status}`);
   const json = await r.json();

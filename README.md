@@ -18,8 +18,9 @@ It is a static site with no server, no database, no sign-in and no tracking. It 
   - degrees, minutes and seconds
   - Lo system ("Lo31 Y 67360.91 X 3270981.73")
   - UTM as the card shows it ("UTM 36S E 238 866,8 N 6 727 497,3") or shorter ("36S 238867 6727497"); S is the southern hemisphere, and a band letter (J, H, K) also works
-  - a pair outside South Africa ("51.5, -0.12") is reported as outside the country, not searched as text
-- **Place names**, via OpenStreetMap Nominatim, only when the user asks for a place search. When Nominatim fails, Bheka searches its own list of 7 818 towns and suburbs instead.
+  - decimal, DMS and UTM pairs in the other 15 SADC states open the spot too ("-12.81, 28.21" is Kitwe). A positive latitude with no hemisphere is taken as south, except where it lands in a member state as typed (northern DR Congo lies north of the equator). The states are checked as boxes rounded out from the COD-AB boundaries, so a point just over a border (Nairobi, inside Tanzania's box) opens and its card says it is outside the SADC states
+  - a pair outside the SADC states ("51.5, -0.12") is reported as such, not searched as text
+- **Place names**, via OpenStreetMap Nominatim, only when the user asks for a place search. Nominatim searches the 16 SADC states, and places in the map view rank first. When Nominatim fails, Bheka searches its own lists instead: 7 818 South African towns and suburbs; 1 984 cities and towns in the other 15 states; and the 70 998 places of those states one country at a time, read only for the country the map is centred on or a country named in the search ("Chichele, Zambia"). Results show the place kind, district, province and, outside South Africa, the country.
 - Typeahead suggestions from the CSG geocoders and recent searches. A CSG suggestion that does not carry the typed township or farm name is left out ("648 Hilton" no longer offers farm 648 in Albany).
 - Results are marked on the map and the map moves to show them, also when a parcel was open before the search. A single match opens directly. A card opened from a list has a "Back to results" link that shows the list and frames the results again.
 - The CSG returns 50 rows a layer at a time. A longer list says so ("Showing 52 of 512"), gives the full count where the CSG can count it, and offers the next 50.
@@ -202,7 +203,7 @@ The browser calls the CSG ArcGIS REST service directly. The service allows cross
 | Parcels, servitudes, admin boundaries | `https://csggis.dlrrd.gov.za/server/rest/services/Property_Viewer/MapServer` (query and export) |
 | Typeahead and SG code lookup | CSG geocoders under `https://csggis.dlrrd.gov.za/server/rest/services/PropertyViewer/` |
 | Data date and counts | CSG portal item `db1a5440826e4b87a636efcbc80fbbba` |
-| Place search (on request only) | OpenStreetMap Nominatim. When it fails or takes over 8 s: `data/places/za.json`, built by `tools/places/build.py` from the Overture Maps divisions release 2026-11-18.0 (OpenStreetMap places, ODbL). Not refreshed automatically. |
+| Place search (on request only) | OpenStreetMap Nominatim, limited to the 16 SADC states. When it fails or takes over 8 s: `data/places/za.json`, and for the other 15 states `data/places/sadc/` (one file per state, `towns.json` and `index.json`; 2,8 MB in all, loaded per country), built by `tools/places/build.py` from the Overture Maps divisions release 2026-11-18.0 (OpenStreetMap places, ODbL). Not refreshed automatically. |
 | Contours and heights (project only) | Terrain Tiles on the Registry of Open Data on AWS, `https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png` (Terrarium PNG, height = R × 256 + G + B ÷ 256 − 32 768 m). Over South Africa the tiles carry SRTM, courtesy of the U.S. Geological Survey (public domain). |
 | Parcels in a project area (on request only) | The same CSG MapServer, one polygon query per parcel layer with only the fields that layer has |
 | Elevations (on request only) | Open-Meteo Elevation API, `https://api.open-meteo.com/v1/elevation`, serving Copernicus DEM GLO-90; up to 100 points a request. Spot heights and path profiles use it; contours use Terrain Tiles, because they need a full grid of heights over the area. The two models can differ by several metres, and the panes say so. When Open-Meteo fails or takes over 10 s, heights come from the Terrain Tiles (zoom 14 or coarser, nearest pixel), and the pane says so. |
@@ -402,13 +403,20 @@ python3 -m unittest discover -s tools/sa
 python3 -m unittest discover -s tools/tiles
 ```
 
+To rebuild the place lists from an Overture divisions file (needs pyarrow):
+
+```bash
+python3 -I tools/places/build.py "<division.parquet>" 2026-11-18.0
+python3 -I tools/places/build.py "<division.parquet>" 2026-11-18.0 --sadc
+```
+
 ## When a source is down
 
 | Source down | What Bheka does |
 |---|---|
 | CSG map service | The banner says boundaries and parcel search may not work, and that the Layers tab, tenders and My map still work. Retry asks again. No copy of the cadastre is held yet. |
 | A base map | After 6 tiles fail within 15 s with none loading, the map switches: Streets → Topographic → Satellite, Satellite → Streets → Topographic, Topographic → Streets → Satellite, then none. The banner names both maps; Retry goes back to the chosen one. The link and the saved setting keep the user's choice. Offline, nothing switches. |
-| Nominatim | Place search uses `data/places/za.json` for 5 minutes, and the banner says so. Results show the place kind, district and province. |
+| Nominatim | Place search uses `data/places/za.json` and the SADC place files for 5 minutes, and the banner says so. Results show the place kind, district and province, and the country outside South Africa. |
 | Open-Meteo | Heights come from the Terrain Tiles, with a note in the pane. |
 | Terrain Tiles, JRC water | Contours and the water reading fail with a message. No fallback yet. |
 
@@ -439,7 +447,7 @@ The fallback logic is in `js/fallback.js` (unit-tested in `tests/fallback.test.m
 - **Procurement and municipal data:** National Treasury. The eTenders site states no licence; its OCDS feed is published under the PDDL 1.0. Boundaries CC BY 3.0 IGO, GeoNames CC BY 4.0, OpenStreetMap ODbL.
 - **Project sites:** coordinates as published in public-sector tender documents; the documents state no licence.
 - **KwaZulu-Natal layers:** KZN provincial GIS and Municipal Demarcation Board (no licence stated); railways © OpenStreetMap contributors (ODbL); airfields OurAirports (public domain).
-- **Place index (`data/places/za.json`):** © OpenStreetMap contributors (ODbL), via the Overture Maps Foundation. Share-alike applies to the file.
+- **Place indexes (`data/places/za.json`, `data/places/sadc/`):** © OpenStreetMap contributors (ODbL), via the Overture Maps Foundation. Share-alike applies to the files.
 - **Other provinces and SADC layers:** as listed under risks, item 9; OpenStreetMap-derived files © OpenStreetMap contributors (ODbL); WRI power stations CC BY 4.0; SADC regions and districts © OCHA and the national sources named on each feature (CC BY-IGO 3.0).
 - **Build tools (not part of the site):** shapely (BSD-3-Clause), pyarrow (Apache-2.0), and poppler's `pdftotext` (GPL), which the workflow installs and runs as a separate program.
 - **Cadastral data:** © Chief Surveyor-General, DLRRD. It is not covered by this licence.

@@ -1,8 +1,19 @@
-// Bheka's own index of South African place names (tools/places/build.py), searched when
-// Nominatim does not answer, so place search keeps working without it.
+// Bheka's own index of place names (tools/places/build.py), searched when Nominatim does not
+// answer, so place search keeps working without it: South Africa in one file, and the other SADC
+// states one file each, read only for the country in view or named in the search.
 // Pure functions only, so they can be tested without a browser.
 
 export const PLACES_URL = 'data/places/za.json';
+export const SADC_PLACES = 'data/places/sadc/index.json';
+export const sadcPlacesUrl = (file) => `data/places/sadc/${file}`;
+
+// Other names people type for a country, as norm() gives them.
+const ALIASES = {
+  cd: ['drc', 'congo', 'democratic republic of the congo', 'rdc', 'rd congo'],
+  sz: ['swaziland'],
+  mz: ['mocambique'],
+  tz: ['tanzania united republic of'],
+};
 
 /** Lower case, without accents, apostrophes or punctuation: "Môreson" and "moreson" match. */
 export function norm(s) {
@@ -12,7 +23,8 @@ export function norm(s) {
 
 /** The index as search wants it: each place with its name and context ready to compare. */
 export function prepare(index) {
-  const contexts = index.contexts.map((c) => ({ text: c, n: norm(c) }));
+  // A country's own file names the country once; each place's context carries it, so "Kitwe, Zambia" finds Kitwe.
+  const contexts = index.contexts.map((c) => [c, index.country].filter(Boolean).join(', ')).map((c) => ({ text: c, n: norm(c) }));
   return {
     release: index.release, credit: index.credit,
     places: index.places.map(([name, lat, lon, kind, ctx]) => ({
@@ -20,6 +32,35 @@ export function prepare(index) {
       n: norm(name), words: norm(name).split(' '), cn: contexts[ctx].n,
     })),
   };
+}
+
+/** Prepared indexes joined into one; a place listed in two of them (a town file and its country's) is kept once. */
+export function combine(list) {
+  const seen = new Set();
+  const places = [];
+  for (const ix of list) for (const p of ix.places) {
+    const key = `${p.name}|${p.lat}|${p.lon}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    places.push(p);
+  }
+  return { release: list[0]?.release, credit: list[0]?.credit, places };
+}
+
+/**
+ * The SADC countries whose full lists a search needs, by file code: those named in the query
+ * ("Kitwe, Zambia", "chipata zambia") and the one the map is centred on.
+ */
+export function countriesFor(catalogue, query, center) {
+  const q = ` ${norm(query)} `;
+  const out = [];
+  for (const c of catalogue.countries) {
+    const named = [c.name, ...(ALIASES[c.code] || [])].some((n) => q.includes(` ${norm(n)} `));
+    const [w, s, e, n] = c.bbox;
+    const here = center && center.lon >= w && center.lon <= e && center.lat >= s && center.lat <= n;
+    if (named || here) out.push(c.code);
+  }
+  return out;
 }
 
 /**
