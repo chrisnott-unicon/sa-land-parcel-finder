@@ -48,7 +48,9 @@ export const NEAR = {
  * stations are sparse there, so a clinic's 30 km would mostly find none.
  */
 export const NEAR_ABROAD = {
-  health: { ids: ['health', 'health-moz'], km: NEAR_KM },
+  // Mozambique's OpenStreetMap facilities include pharmacies, dentists and opticians, which are not
+  // a clinic: those count only when tagged as one. The other states' facilities carry no such tags.
+  health: { ids: ['health', 'health-moz'], km: NEAR_KM, label: 'repNear_healthAny', ok: isClinic },
   town: { ids: ['towns'], km: 100 },
   airfield: { ids: ['airfields'], km: 100 },
   station: { ids: ['stations'], km: 100 },
@@ -222,6 +224,13 @@ export function partsNear(layer, lat, lon, km) {
 // A school or clinic that is planned, pending or closed is not one you can use.
 export const inService = (props) => !/pending|closed|not open|planned|proposed/i.test(props?.Status || '');
 
+/** A clinic or hospital: Maina et al.'s public facilities, or OpenStreetMap ones tagged as a clinic, hospital, health post or doctor. */
+export function isClinic(pr) {
+  if (!inService(pr)) return false;
+  if (!('Amenity' in pr) && !('Healthcare' in pr)) return true;
+  return /^(clinic|hospital|health_post|doctors?|centre)$/i.test(pr.Amenity || pr.Healthcare || '');
+}
+
 /** The nearest point feature that passes ok: { feature, distance } or null. */
 export function nearestOf(features, lat, lon, ok = inService) {
   let best = null;
@@ -248,8 +257,10 @@ export function muniCode(text) {
 
 /** Distance for people: metres to 1 km, then km to one decimal below 10 km. */
 export function fmtDistance(m, fmtNum) {
-  if (m < 1000) return `${fmtNum(Math.round(m / 10) * 10, 0)} m`;
-  return `${fmtNum(m / 1000, m < 10000 ? 1 : 0)} km`;
+  // Rounded first, so 999 m reads 1,0 km rather than 1 000 m, and 9 960 m reads 10 km.
+  const tens = Math.round(m / 10) * 10;
+  if (tens < 1000) return `${fmtNum(tens, 0)} m`;
+  return `${fmtNum(m / 1000, m < 9950 ? 1 : 0)} km`;
 }
 
 /** The report as plain text: a heading, one line per row, then what Bheka does not hold. */

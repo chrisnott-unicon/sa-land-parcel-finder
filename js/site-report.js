@@ -78,18 +78,18 @@ export function createSiteReport({ refs, proc, getPreset, onPick, onClose, onReg
   const failed = (label) => ({ label, value: t('repFailed') });
 
   async function nearRow(kind, p, base) {
-    const label = t(`repNear_${kind}`);
     const inKzn = base.inKzn === true;
     const abroad = base.abroad ? NEAR_ABROAD[kind] : null;
+    const label = t(abroad?.label || `repNear_${kind}`);
     const src = abroad ? abroad.ids.map((id) => ['sadc', id]) : base.abroad ? 'none' : nearSources(kind, inKzn, p.lat, p.lon);
     if (src === 'none') return { label, value: t(inKzn || base.abroad ? 'repUnknown' : 'repNearKznOnly') };
     const km = abroad?.km ?? NEAR_KM;
     const hits = await get(p, `near:${kind}:${abroad ? 'abroad' : inKzn}`, () => Promise.all(src.map(([set, id]) =>
-      bySet[set].nearest(id, p.lat, p.lon, km).then((x) => (x ? { ...x, set } : x)))));
+      bySet[set].nearest(id, p.lat, p.lon, km, abroad?.ok).then((x) => (x ? { ...x, set } : x)))));
     if (hits.every((x) => x === undefined)) return failed(label);
     const best = hits.filter(Boolean).sort((a, b) => a.distance - b.distance)[0];
     if (!best) return { label, value: t('repNearNone', { km }) };
-    const value = t('repNearValue', { name: best.feature.properties.name || best.layer.name, d: fmtDistance(best.distance, fmtNum) });
+    const value = t('repNearValue', { name: best.feature.properties.name || t('repUnnamed'), d: fmtDistance(best.distance, fmtNum) });
     return {
       label, value,
       node: h('button', { type: 'button', class: 'link', onclick: () => showFeature(best, p) }, value),

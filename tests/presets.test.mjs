@@ -139,6 +139,10 @@ test('municipality codes, distances and the plain-text report', () => {
   assert.equal(fmtDistance(342, fmtNum), '340 m');
   assert.equal(fmtDistance(2449, fmtNum), '2,4 km');
   assert.equal(fmtDistance(23456, fmtNum), '23 km');
+  // Rounded before the unit is chosen.
+  assert.equal(fmtDistance(999.6, fmtNum), '1,0 km');
+  assert.equal(fmtDistance(9960, fmtNum), '10 km');
+  assert.equal(fmtDistance(994, fmtNum), '990 m');
   const out = reportText({
     title: 'Site report: Build', subject: 'Erf 648 Hilton', date: 'Prepared 11 Dec 2026',
     rows: [{ label: 'Servitudes', value: '2 in the CSG data' }, { label: 'Power lines', value: 'None' }],
@@ -158,6 +162,20 @@ test('outside South Africa: a utility for every other SADC state, and South Afri
     assert.ok(!/[{}]/.test(s), `miss_${m} leaves a placeholder`);
   }
   assert.match(t('miss_xElectricity', { utility: UTILITY.Zambia }), /ZESCO/);
+});
+
+test('outside South Africa a pharmacy, dentist or optician is not the nearest clinic', () => {
+  const { ok } = NEAR_ABROAD.health;
+  assert.equal(ok({ Amenity: 'pharmacy' }), false);
+  assert.equal(ok({ Amenity: 'dentist', Healthcare: 'dentist' }), false);
+  assert.equal(ok({ Healthcare: 'optometrist' }), false);
+  assert.equal(ok({ Healthcare: 'yes' }), false);
+  assert.equal(ok({ Amenity: 'clinic' }), true);
+  assert.equal(ok({ Amenity: 'doctors', Healthcare: 'yes' }), true);
+  assert.equal(ok({ Healthcare: 'hospital' }), true);
+  // Maina et al.'s public facilities carry a type, not OpenStreetMap tags.
+  assert.equal(ok({ name: 'Alto Zaza Health Post', Type: 'Posto de Saúde' }), true);
+  assert.equal(ok({ Status: 'Closed' }), false);
 });
 
 test('a power line is named by its name, else its voltage', () => {

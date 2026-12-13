@@ -1048,7 +1048,7 @@
    "glyph": "R",
    "color": "#257de0",
    "glyph_color": "#ffffff",
-   "bytes": 185896,
+   "bytes": 184400,
    "bbox": [
     12.1437,
     -29.2978,
@@ -1560,7 +1560,7 @@
      "weight": 2.2
     }
    ],
-   "bytes": 287941,
+   "bytes": 287854,
    "bbox": [
     16.6001,
     -34.2755,
@@ -1591,9 +1591,9 @@
      "zoom": 12,
      "grid": 8,
      "files": 6,
-     "bytes": 156657,
+     "bytes": 156570,
      "p95_bytes": 16753,
-     "max_bytes": 110889
+     "max_bytes": 110802
     }
    ]
   },
@@ -2256,7 +2256,7 @@
    "glyph": "H",
    "color": "#ec4647",
    "glyph_color": "#ffffff",
-   "bytes": 258842,
+   "bytes": 255332,
    "bbox": [
     31.6788,
     -26.8423,
@@ -2309,5 +2309,5 @@
  "phones_removed": 0,
  "placeholders_removed": 0,
  "degenerate_dropped": [],
- "version": "3f77a83f1217"
+ "version": "83e59b556035"
 }

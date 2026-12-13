@@ -859,11 +859,11 @@ async function waitCsgImage(page) {
     await d.page.locator('#site-report .preset[data-preset="buy"]').click();
     await d.page.waitForFunction(() => {
       const r = document.querySelector('#site-report')?.innerText || '';
-      return /Nearest public clinic or hospital\s+\S/.test(r) && !/Loading|Reading/.test(r);
+      return /Nearest clinic or hospital\s+\S/.test(r) && !/Loading|Reading/.test(r);
     }, null, { timeout: 60000 });
     const rep = (await d.page.textContent('#site-report')).replace(/\u00a0/g, ' ');
     assert.match(rep, /Country, region and district\s*Zambia · Copperbelt · Kitwe/);
-    assert.match(rep, /Nearest public clinic or hospital\s*[A-Z][^,]*, [\d,]+ k?m/);
+    assert.match(rep, /Nearest clinic or hospital\s*[A-Z][^,]*, [\d,]+ k?m/);
     assert.match(rep, /land registry in Zambia/);
     assert.doesNotMatch(rep, /Deeds Office|Eskom|municipality’s|KwaZulu-Natal only/);
     await d.page.click('#rep-close');

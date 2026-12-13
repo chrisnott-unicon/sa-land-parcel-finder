@@ -389,8 +389,8 @@ def build(set_id, src, out, kzn_fill=None, replace=None, corrections=CORRECTIONS
             if cfg['id'] == 'dams' and props.get('Type') == 'ISLAND':
                 stats['islands_dropped'] += 1
                 continue
-            # Unnamed features carry the layer's name in the source.
-            if props['name'] in (path[1], folder, 'Major dams'):
+            # Unnamed features carry the layer's name in the source, sometimes without its note in brackets.
+            if props['name'] in (path[1], path[1].split(' (')[0], folder, 'Major dams'):
                 props['name'] = ''
             part = prov
             if set_id == 'sadc':
