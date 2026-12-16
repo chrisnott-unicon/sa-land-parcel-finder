@@ -68,6 +68,54 @@ class Update(unittest.TestCase):
         with self.assertRaises(update.SafetyError):
             update.safety(old, {**old, 'restricted_companies': 10}, 'weekly')
 
+    def test_only_a_daily_run_that_cannot_reach_etenders_passes(self):
+        down = update.Unreachable('x: timed out', update.ETENDERS_HOST)
+        self.assertTrue(update.tolerated('daily', down))
+        for mode in ('weekly', 'quarterly', 'backfill'):
+            self.assertFalse(update.tolerated(mode, down))
+        self.assertFalse(update.tolerated('daily', update.SourceError('eTenders returned no awarded construction tenders')))
+        self.assertFalse(update.tolerated('daily', update.Unreachable('x: timed out', 'nominatim.openstreetmap.org')))
+
+    def test_a_refused_connection_is_unreachable_but_an_http_error_is_not(self):
+        class Client:
+            def __init__(self, exc): self.exc = exc
+            def get(self, url, timeout, accept): raise self.exc
+        saved, sleep = update.CLIENT, update.time.sleep
+        update.time.sleep = lambda s: None
+        try:
+            update.CLIENT = Client(TimeoutError('_ssl.c:994: The handshake operation timed out'))
+            with self.assertRaises(update.Unreachable) as c:
+                update.get(update.ETENDERS_API, tries=2)
+            self.assertEqual(c.exception.host, update.ETENDERS_HOST)
+            update.CLIENT = Client(update.HTTPStatus(503, update.ETENDERS_API))
+            with self.assertRaises(update.SourceError) as c:
+                update.get(update.ETENDERS_API, tries=2)
+            self.assertNotIsInstance(c.exception, update.Unreachable)
+        finally:
+            update.CLIENT, update.time.sleep = saved, sleep
+
+    def test_daily_run_that_cannot_reach_etenders_exits_0_and_says_so(self):
+        import os, sys, tempfile
+        def down(mode, work): raise update.Unreachable('https://www.etenders.gov.za/x: timed out', update.ETENDERS_HOST)
+        saved, argv = update.refresh, sys.argv
+        fd, out = tempfile.mkstemp()
+        os.close(fd)
+        os.environ['GITHUB_OUTPUT'] = out
+        try:
+            update.refresh = down
+            sys.argv = ['update.py', 'daily']
+            self.assertEqual(update.main(), 0)
+            sys.argv = ['update.py', 'weekly']
+            self.assertEqual(update.main(), 2)
+        finally:
+            update.refresh, sys.argv = saved, argv
+            del os.environ['GITHUB_OUTPUT']
+        lines = open(out).read().splitlines()
+        os.unlink(out)
+        self.assertIn('unreachable=true', lines)
+        self.assertIn('problem=https://www.etenders.gov.za/x: timed out', lines)
+        self.assertEqual(lines.count('changed=false'), 2)
+
 
 if __name__ == '__main__':
     unittest.main()
