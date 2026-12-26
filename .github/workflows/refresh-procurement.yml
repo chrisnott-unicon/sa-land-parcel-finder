@@ -2,7 +2,9 @@ name: Refresh procurement data
 
 # Rebuilds data/procurement from public sources and commits only when the layers change.
 # A failed source, an empty answer or a failed safety check fails the run and leaves the
-# published layers as they were; GitHub then e-mails the failure.
+# published layers as they were; GitHub then e-mails the failure. The one exception: a daily run
+# that cannot connect to eTenders at all passes and keeps one source-down issue open instead
+# (tools/procurement/source_issue.py), failing once a week while it stays open as a reminder.
 on:
   schedule:
     - cron: '0 0 * * *'            # daily 02:00 SAST: awarded construction tenders on eTenders
@@ -19,6 +21,7 @@ on:
 permissions:
   contents: write                  # commit the refreshed data
   actions: write                   # start the Pages deployment
+  issues: write                    # the issue kept open while eTenders is unreachable
 
 concurrency:
   group: refresh-procurement
@@ -61,6 +64,19 @@ jobs:
         env:
           MODE: ${{ steps.job.outputs.mode }}
         run: python3 tools/procurement/update.py "$MODE"
+
+      - name: Keep an issue open while eTenders is unreachable
+        if: steps.refresh.outputs.unreachable == 'true'
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          PROBLEM: ${{ steps.refresh.outputs.problem }}
+        run: python3 tools/procurement/source_issue.py open
+
+      - name: Close that issue once eTenders answers
+        if: steps.job.outputs.mode == 'daily' && steps.refresh.outputs.unreachable != 'true'
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: python3 tools/procurement/source_issue.py close
 
       - uses: actions/setup-node@v4
         if: steps.refresh.outputs.changed == 'true'
