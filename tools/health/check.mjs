@@ -9,7 +9,8 @@ export const LABEL = 'source-down';
 // A tile over Hilton, KZN, at zoom 10 (x 598, y 600) or 12 (x 2392, y 2400).
 // eTenders and the Restricted Suppliers report are left out: from GitHub's runners most new connections
 // to eTenders time out at first (tools/procurement/update.py retries them for minutes), so an hourly
-// check would raise false alarms. The procurement refresh fails, and GitHub e-mails, when they are down.
+// check would raise false alarms. The procurement refresh reports them instead: its daily job keeps its own
+// source-down issue (tools/procurement/source_issue.py, marker refresh:etenders, which planIssues ignores).
 export const SOURCES = [
   { id: 'csg', name: 'Chief Surveyor-General map service', url: 'https://csggis.dlrrd.gov.za/server/rest/services/Property_Viewer/MapServer?f=json', kind: 'json', test: (j) => Array.isArray(j.layers) && !j.error, affects: 'Parcel boundaries, the property card and parcel search.' },
   { id: 'osm-tiles', name: 'OpenStreetMap tiles', url: 'https://tile.openstreetmap.org/10/598/600.png', kind: 'image', affects: 'Streets base map, the default. Bheka switches to another base map while it is down.' },

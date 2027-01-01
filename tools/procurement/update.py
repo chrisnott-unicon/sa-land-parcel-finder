@@ -10,7 +10,8 @@ The scheduled workflow .github/workflows/refresh-procurement.yml runs it. Paths 
 relative to this file, so it can be run from anywhere.
 
 Exit codes. On any non-zero exit nothing is written and the published layers stay as they were.
-  0  done, whether or not the layers changed
+  0  done, whether or not the layers changed; also a daily run that could not connect to eTenders at all,
+     which writes nothing and sets unreachable=true (the workflow then keeps one issue open instead of failing)
   2  a source failed or returned nothing
   3  a safety check failed (the new layers lost too much data)
   4  the build failed
@@ -75,6 +76,12 @@ TODAY = dt.date.today()
 
 
 class SourceError(Exception): pass
+class Unreachable(SourceError):
+    """No connection to the host could be made or kept on any try: the source is down or refuses the runner,
+    as opposed to answering with an error or with nothing."""
+    def __init__(self, msg, host):
+        super().__init__(msg)
+        self.host = host
 class SafetyError(Exception): pass
 class BuildError(Exception): pass
 
@@ -166,7 +173,9 @@ def get(url, params=None, timeout=180, tries=len(RETRY_WAIT) + 1, accept='applic
             wait = RETRY_WAIT[min(i, len(RETRY_WAIT) - 1)]
             print(f'retry {i + 1} in {wait} s: {url[:100]}: {last!r}', flush=True)
             time.sleep(wait)
-    raise SourceError(f'{url[:160]}: {last}')
+    if isinstance(last, HTTPStatus):
+        raise SourceError(f'{url[:160]}: {last}')
+    raise Unreachable(f'{url[:160]}: {last}', urllib.parse.urlsplit(url).hostname)
 
 
 def get_json(url, params=None, **kw):
@@ -552,6 +561,17 @@ def refresh_open_tenders(work):
         return [], []
 
 
+ETENDERS_HOST = urllib.parse.urlsplit(ETENDERS_API).hostname
+
+
+def tolerated(mode, e):
+    """A daily run that cannot reach eTenders at all ends without failing: the published layers stay as they
+    were and the workflow keeps one issue open until eTenders answers again. eTenders has refused GitHub's
+    runners for days at a time (12 and 13 Dec 2026), and a failed run e-mails the owner every day. Any other
+    failure, and every failure of the weekly, quarterly and backfill jobs, still fails the run."""
+    return mode == 'daily' and isinstance(e, Unreachable) and e.host == ETENDERS_HOST
+
+
 def main():
     mode = sys.argv[1] if len(sys.argv) > 1 else ''
     if mode not in ('daily', 'weekly', 'quarterly', 'backfill'):
@@ -560,6 +580,16 @@ def main():
         try:
             refresh(mode, work)
         except SourceError as e:
+            if tolerated(mode, e):
+                text = (f'### Procurement refresh {mode}: eTenders unreachable\n\nNo connection to eTenders could be made: {e}\n\n'
+                        'The published layers were not changed. The run passes; an issue labelled source-down stays open '
+                        'until a daily refresh reaches eTenders again.\n')
+                print(text, flush=True)
+                if os.environ.get('GITHUB_STEP_SUMMARY'):
+                    open(os.environ['GITHUB_STEP_SUMMARY'], 'a').write(text)
+                if os.environ.get('GITHUB_OUTPUT'):
+                    open(os.environ['GITHUB_OUTPUT'], 'a').write(f"changed=false\nunreachable=true\nproblem={' '.join(str(e).split())[:300]}\n")
+                return 0
             code, msg = 2, f'source failed or returned nothing: {e}'
         except SafetyError as e:
             code, msg = 3, f'safety check failed: {e}'
